@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Monte Abraão · A obra passo a passo</title>
+<style>body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
+</head>
+<body>
+
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: scrollytelling — sticky 3D stage on the right, chapter cards scroll on the left; the stage rebuilds the flat step by step */
+:root{--bg:#081325;--panel:rgba(14,28,52,.82);--ink:#F2F6FD;--muted:#9FB0CC;--line:rgba(160,190,240,.16);--accent:#6E95FF;--demo:#FF5A5A;--new:#3FD06E;--warm:#FFB27A;
+ --font-d:"Manrope",system-ui,-apple-system,"Segoe UI",sans-serif;--font-m:"IBM Plex Mono",ui-monospace,Menlo,monospace;color-scheme:dark}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{background:var(--bg);color:var(--ink);font:400 16px/1.6 var(--font-d)}
+#stage{position:fixed;inset:0;z-index:0}
+#stage canvas{display:block;width:100%;height:100%}
+.vignette{position:fixed;inset:0;z-index:1;pointer-events:none;background:linear-gradient(90deg,rgba(8,19,37,.96) 0%,rgba(8,19,37,.75) 32%,rgba(8,19,37,0) 55%)}
+main{position:relative;z-index:2}
+.wrap{max-width:1200px;margin:0 auto;padding-left:max(20px,env(safe-area-inset-left,0px));padding-right:max(20px,env(safe-area-inset-right,0px))}
+.col{max-width:460px}
+/* hero */
+.hero{min-height:100vh;display:grid;align-content:center;gap:22px;padding-block:60px}
+.brand{display:flex;align-items:center;gap:12px;font:700 12px var(--font-d);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.brand img{width:54px}
+.eyebrow{font:500 11px/1 var(--font-m);letter-spacing:.16em;text-transform:uppercase;color:var(--accent)}
+h1{margin:0;font-size:clamp(40px,6vw,72px);line-height:1.02;font-weight:800;letter-spacing:-.02em;text-wrap:balance}
+h1 em{font-style:normal;background:linear-gradient(90deg,#9FD4F2,#C9D6F5 50%,#FFB27A);-webkit-background-clip:text;background-clip:text;color:transparent}
+.lead{color:var(--muted);font-size:18px;max-width:40ch}
+.facts{display:flex;flex-wrap:wrap;gap:10px}
+.facts span{font:500 12px var(--font-m);color:var(--ink);border:1px solid var(--line);background:rgba(14,28,52,.6);padding:8px 12px;border-radius:999px}
+.cue{font:500 12px var(--font-m);color:var(--muted);display:flex;align-items:center;gap:10px;margin-top:10px}
+.cue i{display:block;width:1px;height:42px;background:linear-gradient(var(--accent),transparent);animation:cue 1.8s ease-in-out infinite}
+@keyframes cue{0%{transform:scaleY(0);transform-origin:top}50%{transform:scaleY(1);transform-origin:top}51%{transform-origin:bottom}100%{transform:scaleY(0);transform-origin:bottom}}
+/* steps */
+.step{min-height:100vh;display:grid;align-content:center;padding-block:12vh}
+.card{background:var(--panel);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:20px;padding:26px;box-shadow:0 30px 60px rgba(0,0,0,.35);opacity:.35;transform:translateY(18px);transition:opacity .6s,transform .6s}
+.step.on .card{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){.card{transition:none;opacity:1;transform:none}}
+.ch{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.cn{font:500 12px var(--font-m);color:var(--accent);letter-spacing:.1em}
+.cname{font:500 12px var(--font-m);color:var(--muted)}
+.card h2{margin:10px 0 8px;font-size:30px;font-weight:800;letter-spacing:-.01em}
+.card p{margin:0;color:var(--muted);font-size:15px}
+.its{list-style:none;margin:18px 0 0;padding:0;display:grid;gap:0}
+.its li{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:10px;align-items:baseline;padding:10px 0;border-top:1px solid var(--line)}
+.its .a{font:500 11px var(--font-m);color:var(--accent)}
+.its b{display:block;font-weight:600;font-size:14px;line-height:1.35}
+.its small{font:500 11px var(--font-m);color:var(--muted)}
+.its .v{font:500 13px var(--font-m);white-space:nowrap;font-variant-numeric:tabular-nums}
+.ct{display:flex;justify-content:space-between;align-items:center;margin-top:14px;padding-top:14px;border-top:1px solid rgba(160,190,240,.35)}
+.ct span{font:500 11px var(--font-m);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.ct strong{font:700 20px var(--font-m);font-variant-numeric:tabular-nums}
+/* HUD */
+.hud{position:fixed;z-index:5;right:max(20px,env(safe-area-inset-right,0px));bottom:calc(20px + env(safe-area-inset-bottom,0px));background:var(--panel);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:16px;padding:14px 18px;min-width:250px;display:grid;gap:6px}
+.hud .l{font:500 10px var(--font-m);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.hud .n{font:700 26px var(--font-m);font-variant-numeric:tabular-nums}
+.hud .bar{height:4px;border-radius:2px;background:rgba(255,255,255,.08);overflow:hidden}.hud .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--warm));transition:width .8s}
+.hud .s{font:500 11px var(--font-m);color:var(--muted)}
+.rail{position:fixed;z-index:5;right:max(20px,env(safe-area-inset-right,0px));top:50%;transform:translateY(-50%);display:grid;gap:10px}
+.rail button{all:unset;cursor:pointer;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font:500 11px var(--font-m);color:var(--muted);border:1px solid var(--line);background:rgba(14,28,52,.7);transition:all .3s}
+.rail button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+.rail button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.legend{position:fixed;z-index:5;left:50%;transform:translateX(-50%);top:calc(18px + env(safe-area-inset-top,0px));display:flex;gap:14px;flex-wrap:wrap;justify-content:center;font:500 11px var(--font-m);color:var(--muted);background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:7px 14px;opacity:0;transition:opacity .5s}
+.legend.on{opacity:1}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-2px}
+/* summary */
+.sum{min-height:100vh;display:grid;align-content:center;padding-block:14vh}
+.sum .card{opacity:1;transform:none;max-width:560px}
+.big{display:grid;gap:4px;margin:18px 0}
+.big div{display:flex;justify-content:space-between;font:500 15px var(--font-m);color:var(--muted)}
+.big .t{color:var(--ink);font:700 30px var(--font-m);border-top:1px solid rgba(160,190,240,.35);padding-top:12px;margin-top:6px}
+.pay{display:grid;gap:0;margin-top:8px}
+.pr{display:grid;grid-template-columns:34px minmax(0,1fr) 44px auto;gap:10px;align-items:baseline;padding:10px 0;border-top:1px solid var(--line);font-size:14px}
+.pf{font:500 11px var(--font-m);color:var(--accent)}.pp{font:500 12px var(--font-m);color:var(--muted)}
+.pv{font:600 13px var(--font-m);text-align:right;white-space:nowrap}.pv small{display:block;font-weight:400;color:var(--muted);font-size:11px}
+.sign{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:22px}
+.sign div{border:1px dashed var(--line);border-radius:12px;padding:14px;display:grid;gap:4px;min-height:110px;align-content:end;font-size:13px}
+.sign .w{font:500 10px var(--font-m);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+.sign .ln{border-bottom:1px solid var(--muted);height:40px}
+.sign small{color:var(--muted)}
+.foot{color:var(--muted);font-size:12px;margin-top:18px;line-height:1.6}
+@media (max-width:820px){
+ .vignette{background:linear-gradient(180deg,rgba(8,19,37,0) 0%,rgba(8,19,37,0) 38%,rgba(8,19,37,.9) 62%)}
+ .hero{align-content:end;padding-bottom:16vh}.col{max-width:none}
+ .step{align-content:end;padding-block:48vh 8vh}.card{padding:20px}.card h2{font-size:24px}
+ .rail{display:none}.hud{left:max(12px,env(safe-area-inset-left,0px));right:max(12px,env(safe-area-inset-right,0px));bottom:calc(10px + env(safe-area-inset-bottom,0px));min-width:0;padding:10px 14px;grid-template-columns:1fr auto;align-items:center}
+ .hud .bar,.hud .s{grid-column:1/-1}.hud .n{font-size:20px}
+ .legend{top:calc(10px + env(safe-area-inset-top,0px));font-size:10px;gap:8px;padding:6px 10px}
+ .sign{grid-template-columns:1fr}
+}
+</style>
+<div id="stage" aria-label="Modelo 3D do apartamento a ser remodelado"></div>
+<div class="vignette"></div>
+<div class="legend" id="legend"><span><i style="background:#FF5A5A"></i>A demolir</span><span><i style="background:#3FD06E"></i>A construir</span><span><i style="background:#5BC0EB"></i>Água fria</span><span><i style="background:#FF6A3D"></i>Água quente</span></div>
+<nav class="rail" id="rail" aria-label="Capítulos"><button data-go="demo" aria-label="Capítulo 01"><span>01</span></button><button data-go="prep" aria-label="Capítulo 02"><span>02</span></button><button data-go="infra" aria-label="Capítulo 03"><span>03</span></button><button data-go="rev" aria-label="Capítulo 04"><span>04</span></button><button data-go="paint" aria-label="Capítulo 05"><span>05</span></button></nav>
+<aside class="hud" aria-live="polite"><span class="l">Investimento acumulado · s/ IVA</span><span class="n" id="hudn">0,00 €</span><span class="bar"><i id="hudb"></i></span><span class="s" id="huds">Desça para ver a obra</span></aside>
+<main>
+<div class="wrap">
+  <section class="hero step" data-step="intro" data-cum="0"><div class="col">
+    <div class="brand"><img src="data:image/png;base64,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" alt="Logótipo Parâmetro Imaginário"><span>Parâmetro Imaginário</span></div>
+    <div class="eyebrow">Proposta PI-2026-001 · Monte Abraão, Sintra</div>
+    <h1>A sua casa,<br><em>reconstruída passo a passo.</em></h1>
+    <p class="lead">Para a Sra. Cátia Silva e o Sr. Luís Guerreiro. Desça a página e veja, em 3D, cada fase da remodelação e o respetivo orçamento.</p>
+    <div class="facts"><span>T2 · 74,01 m²</span><span>5 capítulos · 18 artigos</span><span>≈ 5 semanas</span></div>
+    <div class="cue"><i></i>Deslize para começar</div>
+  </div></section>
+  <div class="col"><section class="step" data-step="demo" data-cum="4290.0">
+  <div class="card"><div class="ch"><span class="cn">Cap. 01</span><span class="cname">Demolições, Remoções e Transporte de Resíduos</span></div>
+  <h2>Abrir espaço</h2><p>Retiramos o móvel da cozinha, os azulejos e as louças antigas da casa de banho, e demolimos a parede entre a cozinha e a sala. Todos os resíduos seguem para destino autorizado.</p><ul class="its"><li><span class="a">1.1</span><div><b>Demolição e Remoção do Móvel da Cozinha</b><small>1 Vg</small></div><span class="v">610,00 €</span></li><li><span class="a">1.2</span><div><b>Remoção de Revestimento Cerâmico nas Paredes da Cozinha</b><small>1 Vg</small></div><span class="v">481,00 €</span></li><li><span class="a">1.3</span><div><b>Demolição de Paredes em Tijolo na Despensa da Cozinha</b><small>1 Vg</small></div><span class="v">284,00 €</span></li><li><span class="a">1.4</span><div><b>Demolição da Parede entre a Cozinha e a Sala</b><small>1 Vg</small></div><span class="v">682,00 €</span></li><li><span class="a">1.5</span><div><b>Demolição e Remoção de Elementos da Casa de Banho</b><small>1 Vg</small></div><span class="v">1 020,00 €</span></li><li><span class="a">1.6</span><div><b>Remoção de Rodapé Existente</b><small>1 Vg</small></div><span class="v">234,00 €</span></li><li><span class="a">1.7</span><div><b>Demolição e Reconstrução de Paredes</b><small>1 Vg</small></div><span class="v">681,00 €</span></li><li><span class="a">1.8</span><div><b>Remoção de Teto de Madeira Existente</b><small>1 Vg</small></div><span class="v">298,00 €</span></li></ul>
+  <div class="ct"><span>Total do capítulo</span><strong>4 290,00 €</strong></div></div></section><section class="step" data-step="prep" data-cum="5264.0">
+  <div class="card"><div class="ch"><span class="cn">Cap. 02</span><span class="cname">Trabalhos de Preparação, Massas e Regularização</span></div>
+  <h2>Preparar as superfícies</h2><p>Estuque e barramento das paredes da cozinha e das paredes reconstruídas, e barramento dos tetos. Superfícies lisas, prontas para o acabamento.</p><ul class="its"><li><span class="a">2.1</span><div><b>Estuque e Barramento de Paredes</b><small>30 m²</small></div><span class="v">534,00 €</span></li><li><span class="a">2.2</span><div><b>Barramento de Tetos</b><small>22 m²</small></div><span class="v">440,00 €</span></li></ul>
+  <div class="ct"><span>Total do capítulo</span><strong>974,00 €</strong></div></div></section><section class="step" data-step="infra" data-cum="8773.0">
+  <div class="card"><div class="ch"><span class="cn">Cap. 03</span><span class="cname">Canalização, Divisórias e Instalações</span></div>
+  <h2>Infraestruturas novas</h2><p>Nova parede em Pladur no quarto, canalização nova da cozinha e da casa de banho, tetos falsos em gesso cartonado e roços para as instalações.</p><ul class="its"><li><span class="a">3.1</span><div><b>Execução de Parede em Gesso Cartonado (Pladur)</b><small>6 m²</small></div><span class="v">321,00 €</span></li><li><span class="a">3.2</span><div><b>Canalização da Cozinha e Casa de Banho</b><small>1 Vg</small></div><span class="v">1 352,00 €</span></li><li><span class="a">3.3</span><div><b>Fornecimento e Execução de Tetos em Gesso Cartonado (Pladur)</b><small>22 m²</small></div><span class="v">924,00 €</span></li><li><span class="a">3.4</span><div><b>Abertura e Fecho de Roços e Assentamento de Caixa</b><small>1 Vg</small></div><span class="v">912,00 €</span></li></ul>
+  <div class="ct"><span>Total do capítulo</span><strong>3 509,00 €</strong></div></div></section><section class="step" data-step="rev" data-cum="15513.0">
+  <div class="card"><div class="ch"><span class="cn">Cap. 04</span><span class="cname">Revestimentos e Pavimentos</span></div>
+  <h2>Revestimentos</h2><p>Casa de banho totalmente remodelada, com base de duche e resguardo, pavimento vinílico contínuo em toda a casa e rodapé novo.</p><ul class="its"><li><span class="a">4.1</span><div><b>Remodelação Completa da Casa de Banho</b><small>1 Vg</small></div><span class="v">2 310,00 €</span></li><li><span class="a">4.2</span><div><b>Fornecimento e Aplicação de Rodapé</b><small>64 ml</small></div><span class="v">480,00 €</span></li><li><span class="a">4.3</span><div><b>Fornecimento e Aplicação de Pavimento Vinílico</b><small>75 m²</small></div><span class="v">3 950,00 €</span></li></ul>
+  <div class="ct"><span>Total do capítulo</span><strong>6 740,00 €</strong></div></div></section><section class="step" data-step="paint" data-cum="18055.0">
+  <div class="card"><div class="ch"><span class="cn">Cap. 05</span><span class="cname">Pinturas e Acabamentos Finais</span></div>
+  <h2>Acabamento final</h2><p>Pintura de tetos e paredes, com preparação das superfícies e demãos de acabamento. A casa fica pronta a habitar.</p><ul class="its"><li><span class="a">5.1</span><div><b>Pintura de Tetos e Paredes</b><small>282 m²</small></div><span class="v">2 542,00 €</span></li></ul>
+  <div class="ct"><span>Total do capítulo</span><strong>2 542,00 €</strong></div></div></section></div>
+  <section class="sum step" data-step="final" data-cum="18055.0"><div class="card">
+    <span class="eyebrow">Resumo do investimento</span>
+    <h2>A obra completa</h2>
+    <p>Remodelação integral do apartamento, com cozinha aberta para a sala, casa de banho nova, pavimento vinílico e pintura geral.</p>
+    <div class="big"><div><span>Valor dos trabalhos</span><span>18 055,00 €</span></div><div><span>IVA 6%</span><span>1 083,30 €</span></div><div class="t"><span>Total</span><span>19 138,30 €</span></div></div>
+    <span class="eyebrow">Plano de pagamentos</span>
+    <div class="pay"><div class="pr"><span class="pf">1.ª</span><span class="pm">Adjudicação da obra</span><span class="pp">30%</span><span class="pv">5 416,50 €<small>5 741,49 € c/ IVA</small></span></div><div class="pr"><span class="pf">2.ª</span><span class="pm">Com 40% dos trabalhos executados</span><span class="pp">30%</span><span class="pv">5 416,50 €<small>5 741,49 € c/ IVA</small></span></div><div class="pr"><span class="pf">3.ª</span><span class="pm">Com 70% dos trabalhos executados</span><span class="pp">30%</span><span class="pv">5 416,50 €<small>5 741,49 € c/ IVA</small></span></div><div class="pr"><span class="pf">4.ª</span><span class="pm">Conclusão e entrega</span><span class="pp">10%</span><span class="pv">1 805,50 €<small>1 913,83 € c/ IVA</small></span></div></div>
+    <p class="foot">IBAN PT50 0018 0003 6478 1792 0205 4 · Parâmetro Imaginário Unipessoal Lda · NIF 518526739<br>Proposta válida por 30 dias. Trabalhos não descritos são orçamentados à parte.</p>
+    <div class="sign"><div><span class="w">O cliente</span><span class="ln"></span><b>Cátia Silva e Luís Guerreiro</b><small>Data: ___ / ___ / ______</small></div>
+      <div><span class="w">O empreiteiro</span><span class="ln"></span><b>Parâmetro Imaginário Unipessoal Lda</b><small>Data: ___ / ___ / ______</small></div></div>
+    <p class="foot">964 286 286 · 927 147 574 · geral@parametroimaginario.com · www.parametroimaginario.pt</p>
+  </div></section>
+</div>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function(){
+const D={"walls": [{"o": [[-5.146, -3.11], [-4.702, -4.667], [-2.899, -4.138], [-2.903, -4.126], [-0.93, -3.594], [-0.621, -4.769], [4.864, -4.769], [4.828, -1.66], [3.25, -1.644], [3.25, -1.479], [4.841, -1.458], [4.592, 2.005], [4.607, 2.006], [4.343, 5.91], [0.783, 5.714], [0.784, 5.76], [-2.517, 4.841], [-2.017, 2.542], [-2.115, 2.529], [-1.943, 1.648], [-4.443, 1.113], [-4.39, 0.914], [-1.703, 1.489], [-1.872, 2.355], [-1.518, 2.402], [-1.583, 2.659], [-1.821, 2.605], [-2.275, 4.695], [0.573, 5.489], [0.522, 3.217], [-0.71, 2.858], [-0.815, 2.834], [-0.748, 2.565], [-0.828, 2.545], [-0.532, 2.554], [-0.534, 2.66], [0.715, 3.105], [0.789, 5.509], [4.152, 5.695], [4.388, 2.199], [-0.41, 1.915], [-0.408, 1.835], [-0.691, 1.827], [-0.68, 1.615], [-0.513, 1.62], [-0.513, 1.639], [4.396, 1.877], [4.621, -1.256], [3.045, -1.277], [3.045, -1.574], [-0.324, -1.615], [-0.345, 0.569], [-0.494, 0.601], [-0.497, 0.792], [-0.637, 0.789], [-0.627, 0.591], [-0.575, 0.605], [-0.573, 0.605], [-0.571, 0.605], [-0.569, 0.605], [-0.567, 0.605], [-0.565, 0.605], [-0.564, 0.604], [-0.562, 0.604], [-0.56, 0.603], [-0.558, 0.602], [-0.557, 0.6], [-0.555, 0.599], [-0.554, 0.598], [-0.553, 0.596], [-0.552, 0.594], [-0.551, 0.592], [-0.551, 0.591], [-0.529, 0.512], [-0.42, 0.514], [-0.418, 0.514], [-0.416, 0.514], [-0.414, 0.513], [-0.412, 0.512], [-0.41, 0.512], [-0.408, 0.511], [-0.407, 0.51], [-0.405, 0.508], [-0.404, 0.507], [-0.403, 0.505], [-0.402, 0.504], [-0.401, 0.502], [-0.4, 0.5], [-0.4, 0.498], [-0.399, 0.496], [-0.399, 0.494], [-0.357, -1.796], [-0.357, -1.798], [-0.357, -1.8], [-0.358, -1.802], [-0.358, -1.804], [-0.359, -1.806], [-0.36, -1.807], [-0.361, -1.809], [-0.362, -1.811], [-0.363, -1.811], [4.626, -1.863], [4.656, -4.564], [-0.463, -4.564], [-0.785, -3.342], [-2.907, -3.915], [-3.155, -3.069], [-2.926, -3.852], [-3.152, -3.919], [-3.341, -3.285], [-3.846, -1.403], [-3.149, -3.998], [-4.561, -4.412], [-5.007, -2.853], [-5.983, -3.15], [-6.937, -0.012], [-5.985, 0.253], [-5.46, -0.044], [-5.163, -0.868], [-4.796, -0.761], [-4.842, -0.591], [-5.058, -0.649], [-5.266, 0.163], [-5.324, 0.714], [-5.163, 0.749], [-5.216, 0.947], [-5.547, 0.876], [-5.476, 0.201], [-5.958, 0.474], [-7.194, 0.129], [-6.12, -3.406]], "h": []}, {"o": [[-0.567, 0.378], [-0.567, 0.389], [-1.509, 0.136]], "h": []}, {"o": [[-2.749, -0.181], [-2.786, -0.041], [-4.141, -0.404], [-4.099, -0.558], [-4.075, -0.551], [-4.065, -0.589], [-3.898, -0.539], [-3.915, -0.48]], "h": []}, {"o": [[-1.259, 2.437], [-0.877, 2.488], [-0.879, 2.532]], "h": []}, {"o": [[-2.224, 0.109], [-2.224, 0.109], [-2.202, 0.026]], "h": []}], "lintels": [{"o": [[-5.163, 0.749], [-4.39, 0.914], [-4.443, 1.113], [-5.216, 0.947]], "h": []}, {"o": [[-1.518, 2.402], [-1.259, 2.437], [-0.879, 2.532], [-0.877, 2.488], [-0.727, 2.509], [-0.691, 1.827], [-0.408, 1.835], [-0.41, 1.915], [-0.516, 1.908], [-0.532, 2.554], [-0.828, 2.545], [-0.748, 2.565], [-0.815, 2.834], [-1.583, 2.659]], "h": []}, {"o": [[-0.497, 0.792], [-0.513, 1.62], [-0.68, 1.615], [-0.637, 0.789]], "h": []}, {"o": [[-2.224, 0.109], [-2.202, 0.026], [-2.224, 0.109], [-2.786, -0.041], [-2.749, -0.181], [-1.622, 0.107], [-1.663, 0.261], [-1.74, 0.238]], "h": []}, {"o": [[-4.796, -0.761], [-4.099, -0.558], [-4.141, -0.404], [-4.842, -0.591]], "h": []}], "demolir": [{"o": [[-3.898, -0.539], [-4.065, -0.589], [-3.341, -3.285], [-3.152, -3.919], [-2.926, -3.852]], "h": []}], "construir": [{"o": [[-0.57, 0.585], [-1.715, 0.278], [-1.671, 0.114], [-0.548, 0.415], [-0.507, -1.799], [-0.377, -1.797], [-0.419, 0.494], [-0.545, 0.492]], "h": []}], "rooms": [{"name": "Cozinha", "area": 9.01, "poly": {"o": [[-6.02, -3.219], [-5.044, -2.922], [-4.599, -4.481], [-3.082, -4.035], [-4.037, -0.483], [-5.129, -0.801], [-5.415, -0.006], [-5.977, 0.312], [-7.006, 0.026]], "h": []}, "c": [-4.993, -2.0]}, {"name": "Sala de estar", "area": 26.2, "poly": {"o": [[-0.505, -4.619], [4.712, -4.619], [4.68, -1.808], [-0.399, -1.755], [-0.505, 0.45], [-3.984, -0.441], [-2.945, -3.982], [-0.824, -3.41]], "h": []}, "c": [0.309, -2.563]}, {"name": "Hall", "area": 4.82, "poly": {"o": [[-5.097, -0.716], [-1.725, 0.185], [-1.767, 1.532], [-5.384, 0.758], [-5.32, 0.153]], "h": []}, "c": [-3.545, 0.435]}, {"name": "Circula\u00e7\u00e3o", "area": 1.82, "poly": {"o": [[-1.725, 0.185], [-0.569, 0.535], [-0.675, 2.571], [-1.937, 2.401], [-1.767, 1.532]], "h": []}, "c": [-1.215, 1.437]}, {"name": "Banho", "area": 4.79, "poly": {"o": [[-1.863, 2.539], [-0.696, 2.804], [0.576, 3.176], [0.629, 5.562], [-2.34, 4.734]], "h": []}, "c": [-0.748, 4.033]}, {"name": "Quarto 1", "area": 15.16, "poly": {"o": [[-0.378, -1.671], [3.1, -1.628], [3.1, -1.331], [4.68, -1.31], [4.447, 1.935], [-0.569, 1.691], [-0.548, 0.556], [-0.399, 0.524]], "h": []}, "c": [2.035, 0.131]}, {"name": "Quarto 2", "area": 12.21, "poly": {"o": [[-0.569, 1.85], [4.447, 2.147], [4.203, 5.752], [0.735, 5.562], [0.661, 3.144], [-0.59, 2.698]], "h": []}, "c": [2.289, 3.694]}], "doors": [{"a": [-4.811, -0.706], "l": [-4.62, -1.406], "w": 0.725}, {"a": [-2.764, -0.122], "l": [-2.616, -0.684], "w": 0.581}, {"a": [-2.202, 0.026], "l": [-2.054, -0.536], "w": 0.581}, {"a": [-5.171, 0.779], "l": [-4.97, 0.015], "w": 0.79}, {"a": [-0.601, 0.79], "l": [0.226, 0.811], "w": 0.827}, {"a": [-0.633, 1.829], "l": [0.088, 1.85], "w": 0.721}, {"a": [-1.566, 2.592], "l": [-1.757, 3.356], "w": 0.787}]}, FIX=[{"k": "box", "c": [-6.223, -1.514], "L": 3.167, "W": 0.573, "h": 0.88, "y": 0, "ang": -1.2787, "col": "#F3F1EC", "s": "antes", "o": 1}, {"k": "box", "c": [-6.208, -1.509], "L": 3.167, "W": 0.604, "h": 0.04, "y": 0.88, "ang": -1.2787, "col": "#5B5F66", "s": "antes", "o": 1}, {"k": "box", "c": [-6.459, -1.577], "L": 0.688, "W": 0.424, "h": 0.02, "y": 0.92, "ang": 1.8682, "col": "#AEB8C2", "s": "antes", "o": 1}, {"k": "box", "c": [-6.56, -0.431], "L": 0.587, "W": 0.467, "h": 0.02, "y": 0.92, "ang": 1.864, "col": "#1C1F24", "s": "antes", "o": 1}, {"k": "box", "c": [-0.049, 4.04], "L": 0.823, "W": 1.33, "h": 0.55, "y": 0, "ang": 0.2606, "col": "#FFFFFF", "s": "antes", "o": 1}, {"k": "box", "c": [-1.804, 3.05], "L": 0.412, "W": 0.424, "h": 0.85, "y": 0, "ang": 1.7783, "col": "#FFFFFF", "s": "antes", "o": 1}, {"k": "box", "c": [-1.777, 3.667], "L": 0.431, "W": 0.53, "h": 0.4, "y": 0, "ang": 1.744, "col": "#FFFFFF", "s": "antes", "o": 1}, {"k": "box", "c": [-1.658, 4.211], "L": 0.525, "W": 0.467, "h": 0.38, "y": 0, "ang": 0.245, "col": "#FFFFFF", "s": "antes", "o": 1}, {"k": "box", "c": [0.009, 3.844], "L": 0.823, "W": 0.921, "h": 0.05, "y": 0, "ang": 0.2606, "col": "#F7F9FA", "s": "depois", "o": 1}, {"k": "box", "c": [-0.399, 3.735], "L": 0.921, "W": 0.021, "h": 1.95, "y": 0.05, "ang": 1.8269, "col": "#9FD3E6", "s": "depois", "o": 0.35}, {"k": "box", "c": [-1.777, 3.667], "L": 0.431, "W": 0.53, "h": 0.4, "y": 0, "ang": 1.744, "col": "#FFFFFF", "s": "depois", "o": 1}, {"k": "box", "c": [-1.008, 4.366], "L": 0.592, "W": 0.477, "h": 0.82, "y": 0, "ang": 0.2537, "col": "#7A6A58", "s": "depois", "o": 1}, {"k": "box", "c": [-1.005, 4.355], "L": 0.592, "W": 0.498, "h": 0.05, "y": 0.82, "ang": 0.2537, "col": "#FFFFFF", "s": "depois", "o": 1}, {"k": "glass", "c": [4.776, -2.656], "L": 1.336, "W": 0.148, "h": 1.2, "y": 0.9, "ang": 1.5867, "col": "#8EC5F0", "s": "both", "o": 0.55}, {"k": "glass", "c": [-1.982, -3.763], "L": 1.644, "W": 0.148, "h": 1.2, "y": 0.9, "ang": 0.2544, "col": "#8EC5F0", "s": "both", "o": 0.55}, {"k": "glass", "c": [-5.532, -3.184], "L": 0.886, "W": 0.148, "h": 1.2, "y": 0.9, "ang": 0.2915, "col": "#8EC5F0", "s": "both", "o": 0.55}, {"k": "glass", "c": [-3.83, -4.329], "L": 1.164, "W": 0.148, "h": 1.2, "y": 0.9, "ang": 0.2958, "col": "#8EC5F0", "s": "both", "o": 0.55}, {"k": "glass", "c": [4.637, 0.636], "L": 1.17, "W": 0.148, "h": 1.2, "y": 0.9, "ang": 1.6434, "col": "#8EC5F0", "s": "both", "o": 0.55}, {"k": "glass", "c": [4.425, 3.817], "L": 2.019, "W": 0.148, "h": 1.2, "y": 0.9, "ang": 1.6339, "col": "#8EC5F0", "s": "both", "o": 0.55}], FURN=[{"k": "box", "c": [2.167, -3.001], "L": 2.757, "W": 1.326, "h": 0.012, "y": 0, "ang": 0.0, "col": "#D9CBB5", "s": "depois", "o": 1}, {"k": "box", "c": [2.167, -4.088], "L": 2.121, "W": 0.891, "h": 0.42, "y": 0, "ang": 0.0, "col": "#9AA3AE", "s": "depois", "o": 1}, {"k": "box", "c": [2.167, -4.46], "L": 2.121, "W": 0.191, "h": 0.85, "y": 0, "ang": 0.0, "col": "#8C95A0", "s": "depois", "o": 1}, {"k": "box", "c": [1.053, -4.088], "L": 0.148, "W": 0.891, "h": 0.62, "y": 0, "ang": 0.0, "col": "#8C95A0", "s": "depois", "o": 1}, {"k": "box", "c": [3.28, -4.088], "L": 0.148, "W": 0.891, "h": 0.62, "y": 0, "ang": 0.0, "col": "#8C95A0", "s": "depois", "o": 1}, {"k": "box", "c": [2.22, -3.092], "L": 1.06, "W": 0.509, "h": 0.4, "y": 0, "ang": 0.0, "col": "#8A6A4A", "s": "depois", "o": 1}, {"k": "box", "c": [2.167, -1.999], "L": 1.909, "W": 0.318, "h": 0.48, "y": 0, "ang": 0.0, "col": "#EDEAE4", "s": "depois", "o": 1}, {"k": "box", "c": [2.167, -1.946], "L": 1.273, "W": 0.085, "h": 0.62, "y": 0.62, "ang": 0.0, "col": "#15181D", "s": "depois", "o": 1}, {"k": "box", "c": [4.129, -2.736], "L": 0.636, "W": 0.689, "h": 0.45, "y": 0, "ang": 0.0, "col": "#C7A27A", "s": "depois", "o": 1}, {"k": "box", "c": [4.394, -2.736], "L": 0.106, "W": 0.689, "h": 0.8, "y": 0, "ang": 0.0, "col": "#B8946D", "s": "depois", "o": 1}, {"k": "box", "c": [4.447, -4.354], "L": 0.318, "W": 0.318, "h": 0.9, "y": 0, "ang": 0.0, "col": "#3F7D4E", "s": "depois", "o": 1}, {"k": "box", "c": [-1.916, -2.259], "L": 1.379, "W": 0.795, "h": 0.75, "y": 0, "ang": 0.0, "col": "#B88C5E", "s": "depois", "o": 1}, {"k": "box", "c": [-2.314, -2.805], "L": 0.371, "W": 0.233, "h": 0.45, "y": 0, "ang": 0.0, "col": "#2C3440", "s": "depois", "o": 1}, {"k": "box", "c": [-1.518, -2.805], "L": 0.371, "W": 0.233, "h": 0.45, "y": 0, "ang": 0.0, "col": "#2C3440", "s": "depois", "o": 1}, {"k": "box", "c": [-2.314, -1.713], "L": 0.371, "W": 0.233, "h": 0.45, "y": 0, "ang": 0.0, "col": "#2C3440", "s": "depois", "o": 1}, {"k": "box", "c": [-1.518, -1.713], "L": 0.371, "W": 0.233, "h": 0.45, "y": 0, "ang": 0.0, "col": "#2C3440", "s": "depois", "o": 1}, {"k": "box", "c": [1.955, -0.112], "L": 2.121, "W": 1.803, "h": 0.012, "y": 0, "ang": 0.0, "col": "#E2D6C6", "s": "depois", "o": 1}, {"k": "box", "c": [1.907, -0.525], "L": 1.601, "W": 1.994, "h": 0.5, "y": 0, "ang": 0.0, "col": "#F2F2EF", "s": "depois", "o": 1}, {"k": "box", "c": [1.907, -1.49], "L": 1.601, "W": 0.148, "h": 1.0, "y": 0, "ang": 0.0, "col": "#7A8796", "s": "depois", "o": 1}, {"k": "box", "c": [1.907, -1.119], "L": 1.177, "W": 0.424, "h": 0.12, "y": 0.5, "ang": 0.0, "col": "#FFFFFF", "s": "depois", "o": 1}, {"k": "box", "c": [1.907, -0.006], "L": 1.601, "W": 0.954, "h": 0.05, "y": 0.5, "ang": 0.0, "col": "#7E97B8", "s": "depois", "o": 1}, {"k": "box", "c": [0.815, -1.331], "L": 0.477, "W": 0.424, "h": 0.5, "y": 0, "ang": 0.0, "col": "#B88C5E", "s": "depois", "o": 1}, {"k": "box", "c": [2.999, -1.331], "L": 0.477, "W": 0.424, "h": 0.5, "y": 0, "ang": 0.0, "col": "#B88C5E", "s": "depois", "o": 1}, {"k": "box", "c": [-0.081, -0.589], "L": 0.53, "W": 2.015, "h": 2.3, "y": 0, "ang": 0.0, "col": "#D8CFC3", "s": "depois", "o": 1}, {"k": "box", "c": [2.538, 3.865], "L": 1.803, "W": 1.909, "h": 0.012, "y": 0, "ang": 0.0, "col": "#DCE6E8", "s": "depois", "o": 1}, {"k": "box", "c": [2.496, 3.229], "L": 1.4, "W": 1.909, "h": 0.48, "y": 0, "ang": 0.0, "col": "#F2F2EF", "s": "depois", "o": 1}, {"k": "box", "c": [2.496, 2.258], "L": 1.4, "W": 0.138, "h": 0.95, "y": 0, "ang": 0.0, "col": "#B8946D", "s": "depois", "o": 1}, {"k": "box", "c": [2.496, 2.619], "L": 1.082, "W": 0.371, "h": 0.12, "y": 0.48, "ang": 0.0, "col": "#FFFFFF", "s": "depois", "o": 1}, {"k": "box", "c": [2.496, 3.759], "L": 1.4, "W": 0.848, "h": 0.05, "y": 0.48, "ang": 0.0, "col": "#C98F6B", "s": "depois", "o": 1}, {"k": "box", "c": [4.012, 3.6], "L": 0.509, "W": 1.379, "h": 0.75, "y": 0, "ang": 0.0, "col": "#EDEAE4", "s": "depois", "o": 1}, {"k": "box", "c": [3.588, 3.6], "L": 0.297, "W": 0.424, "h": 0.45, "y": 0, "ang": 0.0, "col": "#2C3440", "s": "depois", "o": 1}, {"k": "box", "c": [1.117, 4.395], "L": 0.615, "W": 2.015, "h": 2.2, "y": 0, "ang": 0.0, "col": "#D8CFC3", "s": "depois", "o": 1}, {"k": "box", "c": [-3.772, 0.514], "L": 1.273, "W": 0.297, "h": 0.8, "y": 0, "ang": 0.0, "col": "#B88C5E", "s": "depois", "o": 1}], SUB=18055.0;
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const fmt=v=>v.toLocaleString('pt-PT',{minimumFractionDigits:2,maximumFractionDigits:2})+' €';
+const hudn=document.getElementById('hudn'), hudb=document.getElementById('hudb'), huds=document.getElementById('huds');
+let shown=0, goal=0;
+const labels={intro:'Desça para ver a obra',demo:'Cap. 01 · Demolições',prep:'Cap. 02 · Preparação',infra:'Cap. 03 · Canalização e divisórias',rev:'Cap. 04 · Revestimentos',paint:'Cap. 05 · Pinturas',final:'Obra completa'};
+const steps=[...document.querySelectorAll('.step')], rail=[...document.querySelectorAll('#rail button')], legend=document.getElementById('legend');
+let current='intro';
+function setStep(s,cum){ current=s; goal=+cum; huds.textContent=labels[s]||''; hudb.style.width=(goal/SUB*100)+'%';
+  rail.forEach(b=>b.classList.toggle('on',b.dataset.go===s)); legend.classList.toggle('on',s!=='intro'&&s!=='final'); if(window.__go) window.__go(s); }
+const io=new IntersectionObserver(es=>{ es.forEach(e=>{ if(e.isIntersecting){ steps.forEach(x=>x.classList.remove('on')); e.target.classList.add('on'); setStep(e.target.dataset.step,e.target.dataset.cum); } }); },{rootMargin:'-45% 0px -45% 0px'});
+steps.forEach(s=>io.observe(s));
+rail.forEach(b=>b.onclick=()=>document.querySelector(`.step[data-step="${b.dataset.go}"]`).scrollIntoView({behavior:reduce?'auto':'smooth',block:'center'}));
+(function tick(){ shown+= (goal-shown)*(reduce?1:.08); if(Math.abs(goal-shown)<.5) shown=goal; hudn.textContent=fmt(shown); requestAnimationFrame(tick); })();
+if(!window.THREE) return;
+// ---------- 3D
+const box=document.getElementById('stage');
+const r=new THREE.WebGLRenderer({antialias:true}); r.setPixelRatio(Math.min(devicePixelRatio,2)); r.shadowMap.enabled=true; r.shadowMap.type=THREE.PCFSoftShadowMap;
+r.outputEncoding=THREE.sRGBEncoding; r.toneMapping=THREE.ACESFilmicToneMapping; r.toneMappingExposure=1.05; box.appendChild(r.domElement);
+const scene=new THREE.Scene(); scene.background=new THREE.Color(0x081325); scene.fog=new THREE.Fog(0x081325,30,70);
+const cam=new THREE.PerspectiveCamera(38,1,.1,200);
+scene.add(new THREE.HemisphereLight(0xdde8ff,0x223355,.85));
+const sun=new THREE.DirectionalLight(0xfff1dd,1.0); sun.position.set(-8,16,9); sun.castShadow=true; sun.shadow.mapSize.set(2048,2048); Object.assign(sun.shadow.camera,{left:-10,right:10,top:10,bottom:-10}); scene.add(sun);
+const M=(c,o={})=>{ const m=new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.85},o)); return m; };
+function shapeOf(p){ const s=new THREE.Shape(p.o.map(([x,z])=>new THREE.Vector2(x,-z))); p.h.forEach(h=>s.holes.push(new THREE.Path(h.map(([x,z])=>new THREE.Vector2(x,-z))))); return s; }
+function ext(list,h,mat){ const g=new THREE.Group(); list.forEach(p=>{ const geo=new THREE.ExtrudeGeometry(shapeOf(p),{depth:h,bevelEnabled:false}); geo.rotateX(-Math.PI/2);
+  const m=new THREE.Mesh(geo,mat); m.castShadow=m.receiveShadow=true; g.add(m); }); return g; }
+function tex(f){ const c=document.createElement('canvas'); c.width=c.height=256; f(c.getContext('2d')); const t=new THREE.CanvasTexture(c); t.wrapS=t.wrapT=THREE.RepeatWrapping; t.encoding=THREE.sRGBEncoding; return t; }
+const wood=tex(g=>{ for(let i=0;i<8;i++){ g.fillStyle=`hsl(32,38%,${62+(i*37%9)}%)`; g.fillRect(0,i*32,256,31); g.fillStyle='rgba(80,55,30,.35)'; g.fillRect((i*97)%256,i*32,2,32); g.fillStyle='rgba(60,40,20,.25)'; g.fillRect(0,i*32+31,256,1);} });
+const tile=tex(g=>{ g.fillStyle='#E4E8EA'; g.fillRect(0,0,256,256); g.strokeStyle='#C3CBCF'; g.lineWidth=3; for(let i=0;i<=256;i+=64){ g.beginPath(); g.moveTo(i,0); g.lineTo(i,256); g.stroke(); g.beginPath(); g.moveTo(0,i); g.lineTo(256,i); g.stroke(); } });
+const old=tex(g=>{ g.fillStyle='#8C8578'; g.fillRect(0,0,256,256); g.strokeStyle='#756E62'; g.lineWidth=2; for(let i=0;i<=256;i+=85){ g.beginPath(); g.moveTo(i,0); g.lineTo(i,256); g.stroke(); g.beginPath(); g.moveTo(0,i); g.lineTo(256,i); g.stroke(); } });
+// base slab
+const xs=D.walls.flatMap(w=>w.o.map(p=>p[0])), zs=D.walls.flatMap(w=>w.o.map(p=>p[1]));
+const cx=(Math.min(...xs)+Math.max(...xs))/2, cz=(Math.min(...zs)+Math.max(...zs))/2;
+const slab=new THREE.Mesh(new THREE.BoxGeometry(Math.max(...xs)-Math.min(...xs)+2,.3,Math.max(...zs)-Math.min(...zs)+2),M(0x0F1E38)); slab.position.set(cx,-.16,cz); slab.receiveShadow=true; scene.add(slab);
+const grid=new THREE.GridHelper(80,80,0x1A3260,0x12244A); grid.position.y=-.32; scene.add(grid);
+// floors: old + new crossfade
+const floors=[];
+D.rooms.forEach(rm=>{ const g=new THREE.ShapeGeometry(shapeOf(rm.poly)); g.rotateX(-Math.PI/2); const uv=g.attributes.uv,pos=g.attributes.position;
+  for(let i=0;i<uv.count;i++) uv.setXY(i,pos.getX(i)/1.4,pos.getZ(i)/1.4);
+  const o=new THREE.Mesh(g,M(0xffffff,{map:old})); o.position.y=.004; o.receiveShadow=true; scene.add(o);
+  const n=new THREE.Mesh(g,M(0xffffff,{map:rm.name==='Banho'?tile:wood,roughness:.55,transparent:true,opacity:0})); n.position.y=.008; n.receiveShadow=true; scene.add(n);
+  floors.push(n); });
+// walls
+const wallMat=M(0xCFC6B6,{roughness:.9}); const WH=1.5; const walls=ext(D.walls,WH,wallMat); scene.add(walls);
+const cap=ext(D.walls,.03,M(0x2A3446)); cap.position.y=WH; scene.add(cap);
+const demoMat=M(0xFF5A5A,{emissive:0x5A0A0A,transparent:true,opacity:1}); const demo=ext(D.demolir,WH,demoMat); scene.add(demo);
+const newMat=M(0x3FD06E,{emissive:0x0B3A1A}); const neu=ext(D.construir,WH,newMat); neu.scale.y=.001; scene.add(neu);
+// fixtures
+const fx=[];
+function boxes(list,tag){ list.forEach(f=>{ const glass=f.k==='glass'; if(glass||f.y+f.h>1.48) return; const m=new THREE.Mesh(new THREE.BoxGeometry(f.L,f.h,f.W+(glass?.06:0)),M(f.col,{roughness:glass?.1:.55,transparent:true,opacity:glass?.5:1}));
+  m.position.set(f.c[0],f.y+f.h/2,f.c[1]); m.rotation.y=-f.ang; m.castShadow=!glass; m.receiveShadow=true; m.userData={s:tag||f.s,base:glass?.5:1,y:f.y+f.h/2}; scene.add(m); fx.push(m); }); }
+boxes(FIX); boxes(FURN,'furn');
+// pipes
+const rc=n=>D.rooms.find(x=>x.name===n).c; const H=rc('Hall'), K=rc('Cozinha'), B=rc('Banho'), C=rc('Circulação');
+function stripe(a,b){ const c=document.createElement('canvas'); c.width=64; c.height=4; const g=c.getContext('2d'); g.fillStyle=a; g.fillRect(0,0,64,4); g.fillStyle=b; g.fillRect(0,0,22,4); const t=new THREE.CanvasTexture(c); t.wrapS=t.wrapT=THREE.RepeatWrapping; return t; }
+const pipes=[], flows=[];
+function pipe(pts,y,tex,em){ const v=pts.map(([x,z])=>new THREE.Vector3(x,y,z)); const path=new THREE.CurvePath(); for(let i=0;i<v.length-1;i++) path.add(new THREE.LineCurve3(v[i],v[i+1]));
+  let L=0; for(let i=0;i<v.length-1;i++) L+=v[i].distanceTo(v[i+1]); const t=tex.clone(); t.needsUpdate=true; t.repeat.set(L/.8,1); flows.push(t);
+  const geo=new THREE.TubeGeometry(path,Math.max(10,Math.round(L*8)),.07,8,false); const m=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({map:t,emissive:em,emissiveIntensity:.6,roughness:.3,metalness:.3}));
+  m.userData.n=geo.index.count; geo.setDrawRange(0,0); scene.add(m); pipes.push(m); }
+const cold=stripe('#1E8FD0','#BFEFFF'), hot=stripe('#E5532B','#FFD2B8');
+const rK=[[H[0],H[1]],[K[0]+.6,H[1]-.2],[K[0]+.6,K[1]]], rB=[[H[0],H[1]],[C[0],C[1]],[B[0],B[1]-.6],[B[0],B[1]]];
+[rK,rB].forEach(p=>{ pipe(p,1.35,cold,0x0A4F7A); pipe(p.map(([x,z])=>[x+.18,z+.18]),1.55,hot,0x7A2A10); });
+// state
+const S={demo:1,neu:0,floor:0,pipes:0,white:0,after:0,furn:0}, T=Object.assign({},S);
+const stateFor={intro:{demo:1,neu:0,floor:0,pipes:0,white:0,after:0,furn:0},demo:{demo:0,neu:0,floor:0,pipes:0,white:0,after:0,furn:0},
+ prep:{demo:0,neu:0,floor:0,pipes:0,white:.55,after:0,furn:0},infra:{demo:0,neu:1,floor:0,pipes:1,white:.55,after:0,furn:0},
+ rev:{demo:0,neu:1,floor:1,pipes:1,white:.55,after:1,furn:0},paint:{demo:0,neu:1,floor:1,pipes:0,white:1,after:1,furn:1},final:{demo:0,neu:1,floor:1,pipes:0,white:1,after:1,furn:1}};
+const center=new THREE.Vector3(cx,0,cz);
+const V=(x,y,z)=>new THREE.Vector3(x,y,z), S2=rc('Sala de estar');
+const camFor={intro:[V(cx-11,17,cz+15),center],demo:[V(K[0]-7,14,K[1]+13),V((K[0]+S2[0])/2,0,K[1])],
+ prep:[V(cx+9,14,cz+13),center],infra:[V(C[0]-8,12,C[1]+9),V(C[0]-1,0,C[1]-.5)],
+ rev:[V(B[0]+5,10,B[1]+8),V(B[0]-.5,0,B[1]-1.5)],paint:[V(cx-10,13,cz-11),center],final:[V(cx,22,cz+13),center]};
+const camPos=camFor.intro[0].clone(), camLook=camFor.intro[1].clone(), tPos=camPos.clone(), tLook=camLook.clone();
+window.__go=s=>{ Object.assign(T,stateFor[s]||stateFor.intro); const c=camFor[s]||camFor.intro; tPos.copy(c[0]); tLook.copy(c[1]); if(reduce){ Object.assign(S,T); camPos.copy(tPos); camLook.copy(tLook); } };
+window.__go(current);
+const wOld=new THREE.Color(0xCFC6B6), wNew=new THREE.Color(0xF6F3EC);
+function resize(){ const w=innerWidth,h=innerHeight; r.setSize(w,h,false); cam.aspect=w/h; cam.fov=w<820?55:38;
+  if(w>=820) cam.setViewOffset(w,h,-w*.2,0,w,h); else cam.setViewOffset(w,h,0,h*.18,w,h); cam.updateProjectionMatrix(); }
+addEventListener('resize',resize); resize();
+let t0=performance.now();
+r.setAnimationLoop(now=>{ const dt=Math.min(.05,(now-t0)/1000); t0=now; const k=reduce?1:1-Math.pow(.02,dt);
+  for(const key in S) S[key]+=(T[key]-S[key])*k;
+  demo.scale.y=Math.max(.001,S.demo); demoMat.opacity=Math.min(1,S.demo*1.3); demo.visible=S.demo>.01;
+  neu.scale.y=Math.max(.001,S.neu);
+  floors.forEach(f=>f.material.opacity=S.floor);
+  wallMat.color.copy(wOld).lerp(wNew,S.white);
+  pipes.forEach(p=>{ p.geometry.setDrawRange(0,Math.floor(p.userData.n*S.pipes/3)*3); p.visible=S.pipes>.01; });
+  if(!reduce) flows.forEach(f=>f.offset.x-=.025);
+  fx.forEach(m=>{ const s=m.userData.s; const a = s==='both'?1 : s==='antes'?1-S.after : s==='depois'?S.after : S.furn;
+    m.visible=a>.02; m.material.opacity=m.userData.base*a; m.material.transparent=true; m.scale.setScalar(.6+.4*a); m.position.y=m.userData.y*(.6+.4*a); });
+  camPos.lerp(tPos,reduce?1:1-Math.pow(.15,dt)); camLook.lerp(tLook,reduce?1:1-Math.pow(.15,dt));
+  const sway=reduce?0:Math.sin(now/4000)*.6; cam.position.set(camPos.x+sway,camPos.y,camPos.z); cam.lookAt(camLook);
+  r.render(scene,cam); });
+})();
+</script>
+
+</body>
+</html>
