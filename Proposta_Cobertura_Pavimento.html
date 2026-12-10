@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>Orçamento cobertura e pavimento</title>
-<meta name="claude:search" content="Orçamento de prestação de serviços só de mão de obra para construção civil e acabamentos: cobertura em telha sanduíche, pavimento em betão, betonilha, chapisco, muro e pilares. Mostra fotos de antes e depois com um comparador deslizante, a apresentação da empresa com trabalhos realizados, os contactos, a descrição de cada trabalho, o resumo de valores e as condições de pagamento com e sem IVA e a oferta da pintura. Parece um dossier de proposta de obra.">
+<meta name="claude:search" content="Orçamento de prestação de serviços só de mão de obra para construção civil e acabamentos: cobertura em telha sanduíche, pavimento em betão, betonilha, chapisco, muro e pilares. Mostra fotos de antes e depois com um comparador deslizante, a apresentação da empresa com trabalhos realizados, os contactos, a descrição de cada trabalho, o resumo de valores e as condições de pagamento com e sem IVA. Parece um dossier de proposta de obra.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap">
 <style>
@@ -130,13 +130,9 @@ dd a{text-decoration:none}dd a:hover{text-decoration:underline}
 .iban{font-variant-numeric:tabular-nums;white-space:nowrap}
 @media (max-width:420px){.iban{white-space:normal}}
 footer a{color:#fff}
-.gift{display:flex;gap:16px;align-items:center;background:#E0711E;color:#fff;border-radius:14px;padding:16px 20px;box-shadow:0 12px 30px rgba(0,0,0,.25)}
-.gift svg{width:48px;height:48px;flex:none}
-.gift div{display:grid;gap:2px}
-.gift strong{font-size:clamp(18px,2.4vw,22px);font-weight:800;line-height:1.25}
-.gift span{font-size:15px;color:#FFF1E4}
-.giftrow td{background:color-mix(in srgb,#E0711E 12%,var(--surf));font-weight:700;color:var(--ink)}
-.giftrow td.n{color:#C45A0D}
+.cond{margin-top:16px;border:1px solid var(--line);border-left:4px solid var(--ink);border-radius:0 14px 14px 0;background:var(--surf);padding:18px 22px;display:grid;gap:6px}
+.cond h3{font-size:18px}
+.giftrow td{font-style:italic;color:var(--muted)}
 @media print{nav,.btns{display:none}body{background:#fff}section{padding-block:20px 0;break-inside:avoid-page}.it,.box{break-inside:avoid}.cover,footer{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 </style>
 </head>
@@ -161,10 +157,6 @@ footer a{color:#fff}
       <span class="btns"><button type="button" data-p="100">Antes</button><button type="button" data-p="0">Depois</button></span>
     </div>
   </div>
-  <div class="gift" role="note">
-    <svg viewBox="0 0 48 48" aria-hidden="true"><rect x="6" y="18" width="36" height="24" rx="3" fill="#fff"/><rect x="4" y="12" width="40" height="9" rx="2" fill="#FFE08A"/><rect x="21" y="12" width="6" height="30" fill="#0B1F3A"/><path d="M24 12c-4-8-13-8-12-2 1 3 7 2 12 2zm0 0c4-8 13-8 12-2-1 3-7 2-12 2z" fill="none" stroke="#fff" stroke-width="3"/></svg>
-    <div><strong>Oferta ao adjudicar connosco: a pintura fica por nossa conta.</strong><span>Execução e material de pintura incluídos, sem custo adicional, se fechar a obra com a Parâmetro Imaginário.</span></div>
-  </div>
 </div>
 </header>
 <nav aria-label="Secções"><div class="wrap">
@@ -175,7 +167,7 @@ footer a{color:#fff}
   <div class="sh"><h2>Objeto do orçamento</h2><p>Execução de trabalhos de construção civil e acabamentos.</p></div>
   <div class="intro">
     <div class="box"><h3>Incluído</h3><p>Exclusivamente a mão de obra necessária à execução dos trabalhos descritos abaixo, ficando a sua realização a cargo da nossa empresa.</p></div>
-    <div class="box x"><h3>Não incluído</h3><p>Todos os materiais e fornecimentos necessários à execução dos serviços ficam excluídos deste orçamento, com exceção do material de pintura, oferecido ao adjudicar a obra connosco.</p></div>
+    <div class="box x"><h3>Não incluído</h3><p>Todos os materiais e fornecimentos necessários à execução dos serviços ficam excluídos deste orçamento, com exceção do material de pintura, nos termos da condição especial de adjudicação.</p></div>
   </div>
 </section>
 <section id="trabalhos">
@@ -192,7 +184,7 @@ footer a{color:#fff}
     <thead><tr><th>Artigo</th><th>Descrição</th><th class="n">Valor</th></tr></thead>
     <tbody id="sum"></tbody>
   </table></div>
-  <p class="words"><strong style="color:var(--ink)">Valor global do orçamento: 7.271,00 €</strong> (sete mil duzentos e setenta e um euros). O valor apresentado contempla exclusivamente a execução de mão de obra, não incluindo o fornecimento de materiais. A pintura, com execução e material, é oferecida sem custo ao adjudicar a obra connosco.</p>
+  <p class="words"><strong style="color:var(--ink)">Valor global do orçamento: 7.271,00 €</strong> (sete mil duzentos e setenta e um euros). O valor apresentado contempla exclusivamente a execução de mão de obra, não incluindo o fornecimento de materiais.</p>
 </section>
 <section id="pagamento">
   <div class="sh"><h2>Condições de pagamento</h2><p>45% na adjudicação da obra, 45% durante a execução dos trabalhos e 10% na conclusão dos trabalhos.</p></div>
@@ -216,6 +208,10 @@ footer a{color:#fff}
         <div class="sum"><span>Valor total com IVA</span><span>8.943,33 €</span></div>
       </div>
     </div>
+  </div>
+  <div class="cond">
+    <h3>Condição especial de adjudicação</h3>
+    <p>Em caso de adjudicação da presente obra à Parâmetro Imaginário Unipessoal Lda., os trabalhos de pintura serão executados sem custo adicional para o cliente, incluindo a mão de obra e o fornecimento do respetivo material.</p>
   </div>
   <div class="sign"><div>Parâmetro Imaginário Unipessoal Lda.</div><div>O cliente (aceitação)</div></div>
 </section>
@@ -268,7 +264,7 @@ const items=[
 const mix=[{t:"Chapisco",r:"1 : 3",c:1,s:3},{t:"Assentamento de tijolo",r:"1 : 5",c:1,s:5},{t:"Reboco",r:"1 : 4",c:1,s:4},{t:"Betonilha de regularização",r:"Dosagem adequada",x:"Argamassa de cimento e areia, com dosagem adequada à resistência e ao nivelamento pretendidos."}];
 document.getElementById('items').innerHTML=items.map(i=>`<article class="it"><span class="k">${i.k}</span><h3>${i.t}</h3><div class="v"><strong>${i.v}</strong><span class="chip">${i.a}</span></div><div class="d">${i.d.map(p=>`<p>${p}</p>`).join('')}</div></article>`).join('');
 document.getElementById('mix').innerHTML=mix.map(m=>`<div class="box"><span>${m.t}</span><strong>${m.r}</strong>${m.c?`<span>${m.c} parte de cimento para ${m.s} partes de areia</span><div class="ratio" aria-hidden="true">${'<i class="c" style="flex:1"></i>'.repeat(m.c)}${'<i class="s" style="flex:1"></i>'.repeat(m.s)}</div>`:`<span>${m.x}</span>`}</div>`).join('');
-document.getElementById('sum').innerHTML=items.map(i=>`<tr><td class="k">${i.k}</td><td>${i.s}</td><td class="n">${i.v}</td></tr>`).join('')+`<tr class="giftrow"><td class="k">Oferta</td><td>Pintura: execução e material, ao adjudicar a obra connosco</td><td class="n">Oferecido</td></tr><tr class="t"><td colspan="2">Total mão de obra</td><td class="n">7.271,00 €</td></tr>`;
+document.getElementById('sum').innerHTML=items.map(i=>`<tr><td class="k">${i.k}</td><td>${i.s}</td><td class="n">${i.v}</td></tr>`).join('')+`<tr class="giftrow"><td class="k">—</td><td>Pintura (execução e material), nos termos da condição especial de adjudicação</td><td class="n">Sem custo</td></tr><tr class="t"><td colspan="2">Total mão de obra</td><td class="n">7.271,00 €</td></tr>`;
 const cmp=document.getElementById('cmp'),r=document.getElementById('cmpr');
 const set=v=>{r.value=v;cmp.style.setProperty('--p',v+'%')};
 r.addEventListener('input',()=>set(r.value));
