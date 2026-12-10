@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Orçamento de mão de obra</title>
+<meta name="claude:search" content="Orçamento de prestação de serviços de mão de obra para construção civil: cobertura em telha sanduíche, pavimento em betão, betonilha, chapisco, muro e pilares. Mostra fotografias do local antes e uma visualização do resultado com um comparador deslizante, a lista de trabalhos com áreas e valores, os traços das argamassas e as condições de pagamento com e sem IVA.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@112,700;112,800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE formal work document for a client: clear, trustworthy, finished
+   IDEA a site board / builder's quote sheet: concrete grey, brick red, sky blue from the photos
+   PICTURE before/after slider of the site, the build at full width under the title and total
+   COLOUR white ground, concrete ink #1d2226, brick #c2461f accent, sky #1f6fd1 support
+   TYPE Archivo wide 800 for titles and figures + Inter for text
+   LAYOUT title + total on top, slider full width; items as ruled rows; payment as a stacked bar; phone stacks */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121518);--ink:light-dark(#1d2226,#e9ecef);--mut:light-dark(#5b646c,#9aa4ad);--line:light-dark(#dfe3e6,#2a3036);--soft:light-dark(#f2f4f5,#1a1e22);--brick:light-dark(#c2461f,#e8683f);--sky:light-dark(#1f6fd1,#5aa0f2);--conc:light-dark(#8a9399,#6c757c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.fig-n{font-family:Archivo,"Arial Narrow",sans-serif;font-stretch:112%;font-weight:800;letter-spacing:-.02em;line-height:1.05;margin:0}
+h1{font-size:clamp(32px,5vw,50px);text-wrap:balance}
+h2{font-size:clamp(24px,3vw,32px);margin-bottom:18px;text-wrap:balance}
+p{margin:0 0 12px;max-width:68ch}
+.wrap{max-width:1240px;margin:0 auto}
+.band{padding-block:clamp(28px,4vw,56px);padding-inline:max(5vw,16px)}
+.top{border-top:10px solid var(--brick)}
+.co{font-weight:600;color:var(--mut);margin-bottom:14px}
+.head{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:28px;align-items:end}
+.lead{color:var(--mut);margin-top:14px}
+.total{border-left:4px solid var(--brick);padding-left:18px}
+.total small{display:block;color:var(--mut);font-size:14px}
+.fig-n{font-size:clamp(40px,6vw,64px);white-space:nowrap;font-variant-numeric:tabular-nums}
+.total .iva{margin-top:6px;font-size:15px}
+.total .iva b{white-space:nowrap}
+/* slider */
+.ba{position:relative;margin-top:28px;aspect-ratio:16/9;max-height:640px;width:100%;overflow:hidden;border-radius:6px;background:var(--soft);touch-action:pan-y;user-select:none;cursor:ew-resize}
+.ba img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
+.ba .after{clip-path:inset(0 0 0 var(--x,50%))}
+.ba .handle{position:absolute;top:0;bottom:0;left:var(--x,50%);width:3px;margin-left:-1.5px;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.25)}
+.ba .knob{position:absolute;top:50%;left:50%;width:48px;height:48px;margin:-24px 0 0 -24px;border-radius:50%;background:#fff;color:#1d2226;display:grid;place-items:center;font-weight:700;box-shadow:0 2px 8px rgba(0,0,0,.3)}
+.tag{position:absolute;top:14px;padding:5px 10px;border-radius:4px;font-size:14px;font-weight:600;background:rgba(18,21,24,.78);color:#fff}
+.tag.l{left:14px}.tag.r{right:14px;background:var(--brick);color:#fff}
+.ba input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:ew-resize;margin:0}
+.ba:focus-within .knob{outline:3px solid var(--sky);outline-offset:2px}
+.cap{color:var(--mut);font-size:14px;margin-top:10px}
+/* items */
+.items{border-top:2px solid var(--ink)}
+.it{display:grid;grid-template-columns:3.2em minmax(0,1fr) auto;gap:6px 18px;padding:20px 0;border-bottom:1px solid var(--line)}
+.it .n{font-family:Archivo,sans-serif;font-weight:800;font-stretch:112%;color:var(--brick);font-size:20px}
+.it h3{margin:0 0 6px;font-size:19px;line-height:1.25}
+.it p{color:var(--mut);margin:0 0 6px;font-size:15.5px}
+.it .val{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.it .val b{display:block;font-size:20px}
+.it .val span{display:block;color:var(--mut);font-size:14px}
+.bar{height:8px;background:var(--soft);border-radius:4px;margin-top:10px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--sky);border-radius:4px}
+.it .meta{font-size:14px;color:var(--mut);margin-top:6px}
+.sum{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:18px 0;font-weight:700;font-size:20px;border-bottom:2px solid var(--ink)}
+.sum span:last-child{white-space:nowrap;font-variant-numeric:tabular-nums}
+.words{color:var(--mut);margin-top:10px}
+.note{margin-top:22px;padding:14px 18px;background:var(--soft);border-left:4px solid var(--brick);border-radius:0 4px 4px 0}
+/* mortars */
+.mix{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:16px}
+.m{padding:18px;border:1px solid var(--line);border-radius:6px;background:var(--bg)}
+.m h3{margin:0 0 4px;font-size:17px}
+.m .r{font-family:Archivo,sans-serif;font-weight:800;font-stretch:112%;font-size:30px;margin-bottom:10px}
+.parts{display:flex;gap:4px;flex-wrap:wrap}
+.parts i{width:26px;height:26px;border-radius:3px;background:var(--conc)}
+.parts i.s{background:color-mix(in srgb,var(--brick) 35%,#e9c9a3)}
+.m p{font-size:14.5px;color:var(--mut);margin:10px 0 0}
+.leg{display:flex;gap:18px;flex-wrap:wrap;font-size:14px;color:var(--mut);margin-bottom:16px}
+.leg span{display:inline-flex;align-items:center;gap:6px}
+.leg i{width:14px;height:14px;border-radius:2px;display:inline-block}
+.alt{background:var(--soft)}
+/* payment */
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;margin-bottom:20px;background:var(--bg)}
+.seg button{font:600 16px Inter,sans-serif;padding:10px 18px;min-height:44px;border:0;background:transparent;color:var(--ink);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.seg button:focus-visible{outline:3px solid var(--sky);outline-offset:-3px}
+.pbar{display:flex;height:56px;border-radius:6px;overflow:hidden;gap:3px}
+.pbar div{display:flex;align-items:center;padding:0 12px;color:#fff;font-weight:700;white-space:nowrap}
+.pbar div:nth-child(1){flex:45;background:var(--sky)}
+.pbar div:nth-child(2){flex:45;background:color-mix(in srgb,var(--sky) 65%,#0b1f3a)}
+.pbar div:nth-child(3){flex:10;background:var(--brick);justify-content:center;padding:0}
+.pay{width:100%;border-collapse:collapse;margin-top:18px}
+.pay td{padding:12px 4px;border-bottom:1px solid var(--line)}
+.pay td:last-child{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:600}
+.pay tr.t td{font-weight:700;border-bottom:2px solid var(--ink);font-size:18px}
+.pay .pc{width:3.5em;color:var(--mut);font-weight:600}
+.foot{border-top:1px solid var(--line);color:var(--mut);font-size:14px}
+.foot b{color:var(--ink)}
+@media(max-width:760px){.head{grid-template-columns:1fr}.ba{aspect-ratio:4/3}}
+@media(max-width:600px){.it{grid-template-columns:2.4em minmax(0,1fr)}.it .val{grid-column:2;text-align:left}.it .val b,.it .val span{display:inline;margin-right:10px}.pbar div{font-size:13px;padding:0 8px}}
+@media(prefers-reduced-motion:no-preference){.bar i{transition:width .6s ease}}
+</style>
+</head>
+<body>
+
+<header class="band top">
+  <div class="wrap">
+    <div class="co">Parâmetro Imaginário Unipessoal Lda.</div>
+    <div class="head">
+      <div>
+        <h1>Orçamento de prestação de serviços – mão de obra</h1>
+        <p class="lead">Execução de trabalhos de construção civil e acabamentos. Contempla exclusivamente a mão de obra; todos os materiais e fornecimentos ficam excluídos.</p>
+      </div>
+      <div class="total">
+        <small>Valor global (sem IVA)</small>
+        <div class="fig-n" id="tot">7.271,00 €</div>
+        <div class="iva">Com IVA a 23%: <b id="totIva">8.943,33 €</b></div>
+      </div>
+    </div>
+
+    <div class="ba" id="ba" style="--x:50%">
+      <img src="antes.jpg" alt="Local da obra no estado atual: paredes rebocadas, tijolo à vista, cobertura por montar e terreno em gravilha">
+      <img class="after" src="depois.jpg" alt="Visualização do resultado pretendido: cobertura em telha sanduíche, pavimento em betão e pilares acabados">
+      <span class="tag l">Antes · estado atual</span>
+      <span class="tag r">Depois · resultado pretendido</span>
+      <div class="handle"><div class="knob" aria-hidden="true">⇆</div></div>
+      <input type="range" id="baRange" min="0" max="100" value="50" aria-label="Comparar antes e depois">
+    </div>
+    <p class="cap">Arraste para comparar. A imagem "depois" é uma visualização ilustrativa do resultado final.</p>
+  </div>
+</header>
+
+<section class="band">
+  <div class="wrap">
+    <h2>1. Descrição dos trabalhos</h2>
+    <div class="items" id="items"></div>
+    <div class="sum"><span>Total mão de obra</span><span id="sum"></span></div>
+    <p class="words">(Sete mil duzentos e setenta e um euros.)</p>
+    <div class="note">O valor apresentado contempla exclusivamente a execução de mão de obra, não incluindo o fornecimento de materiais.</div>
+  </div>
+</section>
+
+<section class="band alt">
+  <div class="wrap">
+    <h2>2. Traços e preparação das argamassas</h2>
+    <p>Argamassas preparadas de acordo com a finalidade de cada aplicação, respeitando as proporções adequadas para garantir aderência, resistência e qualidade de acabamento. Como referência de preparação:</p>
+    <div class="leg"><span><i style="background:var(--conc)"></i>1 parte de cimento</span><span><i style="background:color-mix(in srgb,var(--brick) 35%,#e9c9a3)"></i>1 parte de areia</span></div>
+    <div class="mix" id="mix"></div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap">
+    <h2>3. Condições de pagamento</h2>
+    <div class="seg" role="group" aria-label="Mostrar valores">
+      <button type="button" id="bSem" aria-pressed="true">Sem IVA</button>
+      <button type="button" id="bCom" aria-pressed="false">Com IVA 23%</button>
+    </div>
+    <div class="pbar" id="pbar"></div>
+    <table class="pay"><tbody id="pay"></tbody></table>
+  </div>
+</section>
+
+<footer class="band foot">
+  <div class="wrap"><b>Parâmetro Imaginário Unipessoal Lda.</b><br>Orçamento de mão de obra · materiais não incluídos.</div>
+</footer>
+
+<script>
+{
+const items=[
+ {t:"Execução de cobertura em telha sanduíche",d:"Execução e montagem da cobertura em telha sanduíche, incluindo os respetivos remates, acabamentos e ajustes necessários para garantir um resultado final cuidado e adequado. Inclui ainda a colocação da viga metálica em falta.",a:138,v:1380},
+ {t:"Execução de pavimento em betão com malha de aço",d:"Preparação da superfície, aplicação e posicionamento da malha de aço e execução do respetivo pavimento, garantindo uma distribuição adequada e um acabamento uniforme.",a:135,v:1955},
+ {t:"Execução de betonilha de regularização",d:"Betonilha com espessura aproximada de 4 cm, destinada a corrigir e nivelar a superfície, proporcionando uma base regular e adequada para a posterior aplicação do revestimento final.",a:135,v:1820},
+ {t:"Execução de chapisco em paredes",d:"Aplicação de chapisco nas paredes das zonas traseira e laterais da construção, para preparar as superfícies, melhorar a aderência e proporcionar uma base adequada para as fases seguintes de revestimento.",a:80,v:480},
+ {t:"Construção de muro frontal na varanda",d:"Muro na zona frontal da varanda, com aproximadamente 80 cm de altura, incluindo o assentamento dos elementos de alvenaria e a execução do respetivo reboco, com acabamento final uniforme.",a:25,v:850},
+ {t:"Execução e acabamento de pilares",d:"Execução de 3 pilares em alvenaria de tijolo, bem como a conclusão e regularização de 2 pilares existentes, com aplicação de reboco e respetivos acabamentos.",a:null,v:786}
+];
+const mixes=[
+ {t:"Chapisco",c:1,s:3,p:"1 parte de cimento para 3 partes de areia."},
+ {t:"Assentamento de tijolo",c:1,s:5,p:"1 parte de cimento para 5 partes de areia."},
+ {t:"Reboco",c:1,s:4,p:"1 parte de cimento para 4 partes de areia."},
+ {t:"Betonilha de regularização",c:null,p:"Argamassa de cimento e areia, com dosagem adequada à resistência e ao nivelamento pretendidos."}
+];
+const eur=n=>{const [i,d]=n.toFixed(2).split('.');return i.replace(/\B(?=(\d{3})+(?!\d))/g,'.')+','+d+' €'};
+const r2=n=>Math.round(n*100)/100;
+const total=items.reduce((s,i)=>s+i.v,0);
+const max=Math.max(...items.map(i=>i.v));
+document.getElementById('items').innerHTML=items.map((i,k)=>`
+ <div class="it">
+  <div class="n">1.${k+1}</div>
+  <div>
+   <h3>${i.t}</h3>
+   <p>${i.d}</p>
+   <div class="bar"><i style="width:${(i.v/max*100).toFixed(1)}%"></i></div>
+   <div class="meta">${Math.round(i.v/total*100)}% do total${i.a?` · ${eur(r2(i.v/i.a))}/m²`:''}</div>
+  </div>
+  <div class="val"><b>${eur(i.v)}</b><span>${i.a?i.a+' m²':'5 pilares'}</span></div>
+ </div>`).join('');
+document.getElementById('sum').textContent=eur(total);
+document.getElementById('tot').textContent=eur(total);
+document.getElementById('mix').innerHTML=mixes.map(m=>`
+ <div class="m"><h3>${m.t}</h3>
+  ${m.c?`<div class="r">${m.c} : ${m.s}</div><div class="parts" aria-hidden="true">${'<i></i>'.repeat(m.c)}${'<i class="s"></i>'.repeat(m.s)}</div>`:`<div class="r" style="font-size:22px">Dosagem adequada</div>`}
+  <p>${m.p}</p></div>`).join('');
+const vatTotal=r2(total*1.23), vat=r2(vatTotal-total);
+document.getElementById('totIva').textContent=eur(vatTotal);
+const pay=withVat=>{
+ const T=withVat?vatTotal:total;
+ const a=r2(T*.45), c=r2(T-2*a);
+ const rows=[["45%","Na adjudicação da obra",a],["45%","Durante a execução dos trabalhos",a],["10%","Na conclusão dos trabalhos",c]];
+ document.getElementById('pbar').innerHTML=rows.map(r=>`<div title="${r[1]}">${r[0]==="10%"?"10%":r[0]+" · "+eur(r[2])}</div>`).join('');
+ let h=rows.map(r=>`<tr><td class="pc">${r[0]}</td><td>${r[1]}</td><td>${eur(r[2])}</td></tr>`).join('');
+ if(withVat)h+=`<tr><td></td><td>Valor sem IVA</td><td>${eur(total)}</td></tr><tr><td></td><td>IVA (23%)</td><td>${eur(vat)}</td></tr><tr class="t"><td></td><td>Valor total com IVA</td><td>${eur(vatTotal)}</td></tr>`;
+ else h+=`<tr class="t"><td></td><td>Valor total sem IVA</td><td>${eur(total)}</td></tr>`;
+ document.getElementById('pay').innerHTML=h;
+ document.getElementById('bSem').setAttribute('aria-pressed',!withVat);
+ document.getElementById('bCom').setAttribute('aria-pressed',withVat);
+};
+document.getElementById('bSem').addEventListener('click',()=>pay(false));
+document.getElementById('bCom').addEventListener('click',()=>pay(true));
+pay(false);
+const ba=document.getElementById('ba'), rng=document.getElementById('baRange');
+rng.addEventListener('input',()=>ba.style.setProperty('--x',rng.value+'%'));
+}
+</script>
+</body>
+</html>
