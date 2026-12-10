@@ -12,7 +12,7 @@ canvas{display:block;touch-action:none}
 <ul><li>Extensão: 22,50 m</li><li>Tijolo cerâmico 0,15 m</li><li>Fundação contínua em betão</li><li>10 pilares armados (varão Ø12)</li><li>Painéis de malha 50×50 mm, arame Ø4,4 mm, galvanizado</li></ul>
 <div style="margin-top:6px;font-size:11px;color:#666">Imagem ilustrativa. Alturas estimadas (muro ≈1,0 m, vedação ≈1,0 m).</div></div>
 <div class="hint">Arraste para rodar · roda do rato / dois dedos para aproximar</div>
-<div class="views"><button onclick="setView(-0.55,0.32,21)">Geral</button><button onclick="setView(0,0.05,24)">Frente</button><button onclick="setView(-1.2,0.25,6,-9)">Pormenor</button><button onclick="setView(0,1.3,26)">Planta</button></div>
+<div class="views"><button onclick="setView(-0.55,0.30,19,-2.6)">Geral</button><button onclick="setView(0,0.05,24)">Frente</button><button onclick="setView(-1.2,0.25,6,-9)">Pormenor</button><button onclick="setView(0,1.3,26)">Planta</button></div>
 <script>console.warn('Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation'),
 /**
  * @license
@@ -75,7 +75,7 @@ const lg=new THREE.BufferGeometry();lg.setAttribute('position',new THREE.Float32
 scene.add(new THREE.LineSegments(lg,new THREE.LineBasicMaterial({color:0x8e959b})));
 
 // simple orbit control
-let th=-0.55, ph=0.32, dist=21, target=new THREE.Vector3(0,1.0,0);
+let th=-0.55, ph=0.30, dist=19, target=new THREE.Vector3(-2.6,1.0,0);
 function upd(){ph=Math.max(0.03,Math.min(1.45,ph));dist=Math.max(2.5,Math.min(55,dist));
  cam.position.set(target.x+dist*Math.sin(th)*Math.cos(ph),target.y+dist*Math.sin(ph),target.z+dist*Math.cos(th)*Math.cos(ph));cam.lookAt(target);}
 let drag=null,pinch=null;const el=renderer.domElement;
