@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Orçamento cobertura e pavimento</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#F4F6FA,#0A1220);--surf:light-dark(#FFFFFF,#111C2E);--ink:light-dark(#0B1F3A,#EAF0FA);--text:light-dark(#2A3548,#C9D3E3);--muted:light-dark(#5E6B80,#8E9CB3);--line:light-dark(#DCE2EC,#24324A);--soft:light-dark(#EEF2F8,#16233A);
+--acc:light-dark(#1F4FD1,#7398FF);--navy:light-dark(#0B1F3A,#07101E);--onm:#B7C6EA;--old:#E0711E}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:64px}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.6 "Manrope",system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+img{max-width:100%}
+h1,h2,h3{color:var(--ink);margin:0;line-height:1.1;text-wrap:balance;letter-spacing:-.02em}
+p{margin:0}
+.wrap{max-width:1120px;margin:0 auto;padding-inline:max(16px,4vw)}
+.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+/* cover */
+.cover{background:radial-gradient(1100px 480px at 90% -10%,rgba(31,79,209,.4),transparent 60%),#0B1F3A;color:#fff}
+.cover .wrap{padding-block:32px 40px;display:grid;gap:26px}
+.brand{display:flex;align-items:center;gap:12px;font-weight:700;font-size:14px;color:var(--onm)}
+.brand img{width:52px;height:auto}
+.top{display:grid;gap:12px;max-width:820px}
+.cover h1{color:#fff;font-size:clamp(32px,5vw,52px);font-weight:800}
+.lead{color:var(--onm);font-size:clamp(16px,2vw,18px);max-width:62ch}
+.tot{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:rgba(255,255,255,.14);border-radius:14px;overflow:hidden}
+.tot div{background:#0E2647;padding:14px 18px;display:grid;gap:2px}
+.tot span{font-size:13px;color:var(--onm)}
+.tot strong{font-size:clamp(24px,3vw,32px);font-weight:800;white-space:nowrap;font-variant-numeric:tabular-nums}
+.tot .full{grid-column:1/-1;font-size:13px;color:var(--onm);padding:10px 18px}
+/* before/after */
+.cmp{position:relative;border-radius:16px;overflow:hidden;aspect-ratio:16/10;background:#1a2a44;box-shadow:0 24px 60px rgba(0,0,0,.35);user-select:none;touch-action:pan-y}
+.cmp img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
+.cmp .after{clip-path:inset(0 0 0 var(--p,50%))}
+.cmp .bar{position:absolute;top:0;bottom:0;left:var(--p,50%);width:3px;margin-left:-1.5px;background:#fff;pointer-events:none}
+.cmp .knob{position:absolute;top:50%;left:var(--p,50%);width:48px;height:48px;margin:-24px 0 0 -24px;border-radius:50%;background:#fff;color:#0B1F3A;display:grid;place-items:center;font-weight:800;font-size:18px;box-shadow:0 4px 16px rgba(0,0,0,.35);pointer-events:none}
+.cmp input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:ew-resize;margin:0}
+.cmp input:focus-visible ~ .knob{outline:3px solid #7398FF;outline-offset:3px}
+.tag{position:absolute;top:14px;padding:6px 12px;border-radius:999px;font-weight:700;font-size:14px;color:#fff;pointer-events:none}
+.tag.a{left:14px;background:var(--old)}
+.tag.d{right:14px;background:#1F4FD1}
+.cap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--onm);margin-top:10px}
+.btns{display:flex;gap:8px}
+.btns button{font:600 14px "Manrope",sans-serif;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid rgba(255,255,255,.25);background:transparent;color:#fff;cursor:pointer}
+.btns button:hover{background:rgba(255,255,255,.08)}
+.btns button:focus-visible{outline:2px solid #7398FF;outline-offset:2px}
+/* nav */
+nav{position:sticky;top:0;z-index:5;background:var(--surf);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;padding-block:8px}
+nav a{flex:none;text-decoration:none;color:var(--muted);font-weight:600;font-size:14px;padding:8px 12px;border-radius:999px}
+nav a:hover,nav a:focus-visible{background:var(--soft);color:var(--ink);outline:none}
+/* sections */
+section{padding-block:48px 8px}
+.sh{display:grid;gap:8px;margin-bottom:22px}
+.sh h2{font-size:clamp(26px,3.4vw,34px);font-weight:800}
+.sh p{color:var(--muted);max-width:68ch}
+.intro{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+.box{background:var(--surf);border:1px solid var(--line);border-radius:14px;padding:18px 20px}
+.box h3{font-size:17px;margin-bottom:6px}
+.box.x{border-color:color-mix(in srgb,var(--old) 45%,var(--line))}
+.items{display:grid;gap:14px}
+.it{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:4px 18px;background:var(--surf);border:1px solid var(--line);border-radius:14px;padding:18px 20px;align-items:start}
+.it .k{font-weight:800;color:var(--acc);font-size:18px;font-variant-numeric:tabular-nums}
+.it h3{font-size:19px;font-weight:700}
+.it .d{grid-column:2;color:var(--text);display:grid;gap:6px;margin-top:4px}
+.it .v{text-align:right;display:grid;gap:4px;justify-items:end}
+.it .v strong{font-size:21px;color:var(--ink);font-weight:800;white-space:nowrap;font-variant-numeric:tabular-nums}
+.chip{font-size:13px;font-weight:600;color:var(--acc);background:var(--soft);padding:3px 10px;border-radius:999px;white-space:nowrap}
+@media (max-width:620px){.it{grid-template-columns:40px minmax(0,1fr)}.it .v{grid-column:2;grid-row:auto;justify-items:start;text-align:left;margin-top:8px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}.it .d{grid-column:1/-1}}
+.mix{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.mix .box strong{display:block;font-size:22px;color:var(--ink);font-weight:800;margin-top:4px}
+.mix .box span{color:var(--muted);font-size:14px}
+.ratio{display:flex;gap:4px;margin-top:10px;height:12px}
+.ratio i{display:block;border-radius:3px}
+.ratio .c{background:#8A94A6}.ratio .s{background:#D9B26F}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;background:var(--surf);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+th,td{padding:12px 16px;border-bottom:1px solid var(--line);text-align:left}
+th{font-size:13px;color:var(--muted);font-weight:600;background:var(--soft)}
+td.k{color:var(--acc);font-weight:700;font-variant-numeric:tabular-nums;width:4em}
+tr.t td{font-weight:800;color:var(--ink);font-size:18px;border-bottom:0;background:var(--soft)}
+.words{margin-top:12px;color:var(--muted)}
+.pay{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+@media (max-width:760px){.pay{grid-template-columns:1fr}}
+.pay .box h3{font-size:19px;margin-bottom:12px}
+.strip{display:flex;height:40px;border-radius:10px;overflow:hidden;margin-bottom:12px}
+.strip i{display:grid;place-items:center;color:#fff;font-style:normal;font-weight:700;font-size:14px}
+.strip .p1{background:#1F4FD1;flex:45}.strip .p2{background:#3E6BE6;flex:45;border-left:2px solid var(--surf)}.strip .p3{background:#0B1F3A;flex:10;border-left:2px solid var(--surf)}
+:root[data-theme=dark] .strip .p3{background:#4A5B7A}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .strip .p3{background:#4A5B7A}}
+.rows div{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--line)}
+.rows div span:last-child{font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:600;color:var(--ink)}
+.rows .sum{border-bottom:0;font-weight:800;color:var(--ink);font-size:18px}
+.rows .sub span{color:var(--muted)!important;font-weight:500!important}
+footer{margin-top:56px;background:#0B1F3A;color:var(--onm)}
+footer .wrap{padding-block:32px;display:flex;flex-wrap:wrap;gap:16px 40px;justify-content:space-between;align-items:center}
+footer strong{color:#fff;font-size:18px}
+.sign{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;margin-top:28px}
+.sign div{border-top:1px solid var(--line);padding-top:8px;font-size:14px;color:var(--muted);min-height:70px}
+@media (max-width:600px){th,td{padding:10px 8px;font-size:14px}.sign{grid-template-columns:1fr}}
+.about{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:28px;align-items:start}
+@media (max-width:820px){.about{grid-template-columns:1fr}}
+.atext{display:grid;gap:14px;font-size:17px}
+a{color:var(--acc)}
+.refs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.refs figure{margin:0;border-radius:12px;overflow:hidden;background:var(--soft);position:relative}
+.refs img{display:block;width:100%;height:100%;object-fit:cover;aspect-ratio:4/5}
+.refs .wide{grid-column:1/-1}.refs .wide img{aspect-ratio:16/9}
+.refs figcaption{position:absolute;left:8px;bottom:8px;background:rgba(11,31,58,.85);color:#fff;font-size:13px;font-weight:600;padding:4px 10px;border-radius:999px}
+.ct{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+@media (max-width:760px){.ct{grid-template-columns:1fr}}
+.ct h3{font-size:19px;margin-bottom:10px}
+dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:10px 18px;margin:0}
+dt{color:var(--muted);font-size:14px;padding-top:2px}
+dd{margin:0;color:var(--ink);font-weight:600;overflow-wrap:anywhere}
+dd a{text-decoration:none}dd a:hover{text-decoration:underline}
+.iban{font-variant-numeric:tabular-nums;white-space:nowrap}
+@media (max-width:420px){.iban{white-space:normal}}
+footer a{color:#fff}
+.cond{margin-top:16px;border:1px solid var(--line);border-left:4px solid var(--ink);border-radius:0 14px 14px 0;background:var(--surf);padding:18px 22px;display:grid;gap:6px}
+.cond h3{font-size:18px}
+.giftrow td{font-style:italic;color:var(--muted)}
+@media print{nav,.btns{display:none}body{background:#fff}section{padding-block:20px 0;break-inside:avoid-page}.it,.box{break-inside:avoid}.cover,footer{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+</style>
+</head>
+<body>
+<header class="cover">
+<div class="wrap">
+<div class="brand"><img src="https://raw.githubusercontent.com/rubensborges056-dev/rubens/28dbb52721e75bced73883e63eff0b54b50d8c25/site/img/logo-white.png" alt="">Parâmetro Imaginário Unipessoal Lda.</div>
+<div class="top">
+<h1>Orçamento de prestação de serviços: mão de obra</h1>
+<p class="lead">Execução de trabalhos de construção civil e acabamentos: cobertura, pavimento, betonilha, chapisco, muro da varanda e pilares. Os materiais ficam a cargo do cliente.</p>
+</div>
+<div>
+<div class="cmp" id="cmp">
+<img src="https://raw.githubusercontent.com/rubensborges056-dev/rubens/28dbb52721e75bced73883e63eff0b54b50d8c25/site/img/cobertura/antes.jpg" alt="O local antes da obra: paredes em bloco por rebocar, estrutura sem cobertura e chão de terra">
+<img class="after" src="https://raw.githubusercontent.com/rubensborges056-dev/rubens/28dbb52721e75bced73883e63eff0b54b50d8c25/site/img/cobertura/depois.jpg" alt="Simulação do resultado final: cobertura em telha sanduíche, paredes e pilares rebocados e pintados, pavimento em betão">
+<span class="tag a">Antes</span><span class="tag d">Depois</span>
+<input type="range" id="cmpr" min="0" max="100" value="50" aria-label="Comparar antes e depois">
+<span class="bar"></span><span class="knob" aria-hidden="true">⇆</span>
+</div>
+<div class="cap">
+<span>Arraste a barra para comparar o local hoje com o resultado pretendido. A imagem de depois é uma simulação do resultado final.</span>
+<span class="btns"><button type="button" data-p="100">Antes</button><button type="button" data-p="0">Depois</button></span>
+</div>
+</div>
+</div>
+</header>
+<nav aria-label="Secções"><div class="wrap">
+<a href="#objeto">Objeto</a><a href="#trabalhos">Trabalhos</a><a href="#argamassas">Argamassas</a><a href="#resumo">Resumo</a><a href="#pagamento">Pagamento</a><a href="#empresa">A empresa</a><a href="#contactos">Contactos</a>
+</div></nav>
+<main class="wrap">
+<section id="objeto">
+<div class="sh"><h2>Objeto do orçamento</h2><p>Execução de trabalhos de construção civil e acabamentos.</p></div>
+<div class="intro">
+<div class="box"><h3>Incluído</h3><p>Exclusivamente a mão de obra necessária à execução dos trabalhos descritos abaixo, ficando a sua realização a cargo da nossa empresa.</p></div>
+<div class="box x"><h3>Não incluído</h3><p>Todos os materiais e fornecimentos necessários à execução dos serviços ficam excluídos deste orçamento, com exceção do material de pintura, nos termos da condição especial de adjudicação.</p></div>
+</div>
+</section>
+<section id="trabalhos">
+<div class="sh"><h2>Descrição dos trabalhos</h2><p>Seis artigos, cada um com a respetiva área e o valor da mão de obra.</p></div>
+<div class="items" id="items"></div>
+</section>
+<section id="argamassas">
+<div class="sh"><h2>Traços e preparação das argamassas</h2><p>Argamassas preparadas de acordo com a finalidade de cada aplicação, respeitando as proporções adequadas para garantir aderência, resistência e qualidade de acabamento. Como referência de preparação:</p></div>
+<div class="mix" id="mix"></div>
+</section>
+<section id="resumo">
+<div class="sh"><h2>Resumo orçamental</h2></div>
+<div class="scroll"><table>
+<thead><tr><th>Artigo</th><th>Descrição</th><th class="n">Valor</th></tr></thead>
+<tbody id="sum"></tbody>
+</table></div>
+<p class="words"><strong style="color:var(--ink)">Valor global do orçamento: 7.271,00 €</strong> (sete mil duzentos e setenta e um euros). O valor apresentado contempla exclusivamente a execução de mão de obra, não incluindo o fornecimento de materiais.</p>
+</section>
+<section id="pagamento">
+<div class="sh"><h2>Condições de pagamento</h2><p>45% na adjudicação da obra, 45% durante a execução dos trabalhos e 10% na conclusão dos trabalhos.</p></div>
+<div class="pay">
+<div class="box"><h3>Sem IVA</h3>
+<div class="strip"><i class="p1">45%</i><i class="p2">45%</i><i class="p3">10%</i></div>
+<div class="rows">
+<div><span>45% na adjudicação da obra</span><span>3.271,95 €</span></div>
+<div><span>45% durante a execução dos trabalhos</span><span>3.271,95 €</span></div>
+<div><span>10% na conclusão dos trabalhos</span><span>727,10 €</span></div>
+<div class="sum"><span>Valor total sem IVA</span><span>7.271,00 €</span></div>
+</div>
+</div>
+<div class="box"><h3>Com IVA a 23%</h3>
+<div class="strip"><i class="p1">45%</i><i class="p2">45%</i><i class="p3">10%</i></div>
+<div class="rows">
+<div><span>45% na adjudicação da obra</span><span>4.024,50 €</span></div>
+<div><span>45% durante a execução dos trabalhos</span><span>4.024,50 €</span></div>
+<div><span>10% na conclusão dos trabalhos</span><span>894,33 €</span></div>
+<div class="sub"><span>Valor total do IVA (23%)</span><span>1.672,33 €</span></div>
+<div class="sum"><span>Valor total com IVA</span><span>8.943,33 €</span></div>
+</div>
+</div>
+</div>
+<div class="cond">
+<h3>Condição especial de adjudicação</h3>
+<p>Em caso de adjudicação da presente obra à Parâmetro Imaginário Unipessoal Lda., os trabalhos de pintura serão executados sem custo adicional para o cliente, incluindo a mão de obra e o fornecimento do respetivo material.</p>
+</div>
+<div class="sign"><div>Parâmetro Imaginário Unipessoal Lda.</div><div>O cliente (aceitação)</div></div>
+</section>
+<section id="empresa">
+<div class="sh"><h2>A nossa empresa</h2></div>
+<div class="about">
+<div class="atext">
+<p>A Parâmetro Imaginário é uma empresa de construção civil e acabamentos, com sede em Algés, Oeiras. Executamos obras de construção e remodelação: anexos, muros, coberturas, pavimentos, alvenarias, rebocos e acabamentos interiores e exteriores.</p>
+<p>Cada obra é executada pela nossa equipa, do tijolo ao acabamento final. Apresentamos orçamentos claros, artigo a artigo, e acompanhamos os trabalhos até à entrega, com atenção ao detalhe e ao cumprimento do que foi combinado.</p>
+<p>Pode ver mais trabalhos no Instagram <a href="https://www.instagram.com/parametroimaginario/">@parametroimaginario</a> e em <a href="https://www.parametroimaginario.pt">www.parametroimaginario.pt</a>.</p>
+</div>
+<div class="refs">
+<figure class="wide"><img src="https://raw.githubusercontent.com/rubensborges056-dev/rubens/28dbb52721e75bced73883e63eff0b54b50d8c25/site/img/ref/exterior-1.jpg" alt="Anexo concluído visto do pátio, com cobertura em telha e portas de correr"><figcaption>Anexo em alvenaria concluído</figcaption></figure>
+<figure><img src="https://raw.githubusercontent.com/rubensborges056-dev/rubens/28dbb52721e75bced73883e63eff0b54b50d8c25/site/img/ref/cozinha.jpg" alt="Cozinha exterior com churrasqueira em tijolo"><figcaption>Cozinha com churrasqueira</figcaption></figure>
+<figure><img src="https://raw.githubusercontent.com/rubensborges056-dev/rubens/28dbb52721e75bced73883e63eff0b54b50d8c25/site/img/ref/interior.jpg" alt="Interior do anexo com teto em vigas de madeira"><figcaption>Teto em vigas de madeira</figcaption></figure>
+</div>
+</div>
+</section>
+<section id="contactos">
+<div class="sh"><h2>Contactos e dados da empresa</h2></div>
+<div class="ct">
+<div class="box"><h3>Fale connosco</h3><dl>
+<dt>Telefone</dt><dd><a href="tel:+351964286286">964 286 286</a> · <a href="tel:+351927147574">927 147 574</a></dd>
+<dt>Email</dt><dd><a href="mailto:geral@parametroimaginario.com">geral@parametroimaginario.com</a></dd>
+<dt>Site</dt><dd><a href="https://www.parametroimaginario.pt">www.parametroimaginario.pt</a></dd>
+<dt>Instagram</dt><dd><a href="https://www.instagram.com/parametroimaginario/">@parametroimaginario</a></dd>
+</dl></div>
+<div class="box"><h3>Dados da empresa</h3><dl>
+<dt>Empresa</dt><dd>Parâmetro Imaginário Unipessoal Lda.</dd>
+<dt>NIF</dt><dd>518526739</dd>
+<dt>Morada</dt><dd>Rua da Piedade, Algés, Oeiras</dd>
+<dt>IBAN</dt><dd class="iban">PT50 0018 0003 6478 1792 0205 4</dd>
+</dl></div>
+</div>
+</section>
+</main>
+<footer><div class="wrap">
+<div><strong>Parâmetro Imaginário Unipessoal Lda.</strong><br>Construção civil e acabamentos · Algés, Oeiras</div>
+<div>964 286 286 · 927 147 574<br><a href="mailto:geral@parametroimaginario.com">geral@parametroimaginario.com</a> · <a href="https://www.parametroimaginario.pt">www.parametroimaginario.pt</a></div>
+</div></footer>
+<script>
+{
+const items=[
+{k:"1.1",t:"Execução de cobertura em telha sanduíche",a:"138 m²",v:"1.380,00 €",d:["Execução e montagem da cobertura em telha sanduíche, numa área total de 138 m², incluindo os respetivos remates, acabamentos e ajustes necessários para garantir um resultado final cuidado e adequado.","Inclui ainda a colocação da viga metálica em falta."],s:"Cobertura em telha sanduíche"},
+{k:"1.2",t:"Execução de pavimento em betão com malha de aço",a:"135 m²",v:"1.955,00 €",d:["Execução de pavimento em betão, incluindo a preparação da superfície, aplicação e posicionamento da malha de aço e execução do respetivo pavimento, garantindo uma distribuição adequada e um acabamento uniforme."],s:"Pavimento em betão com malha de aço"},
+{k:"1.3",t:"Execução de betonilha de regularização",a:"135 m²",v:"1.820,00 €",d:["Execução de betonilha de regularização, com uma espessura aproximada de 4 cm, destinada a corrigir e nivelar a superfície, proporcionando uma base regular e adequada para a posterior aplicação do revestimento final."],s:"Betonilha de regularização"},
+{k:"1.4",t:"Execução de chapisco em paredes",a:"80 m²",v:"480,00 €",d:["Aplicação de chapisco nas paredes das zonas traseira e laterais da construção.","Este trabalho tem como finalidade preparar as superfícies, melhorar a aderência e proporcionar uma base adequada para as fases seguintes de revestimento."],s:"Chapisco em paredes"},
+{k:"1.5",t:"Construção de muro frontal na varanda",a:"25 m²",v:"850,00 €",d:["Execução de muro na zona frontal da varanda, com aproximadamente 80 cm de altura, incluindo o assentamento dos elementos de alvenaria e a execução do respetivo reboco, garantindo um acabamento final uniforme."],s:"Construção de muro frontal na varanda"},
+{k:"1.6",t:"Execução e acabamento de pilares",a:"3 novos + 2 existentes",v:"786,00 €",d:["Execução de 3 pilares em alvenaria de tijolo, incluindo os trabalhos necessários à sua construção, bem como a conclusão e regularização de 2 pilares existentes, com aplicação de reboco e respetivos acabamentos."],s:"Execução e acabamento de pilares"}];
+const mix=[{t:"Chapisco",r:"1 : 3",c:1,s:3},{t:"Assentamento de tijolo",r:"1 : 5",c:1,s:5},{t:"Reboco",r:"1 : 4",c:1,s:4},{t:"Betonilha de regularização",r:"Dosagem adequada",x:"Argamassa de cimento e areia, com dosagem adequada à resistência e ao nivelamento pretendidos."}];
+document.getElementById('items').innerHTML=items.map(i=>`<article class="it"><span class="k">${i.k}</span><h3>${i.t}</h3><div class="v"><strong>${i.v}</strong><span class="chip">${i.a}</span></div><div class="d">${i.d.map(p=>`<p>${p}</p>`).join('')}</div></article>`).join('');
+document.getElementById('mix').innerHTML=mix.map(m=>`<div class="box"><span>${m.t}</span><strong>${m.r}</strong>${m.c?`<span>${m.c} parte de cimento para ${m.s} partes de areia</span><div class="ratio" aria-hidden="true">${'<i class="c" style="flex:1"></i>'.repeat(m.c)}${'<i class="s" style="flex:1"></i>'.repeat(m.s)}</div>`:`<span>${m.x}</span>`}</div>`).join('');
+document.getElementById('sum').innerHTML=items.map(i=>`<tr><td class="k">${i.k}</td><td>${i.s}</td><td class="n">${i.v}</td></tr>`).join('')+`<tr class="giftrow"><td class="k">—</td><td>Pintura (execução e material), nos termos da condição especial de adjudicação</td><td class="n">Sem custo</td></tr><tr class="t"><td colspan="2">Total mão de obra</td><td class="n">7.271,00 €</td></tr>`;
+const cmp=document.getElementById('cmp'),r=document.getElementById('cmpr');
+const set=v=>{r.value=v;cmp.style.setProperty('--p',v+'%')};
+r.addEventListener('input',()=>set(r.value));
+document.querySelectorAll('.btns button').forEach(b=>b.addEventListener('click',()=>set(b.dataset.p)));
+set(50);
+}
+</script>
+</body>
+</html>
