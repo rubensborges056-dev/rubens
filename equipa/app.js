@@ -67,7 +67,7 @@ const acc = (key, from, to) => C.registos.filter(r => r.key === key && toN(r.dat
 const rate = k => owner ? Number(C.taxas[k]) || 0 : (k === me && C.mine ? Number(C.mine.diaria) || 0 : 0);
 const combs = k => owner ? C.comb.filter(c => c.key === k) : (k === me && C.mine ? C.mine.combinados || [] : []);
 /* these fields are required to save a worked day (photos are optional); the bonus counts days answered by the end of the next day */
-const REQ = [["feito","O que trabalhei"],["estado","Como ficou"],["falta","O que falta fazer"]];
+const REQ = [["onde","Onde trabalhei"],["feito","O que trabalhei"],["estado","Como ficou"],["falta","O que falta fazer"]];
 const missing = r => REQ.filter(([k]) => k === "fotos" ? !(r.fotos||[]).length : !String(r[k]||"").trim()).map(x => x[1]);
 const onTime = r => { const t = r?.criado || r?.alterado; return !!t && toN(localDay(t)) <= toN(r.date) + 1; };
 const isWork = d => { const [y,m,dd] = d.split("-").map(Number); return (C.config.sabado ? [1,2,3,4,5,6] : [1,2,3,4,5]).includes(new Date(y,m-1,dd).getDay()) && !C.plano[d]?.semObra; };
@@ -188,7 +188,7 @@ function repHtml(w, r){
   const pv = pres(r), pt = pv === 1 ? "Dia inteiro" : pv === .5 ? "Meio dia" : "Não veio";
   const bon = onTime(r) ? `<span class="pill c">No prazo</span>` : `<span class="pill p">Fora de prazo</span>`;
   return `<div class="rep"><div class="top"><b>${esc(w.nome)}</b><span><span class="pill">${pt}</span> ${r.estado ? `<span class="pill">${esc(r.estado)}</span>` : ""} ${bon}</span></div>
-    <dl>${r.feito ? `<dt>Trabalhou</dt><dd>${esc(r.feito)}</dd>` : ""}${r.falta ? `<dt>Falta</dt><dd>${esc(r.falta)}</dd>` : ""}${r.precisa ? `<dt>Precisa de</dt><dd class="need${r.resolvido ? " done" : ""}">${esc(r.precisa)}</dd>` : ""}</dl>
+    <dl>${r.onde ? `<dt>Onde</dt><dd>${esc(r.onde)}</dd>` : ""}${r.feito ? `<dt>Trabalhou</dt><dd>${esc(r.feito)}</dd>` : ""}${r.falta ? `<dt>Falta</dt><dd>${esc(r.falta)}</dd>` : ""}${r.precisa ? `<dt>Precisa de</dt><dd class="need${r.resolvido ? " done" : ""}">${esc(r.precisa)}</dd>` : ""}</dl>
     ${(r.fotos||[]).length ? `<div class="pics">${r.fotos.map((f, i) => `<figure><img src="${esc(fotoUrl(f.id))}" alt="Foto ${i+1} de ${esc(w.nome)}" loading="lazy" tabindex="0" data-big="${esc(f.id)}"></figure>`).join("")}</div>` : ""}
     ${owner && r.precisa ? `<div class="acts"><button data-res="${esc(r.id)}">${r.resolvido ? "Reabrir pedido" : "Pedido resolvido"}</button></div>` : ""}</div>`;
 }
@@ -248,11 +248,11 @@ function renderBase(){
     return `<tr><td>${esc(w.nome)}</td><td class="n">${dias(d)}</td><td class="n">${b.ok.length}/${b.soFar} (${Math.round(b.pct)}%)</td><td class="n">${bonusTxt(b)}</td><td class="n">${eur(dv)}</td><td class="n">${eur(cv)}</td><td class="n"><b>${eur(dv + cv + b.value)}</b></td></tr>`; }).join("")}</tbody></table>`;
   const R = baseRows();
   $("b-n").textContent = R.length + (R.length === 1 ? " registo" : " registos");
-  $("b-rows").innerHTML = R.length ? `<table class="db"><thead><tr><th>Dia</th><th>Trabalhador</th><th>Presença</th><th>O que trabalhou</th><th>Como ficou</th><th>O que falta</th><th>Precisa de</th><th class="n">Fotos</th><th>Prazo</th></tr></thead><tbody>${R.map(r => `<tr><td><button class="link" data-d="${esc(r.date)}">${esc(short(r.date))}</button></td><td>${esc(nome(r.key))}</td><td>${presTxt(r)}</td><td>${esc(r.feito)}</td><td>${esc(r.estado)}</td><td>${esc(r.falta)}</td><td class="${r.precisa && !r.resolvido ? "need" : ""}">${esc(r.precisa)}</td><td class="n">${(r.fotos||[]).length}</td><td>${onTime(r) ? "No prazo" : `<span class="need">Fora</span>`}</td></tr>`).join("")}</tbody></table>` : `<p class="empty">Sem registos para estes filtros.</p>`;
+  $("b-rows").innerHTML = R.length ? `<table class="db"><thead><tr><th>Dia</th><th>Trabalhador</th><th>Presença</th><th>Onde</th><th>O que trabalhou</th><th>Como ficou</th><th>O que falta</th><th>Precisa de</th><th class="n">Fotos</th><th>Prazo</th></tr></thead><tbody>${R.map(r => `<tr><td><button class="link" data-d="${esc(r.date)}">${esc(short(r.date))}</button></td><td>${esc(nome(r.key))}</td><td>${presTxt(r)}</td><td>${esc(r.onde)}</td><td>${esc(r.feito)}</td><td>${esc(r.estado)}</td><td>${esc(r.falta)}</td><td class="${r.precisa && !r.resolvido ? "need" : ""}">${esc(r.precisa)}</td><td class="n">${(r.fotos||[]).length}</td><td>${onTime(r) ? "No prazo" : `<span class="need">Fora</span>`}</td></tr>`).join("")}</tbody></table>` : `<p class="empty">Sem registos para estes filtros.</p>`;
 }
 function baseTSV(){
   const c = v => String(v ?? "").replace(/[\t\n\r]+/g, " ");
-  return [["Dia","Trabalhador","Presença","O que trabalhou","Como ficou","O que falta","Precisa de","Fotos","Prazo"].join("\t"), ...baseRows().map(r => [r.date, nome(r.key), presTxt(r), r.feito, r.estado, r.falta, r.precisa, (r.fotos||[]).length, onTime(r) ? "No prazo" : "Fora de prazo"].map(c).join("\t"))].join("\n");
+  return [["Dia","Trabalhador","Presença","Onde","O que trabalhou","Como ficou","O que falta","Precisa de","Fotos","Prazo"].join("\t"), ...baseRows().map(r => [r.date, nome(r.key), presTxt(r), r.onde, r.feito, r.estado, r.falta, r.precisa, (r.fotos||[]).length, onTime(r) ? "No prazo" : "Fora de prazo"].map(c).join("\t"))].join("\n");
 }
 function renderNeeds(){
   if (!owner || !$("needs")) return;
@@ -283,14 +283,15 @@ function renderWho(){
 const fkey = () => owner ? $("r-who").value : me;
 function loadForm(){
   const k = fkey(), d = $("r-date").value || sel, r = k && reg(d, k);
-  F = { key:k, date:d, presenca: r ? String(r.presenca) : "1", feito:r?.feito || "", estado:r?.estado || "", falta:r?.falta || "", precisa:r?.precisa || "", fotos:(r?.fotos || []).map(f => ({id:f.id})), exists: !!r };
+  const lastOnde = r ? (r.onde || "") : (C.registos.filter(x => x.key === k && x.onde && x.date <= d).sort((a, b) => b.date.localeCompare(a.date))[0]?.onde || "");
+  F = { key:k, date:d, presenca: r ? String(r.presenca) : "1", onde:lastOnde, feito:r?.feito || "", estado:r?.estado || "", falta:r?.falta || "", precisa:r?.precisa || "", fotos:(r?.fotos || []).map(f => ({id:f.id})), exists: !!r };
   paintForm();
 }
 function paintForm(){
   $("r-date").value = F.date;
   document.querySelectorAll("[name=pres]").forEach(x => x.checked = x.value === String(F.presenca));
   document.querySelectorAll("[name=est]").forEach(x => x.checked = x.value === F.estado);
-  $("r-feito").value = F.feito; $("r-falta").value = F.falta; $("r-prec").value = F.precisa;
+  $("r-onde").value = F.onde || ""; $("r-feito").value = F.feito; $("r-falta").value = F.falta; $("r-prec").value = F.precisa;
   $("f-title").textContent = F.exists ? "Editar registo de " + short(F.date) : F.date === today() ? "Registo de hoje" : "Registo de " + short(F.date);
   $("save").textContent = F.exists ? "Guardar alterações" : "Guardar registo";
   drawPics(); bonusHint();
@@ -299,7 +300,7 @@ function bonusHint(){
   if (!F) return;
   const el = $("r-bonus");
   if (Number(F.presenca) <= 0) { el.innerHTML = `<b>Não veio neste dia</b><small style="color:var(--mut)">Basta guardar para contar como respondido.</small>`; return; }
-  const miss = new Set(missing({ feito:F.feito, estado:F.estado, falta:F.falta, fotos:F.fotos.filter(f => f.id) }));
+  const miss = new Set(missing({ onde:F.onde, feito:F.feito, estado:F.estado, falta:F.falta, fotos:F.fotos.filter(f => f.id) }));
   const late = toN(today()) > toN(F.date) + 1 && !F.exists;
   el.innerHTML = `<b>Obrigatório para guardar</b><ul>${REQ.map(([, l]) => `<li class="${miss.has(l) ? "" : "ok"}">${esc(l)}</li>`).join("")}</ul>${late ? `<small>Este dia já passou do prazo: conta como fora de prazo para o bónus.</small>` : ""}`;
 }
@@ -307,7 +308,7 @@ function drawPics(){ $("r-pics").innerHTML = F.fotos.map((f, i) => f.id ? `<figu
 $("form").addEventListener("input", e => {
   const t = e.target; if (!F) return; F.dirty = true;
   if (t.name === "pres") F.presenca = t.value; else if (t.name === "est") F.estado = t.value;
-  else if (t.id === "r-feito") F.feito = t.value; else if (t.id === "r-falta") F.falta = t.value; else if (t.id === "r-prec") F.precisa = t.value;
+  else if (t.id === "r-onde") F.onde = t.value; else if (t.id === "r-feito") F.feito = t.value; else if (t.id === "r-falta") F.falta = t.value; else if (t.id === "r-prec") F.precisa = t.value;
   bonusHint();
 });
 $("form").addEventListener("change", e => {
@@ -333,10 +334,10 @@ $("form").addEventListener("submit", async e => {
   const k = fkey(); if (!k) { $("msg").textContent = "Escolha o trabalhador."; return; }
   if (!F.date) { $("msg").textContent = "Escolha o dia."; return; }
   if (F.fotos.some(f => !f.id)) { $("msg").textContent = "Espere que as fotos acabem de enviar."; return; }
-  if (Number(F.presenca) > 0) { const miss = missing({ feito:F.feito, estado:F.estado, falta:F.falta, fotos:F.fotos }); if (miss.length) { $("msg").textContent = "Falta preencher: " + miss.join(", ") + "."; return; } }
+  if (Number(F.presenca) > 0) { const miss = missing({ onde:F.onde, feito:F.feito, estado:F.estado, falta:F.falta, fotos:F.fotos }); if (miss.length) { $("msg").textContent = "Falta preencher: " + miss.join(", ") + "."; return; } }
   $("save").disabled = true;
   try {
-    const j = await api("POST", "dados", { op:"registo", key:k, date:F.date, presenca:Number(F.presenca) || 0, estado:F.estado, feito:F.feito, falta:F.falta, precisa:F.precisa, fotos:F.fotos.filter(f => f.id) });
+    const j = await api("POST", "dados", { op:"registo", key:k, date:F.date, presenca:Number(F.presenca) || 0, onde:F.onde, estado:F.estado, feito:F.feito, falta:F.falta, precisa:F.precisa, fotos:F.fotos.filter(f => f.id) });
     const r = { ...j.registo, id: j.registo.date + "_" + j.registo.key };
     C.registos = C.registos.filter(x => x.id !== r.id).concat(r);
     toast(onTime(r) ? "Registo guardado no prazo" : "Registo guardado");
@@ -388,7 +389,7 @@ function openBig(id){ $("big").src = fotoUrl(id); try { $("dlg-foto").showModal(
 /* ---------- start ---------- */
 addEventListener("hashchange", () => { if (/k=/.test(location.hash)) location.reload(); });
 $("r-date").value = sel;
-F = { key:null, date:sel, presenca:"1", feito:"", estado:"", falta:"", precisa:"", fotos:[], exists:false };
+F = { key:null, date:sel, presenca:"1", onde:"", feito:"", estado:"", falta:"", precisa:"", fotos:[], exists:false };
 paintForm(); renderCal();
 if (!K || (!owner && !W)) lock(); else {
   load();

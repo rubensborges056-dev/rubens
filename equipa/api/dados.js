@@ -2,7 +2,7 @@
 import { who, tok, config, readJSON, update, send, ID, DATE, EMPTY_CFG, firstCfg } from "./_lib.js";
 
 const txt = (v, n = 4000) => String(v ?? "").trim().slice(0, n);
-const REQ = [["feito", "O que trabalhei"], ["estado", "Como ficou"], ["falta", "O que falta fazer"]];
+const REQ = [["onde", "Onde trabalhei"], ["feito", "O que trabalhei"], ["estado", "Como ficou"], ["falta", "O que falta fazer"]];
 const ESTADOS = ["Concluído", "Em curso", "Parado"];
 
 async function regsOf(id) { const { data } = await readJSON(`reg/${id}.json`); return Object.values(data?.regs || {}); }
@@ -37,7 +37,7 @@ export default async function handler(req, res) {
     if (!DATE.test(b.date || "")) return send(res, 400, { erro: "Dia inválido." });
     const presenca = [0, 0.5, 1].includes(Number(b.presenca)) ? Number(b.presenca) : 1;
     const fotos = (Array.isArray(b.fotos) ? b.fotos : []).slice(0, 30).map(f => String(f?.id || "")).filter(id => id.startsWith(`fotos/${key}/`) && !id.includes("..")).map(id => ({ id }));
-    const r = { date: b.date, key, presenca, estado: ESTADOS.includes(b.estado) ? b.estado : "", feito: txt(b.feito), falta: txt(b.falta), precisa: txt(b.precisa, 2000), fotos };
+    const r = { date: b.date, key, presenca, onde: txt(b.onde, 300), estado: ESTADOS.includes(b.estado) ? b.estado : "", feito: txt(b.feito), falta: txt(b.falta), precisa: txt(b.precisa, 2000), fotos };
     if (presenca > 0) {
       const miss = REQ.filter(([k]) => !r[k]).map(x => x[1]);
       if (miss.length) return send(res, 400, { erro: "Falta preencher: " + miss.join(", ") + "." });
