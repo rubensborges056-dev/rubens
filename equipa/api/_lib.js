@@ -30,9 +30,9 @@ export async function readJSON(p) {
   }
   const { get } = await B();
   let r = null;
-  try { r = await get(p, { access: "private", useCache: false }); } catch (e) { if (e?.constructor?.name === "BlobNotFoundError") return { data: null, etag: null }; throw e; }
+  try { r = await get(p, { access: "private", useCache: false, headers: { "accept-encoding": "identity" } }); } catch (e) { if (e?.constructor?.name === "BlobNotFoundError") return { data: null, etag: null }; throw e; }
   if (!r || r.statusCode !== 200) return { data: null, etag: null };
-  return { data: JSON.parse(await new Response(r.stream).text()), etag: r.blob.etag };
+  return { data: JSON.parse(await new Response(r.stream).text()), etag: String(r.blob.etag || "").replace(/^W\//, "") || null };
 }
 
 export class Conflict extends Error {}
@@ -46,15 +46,18 @@ export async function writeJSON(p, data, etag) {
   const { put } = await B();
   try {
     await put(p, body, { access: "private", allowOverwrite: true, addRandomSuffix: false, contentType: "application/json", cacheControlMaxAge: 60, ...(etag ? { ifMatch: etag } : {}) });
-  } catch (e) { if (e?.constructor?.name === "BlobPreconditionFailedError") throw new Conflict(); throw e; }
+  } catch (e) { if (e?.constructor?.name === "BlobPreconditionFailedError") { console.warn("conflict", p, etag); throw new Conflict(); } throw e; }
 }
 
-/* read-modify-write that retries if someone else wrote in between */
+/* read-modify-write that retries if someone else wrote in between.
+   Each file has very few writers (a worker writes only their own), so if the
+   check keeps failing the last try writes without it rather than losing the save. */
 export async function update(p, fn, empty) {
-  for (let i = 0; i < 4; i++) {
+  for (let i = 0; i < 5; i++) {
     const { data, etag } = await readJSON(p);
     const next = await fn(data ?? structuredClone(empty));
-    try { await writeJSON(p, next, etag); return next; } catch (e) { if (!(e instanceof Conflict) || i === 3) throw e; }
+    try { await writeJSON(p, next, i < 4 ? etag : null); return next; }
+    catch (e) { if (!(e instanceof Conflict)) throw e; await new Promise(r => setTimeout(r, 250 * (i + 1))); }
   }
 }
 

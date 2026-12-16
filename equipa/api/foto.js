@@ -4,6 +4,11 @@ import { who, putFile, getFile, send, ID, DATE } from "./_lib.js";
 
 
 export default async function handler(req, res) {
+  try { return await run(req, res); }
+  catch (e) { console.error(e); return send(res, 500, { erro: "O servidor teve um problema com a foto. Tente outra vez." }); }
+}
+
+async function run(req, res) {
   const q = req.query || {};
   const me = who(q);
   if (!me) return send(res, 401, { erro: "Link inválido." });

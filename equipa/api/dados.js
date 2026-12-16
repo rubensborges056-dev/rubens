@@ -8,6 +8,11 @@ const ESTADOS = ["Concluído", "Em curso", "Parado"];
 async function regsOf(id) { const { data } = await readJSON(`reg/${id}.json`); return Object.values(data?.regs || {}); }
 
 export default async function handler(req, res) {
+  try { return await run(req, res); }
+  catch (e) { console.error(e); return send(res, 500, { erro: "O servidor teve um problema a guardar. Tente outra vez daqui a um momento." }); }
+}
+
+async function run(req, res) {
   const q = req.query || {};
   const me = who(q);
   if (!me) return send(res, 401, { erro: "Link inválido. Peça o seu link ao responsável." });
