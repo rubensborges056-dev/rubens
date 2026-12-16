@@ -1,0 +1,58 @@
+# Equipa em obra: histórico e ponto de situação
+
+Resumo para retomar o trabalho numa próxima conversa. Última atualização: 16/12/2026.
+
+## O que existe
+
+**Site:** https://equipa-obra.vercel.app (projeto Vercel `equipa-obra`, equipa "Rubens Moura").
+
+| Página | Para quem | O que tem |
+|---|---|---|
+| `/` | Responsável (Rubens) | Tudo: calendário, registos e fotos de cada dia, pedidos, pagamentos de 14 em 14 dias, trabalhos combinados, equipa e diárias, base de dados com cópia para Excel |
+| `/almir` | Almir, pedreiro, 90 €/dia | Só calendário e registo dele |
+| `/enus` | Enus, ajudante, 60 €/dia | Só calendário e registo dele |
+| `/ibrahima` | Ibrahima, ajudante, 60 €/dia | Só calendário e registo dele |
+| `/registo?w=<id>` | Quem for juntado mais tarde | Igual às páginas dos trabalhadores |
+
+**Os links com chave não estão aqui de propósito**, porque este repositório é público. A chave de cada trabalhador
+é calculada a partir da variável `SEGREDO` do Vercel; a do responsável é a variável `CHAVE_ADMIN`.
+Na página do responsável, em "Obra e equipa", há um botão "Copiar link" para cada trabalhador.
+
+## Regras combinadas com o Rubens
+
+- Registo diário por trabalhador: presença (dia inteiro, meio dia, não vim), **onde trabalhei**, **o que trabalhei**,
+  **como ficou**, **o que falta fazer** (obrigatórios nos dias de trabalho), "preciso de" e fotos (opcionais).
+- "Onde trabalhei" vem preenchido com o local do último registo.
+- Bónus de 50 € por mês se responder a pelo menos 90% dos dias de trabalho, até ao dia seguinte.
+  Dias de trabalho: segunda a sexta (sábado opcional), sem os dias marcados "sem obra".
+- Pagamentos de 14 em 14 dias a partir da data de início definida pelo responsável.
+  Total = dias × diária + trabalhos combinados concluídos no período + bónus do mês que termina no período.
+- O trabalhador vê o quanto ganhou em cada dia no calendário e o total a receber; não vê os colegas.
+
+## Como está feito
+
+- `equipa/*.html`, `app.js`, `style.css`: páginas (um só script para todas).
+- `equipa/api/dados.js` e `api/foto.js`: servidor (funções Vercel). `api/_lib.js`: acesso e armazenamento.
+- Dados no armazenamento privado Vercel Blob `equipa-obra-dados`:
+  `config.json` (obra, equipa, diárias, plano, pagamentos, combinados), `reg/<trabalhador>.json` (registos),
+  `fotos/<trabalhador>/…jpg`.
+- Publicação: a implementação envia `package.json`, `vercel.json`, `api/*` e um `build.sh` que vai buscar as
+  páginas a este repositório num commit fixo. Ao mudar as páginas, é preciso fazer commit, push e publicar de novo
+  com o novo commit no `build.sh` (que deve apagar `public/*.md`). A ligação direta do Vercel ao GitHub não funcionou (`git_info_fail`).
+
+## Versões anteriores (no claude.ai, já substituídas)
+
+- `Equipa_Obra.html`, `Diario_Obra.html`, `Checklist_Obra.html` na raiz do repositório.
+  A checklist de obra continua útil por si.
+
+## Correções feitas
+
+- 16/12: gravar um segundo registo falhava ("Não foi possível falar com o servidor"): a verificação de versão
+  do ficheiro falhava sempre. Corrigido e testado no site real.
+
+## Ideias para continuar
+
+- Avisar os trabalhadores (por exemplo por SMS/WhatsApp) quando falta o registo do dia.
+- Exportar o mês em PDF para pagamentos.
+- Várias obras ao mesmo tempo, cada trabalhador a escolher a obra no registo.
+- Domínio próprio, por exemplo equipa.parametroimaginario.pt.
