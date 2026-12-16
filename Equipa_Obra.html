@@ -61,8 +61,10 @@ button:disabled{opacity:.5;cursor:default}
 .day.pay .dots i{background:#fff;opacity:1}
 .day .tag{font:600 11px Manrope,sans-serif}
 .day .alert{position:absolute;top:0;right:0;width:0;height:0;border-style:solid;border-width:0 16px 16px 0;border-color:transparent var(--red) transparent transparent;border-top-right-radius:6px}
-.day .mine{position:absolute;top:6px;right:6px;width:9px;height:9px;border-radius:50%;background:var(--ok)}.day .mine.pend{background:transparent;box-shadow:inset 0 0 0 2px var(--blue)}.day .mine.bad{background:var(--red)}.day .amt{font:700 12px Manrope,sans-serif;letter-spacing:-.02em}.day.pay .amt{color:#fff}
-.sub3{font-size:18px;margin:18px 0 6px}.sub3:first-child{margin-top:0}.bar{height:10px;border-radius:5px;background:var(--line);overflow:hidden}.bar i{display:block;height:100%;background:var(--ok)}button.link{min-height:32px;padding:0 8px;border-width:1.5px;font-size:14px}
+.day .mine{position:absolute;top:6px;right:6px;width:9px;height:9px;border-radius:50%;background:var(--ok)}.day .mine.pend{background:transparent;box-shadow:inset 0 0 0 2px var(--blue)}.day .mine.late,.day .mine.miss{background:var(--red)}.day .amt{font:700 12px Manrope,sans-serif;letter-spacing:-.02em}.day.pay .amt{color:#fff}
+.sub3{font-size:18px;margin:18px 0 6px}.sub3:first-child{margin-top:0}.bar{height:10px;border-radius:5px;background:var(--line);overflow:hidden}.bar{position:relative}.bar i{display:block;height:100%;background:var(--ok)}.bar s{position:absolute;top:0;bottom:0;width:2px;background:var(--ink)}
+.team .lk{grid-column:1/-1;display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:-2px}.lk code{font-size:12px;color:var(--mut);overflow-wrap:anywhere}
+#base-wrap{padding-bottom:60px}#base-wrap .card{max-width:1240px;margin:0 auto}.bf{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-bottom:12px}.bf label{margin:0;min-width:160px}.scroll{overflow-x:auto}table.db td{vertical-align:top;font-size:14px;min-width:90px}table.db td:nth-child(4),table.db td:nth-child(6){min-width:200px}button.link{min-height:32px;padding:0 8px;border-width:1.5px;font-size:14px}
 #r-bonus{background:var(--soft);border-radius:6px;padding:10px 14px;margin:4px 0 14px;font-size:14px}#r-bonus ul{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:2px}#r-bonus li::before{content:"○";display:inline-block;width:1.4em;color:var(--mut)}#r-bonus li.ok::before{content:"✓";color:var(--ok);font-weight:800}#r-bonus small{display:block;margin-top:6px;color:var(--red)}
 .legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--mut);margin-top:10px}
 .legend span{display:inline-flex;align-items:center;gap:6px}
@@ -138,7 +140,7 @@ body.owner .team-only{display:none}
     <section class="card">
       <div class="calh"><h2 id="mes"></h2><div><button id="prev" aria-label="Mês anterior">‹</button><button id="hoje">Hoje</button><button id="next" aria-label="Mês seguinte">›</button></div></div>
       <div class="cal" id="cal"></div>
-      <div class="legend"><span><b style="background:#1F4FD1"></b>Dia de pagamento</span><span class="owner-inline"><b style="background:var(--ink);border-radius:50%"></b>Uma pessoa presente</span><span><b style="background:var(--red)"></b>Pedido por resolver</span><span class="team-only"><b style="background:var(--ok);border-radius:50%"></b>Dia completo</span><span class="team-only"><b style="box-shadow:inset 0 0 0 2px var(--blue);border-radius:50%"></b>Por completar</span><span class="team-only"><b style="background:var(--red);border-radius:50%"></b>Incompleto</span></div>
+      <div class="legend"><span><b style="background:#1F4FD1"></b>Dia de pagamento</span><span class="owner-inline"><b style="background:var(--ink);border-radius:50%"></b>Uma pessoa presente</span><span><b style="background:var(--red)"></b>Pedido por resolver</span><span class="team-only"><b style="background:var(--ok);border-radius:50%"></b>Respondido</span><span class="team-only"><b style="box-shadow:inset 0 0 0 2px var(--blue);border-radius:50%"></b>Por responder</span><span class="team-only"><b style="background:var(--red);border-radius:50%"></b>Sem resposta</span></div>
     </section>
     <section class="card" id="detail"></section>
   </div>
@@ -188,7 +190,11 @@ body.owner .team-only{display:none}
       <label>Nome da obra<input type="text" id="s-obra" placeholder="Ex.: Remodelação T2"></label>
       <label>Início do 1.º período de pagamento<input type="date" id="s-ini"></label>
       <p class="empty" style="margin:-4px 0 12px;font-size:14px">Paga-se de 14 em 14 dias a partir desta data.</p>
-      <label>Bónus mensal por registos completos (€)<input type="number" id="s-bonus" min="0" step="5"></label>
+      <div class="row">
+        <label>Bónus mensal (€)<input type="number" id="s-bonus" min="0" step="5"></label>
+        <label>Mínimo de dias respondidos (%)<input type="number" id="s-pct" min="1" max="100" step="5"></label>
+      </div>
+      <label style="display:flex;gap:10px;align-items:center;font-weight:600"><input type="checkbox" id="s-sab" style="width:22px;min-height:22px">O sábado é dia de trabalho</label>
       <button id="s-save">Guardar obra</button>
       <h3 style="font-size:22px;margin:22px 0 8px">Equipa e diárias</h3>
       <ul class="team" id="team"></ul>
@@ -198,6 +204,7 @@ body.owner .team-only{display:none}
         <label>Diária (€)<input type="number" id="n-dia" min="0" step="5"></label>
       </div>
       <button id="n-add">Juntar à equipa</button>
+      <p class="empty" style="font-size:14px">Cada trabalhador tem o seu link: envie-lhe o link dele. Abre só a área dessa pessoa.</p>
       <p class="empty" style="font-size:14px;margin-bottom:0">Cada trabalhador vê só a sua diária, os seus trabalhos combinados e o seu total. Os valores dos colegas ficam escondidos.</p>
     </section>
 
@@ -214,6 +221,20 @@ body.owner .team-only{display:none}
     </section>
   </div>
 </main>
+
+<section class="band owner-only" id="base-wrap">
+  <div class="card">
+    <div class="calh"><h2 id="base">Base de dados</h2><button id="b-copy">Copiar para Excel</button></div>
+    <div class="bf">
+      <label>Trabalhador<select id="b-who"></select></label>
+      <label>Mês<input type="month" id="b-mes"></label>
+      <span class="miss" id="b-n"></span>
+    </div>
+    <div class="scroll" id="b-sum"></div>
+    <h3 class="sub3" style="margin-top:22px">Todos os registos</h3>
+    <div class="scroll" id="b-rows"></div>
+  </div>
+</section>
 
 <dialog id="dlg-foto"><img id="big" alt=""><div class="acts" style="justify-content:flex-end"><button id="close-foto">Fechar</button></div></dialog>
 <div class="toast" id="toast" role="status"></div>
@@ -240,7 +261,10 @@ function toast(t){const e=$("toast");e.textContent=t;e.classList.add("on");clear
 
 /* ---------- state ---------- */
 const C={config:{},equipa:[],taxas:{},plano:{},registos:[],pag:{},comb:[],links:{},ganhos:{},mine:null,myLink:undefined};
-let store=null,assets=null,owner=false,me=null,uid=null,sel=today(),view=sel.slice(0,7),F=null,ready=false;
+let store=null,assets=null,owner=false,me=null,uid=null,sel=today(),view=sel.slice(0,7),F=null,ready=false,fixed=false;
+const ART="https://claude.ai/artifact/VR8bVVg7vtG1FTWfZNbHFM";
+const hashKey=()=>{try{return decodeURIComponent(location.hash.slice(1))}catch(_){return""}};
+const slug=t=>t.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")||"trabalhador";
 const ME_KEY="equipa-obra-eu";
 try{me=localStorage.getItem(ME_KEY)}catch(_){}
 const reg=(d,k)=>C.registos.find(r=>r.date===d&&r.key===k);
@@ -260,19 +284,29 @@ const mineOk=()=>!!(C.mine&&C.mine.key===me);
 const knows=k=>owner||(k===me&&mineOk());
 const rate=k=>owner?Number(C.taxas[k])||0:(k===me&&mineOk()?Number(C.mine.diaria)||0:0);
 const combs=k=>owner?C.comb.filter(c=>c.key===k):(k===me&&mineOk()?C.mine.combinados||[]:[]);
-/* bonus rules: every day worked needs these, saved by the end of the next day */
+/* every field is required to save a worked day; the bonus counts days answered by the end of the next day */
 const REQ=[["feito","O que trabalhei"],["estado","Como ficou"],["falta","O que falta fazer"],["fotos","Pelo menos uma foto"]];
 const missing=r=>REQ.filter(([k])=>k==="fotos"?!(r.fotos||[]).length:!String(r[k]||"").trim()).map(x=>x[1]);
-const fieldsOk=r=>pres(r)>0&&!missing(r).length;
-const inTime=r=>!!r.completoEm&&toN(localDay(r.completoEm))<=toN(r.date)+1;
-const complete=r=>fieldsOk(r)&&inTime(r);
+const onTime=r=>{const t=r?.criado||r?.completoEm||r?.alterado;return !!t&&toN(localDay(t))<=toN(r.date)+1};
+const PCT=()=>{const v=Number(C.config.pct);return v>0&&v<=100?v:90};
+const isWork=d=>{const [y,m,dd]=d.split("-").map(Number);return (C.config.sabado?[1,2,3,4,5,6]:[1,2,3,4,5]).includes(new Date(y,m-1,dd).getDay())&&!C.plano[d]?.semObra};
+const startOf=k=>{const w=C.equipa.find(x=>x.id===k);if(w?.inicio)return w.inicio;const f=C.registos.filter(r=>r.key===k).map(r=>r.date).sort()[0];return f?(C.config.inicio&&C.config.inicio>f?C.config.inicio:f):"9999-12-31"};
+function dayState(k,d){
+  const r=reg(d,k),n=toN(d),t=toN(today()),st=startOf(k);
+  if(r)return onTime(r)?"ok":"late";
+  if(!isWork(d)||(st&&n<toN(st))||n>t)return "";
+  return n+1>=t?"pend":"miss";
+}
 function bonusOf(k,m){
-  const rs=C.registos.filter(r=>r.key===k&&ym(r.date)===m&&pres(r)>0).sort((a,b)=>a.date.localeCompare(b.date));
-  const t=toN(today()),ok=[],pend=[],bad=[];
-  rs.forEach(r=>{if(complete(r))ok.push(r);else if(!r.completoEm&&toN(r.date)+1>=t)pend.push(r);else bad.push(r)});
-  const over=t>toN(lastDay(m));
-  const state=bad.length?"perdido":!rs.length?(over?"sem":"vazio"):over&&!pend.length?"ganho":"curso";
-  return {rs,ok,pend,bad,over,state,value:state==="ganho"?BONUS():0};
+  const t=toN(today()),first=toN(m+"-01"),last=toN(lastDay(m)),st=startOf(k),s0=Math.max(first,st?toN(st):first);
+  const days=[];
+  for(let n=s0;n<=last;n++){const d=fromN(n),r=reg(d,k);if(isWork(d)||(r&&pres(r)>0))days.push({d,n,r})}
+  const ok=[],bad=[],pend=[];let future=0;
+  days.forEach(x=>{if(x.r&&onTime(x.r))ok.push(x);else if(x.n>t)future++;else if(x.n+1>=t)pend.push(x);else bad.push(x)});
+  const den=days.length,soFar=den-future,over=t>last,need=PCT();
+  const pct=soFar?ok.length/soFar*100:0,best=den?(ok.length+pend.length+future)/den*100:0;
+  const state=!den?"vazio":over?(ok.length/den*100>=need?"ganho":"perdido"):(best<need?"perdido":"curso");
+  return {days,den,soFar,ok,bad,pend,future,pct,over,need,state,value:state==="ganho"?BONUS():0};
 }
 function money(k,p,upTo){
   const to=Math.min(upTo??p.e,p.e),d=acc(k,p.s,to),r=rate(k);
@@ -298,7 +332,12 @@ function dbStore(db){
 }
 
 /* ---------- rendering ---------- */
-function renderAll(){renderHead();renderCal();renderDetail();renderNeeds();renderTeam();renderComb();renderWho();renderPick();renderMine();bonusHint();syncGanhos();ensureLink()}
+function applyHash(){
+  const h=hashKey();
+  if(owner){if(h&&C.equipa.some(w=>w.id===h)&&$("r-who").value!==h){$("r-who").value=h;if(F&&!F.dirty)loadForm()}return}
+  fixed=!!h;if(h)me=h;
+}
+function renderAll(){applyHash();renderHead();renderCal();renderDetail();renderNeeds();renderTeam();renderComb();renderWho();renderPick();renderMine();renderBase();bonusHint();syncGanhos();ensureLink()}
 
 function renderHead(){
   $("obra").textContent=C.config.obra||"Equipa em obra";
@@ -311,7 +350,7 @@ function renderHead(){
       if(knows(me))s.push([eur(m.total),"ganho até hoje, a receber a "+short(p.P)]);
       s.push([dias(m.d),"trabalhados neste período"])}
     const b=bonusOf(me,ym(t));
-    s.push([b.state==="perdido"?"Perdido":b.state==="ganho"?eur(BONUS()):`${b.ok.length}/${b.rs.length}`,`bónus de ${mesNome(ym(t))}${b.state==="curso"||b.state==="vazio"?" · dias completos":""}`]);
+    s.push([b.state==="perdido"?"Perdido":b.state==="ganho"?eur(BONUS()):`${Math.round(b.pct)}%`,`dias respondidos · bónus de ${mesNome(ym(t))} com ${b.need}%`]);
   }
   $("stats").innerHTML=s.map(x=>`<div><span class="num">${esc(x[0])}</span><small>${esc(x[1])}</small></div>`).join("");
 }
@@ -332,13 +371,11 @@ function renderCal(){
     const cls=["day",payDay(d)?"pay":"",d===t?"today":"",d===sel?"sel":""].join(" ");
     let al,lab=fmtD(d),inner="";
     if(worker){
-      const r=reg(d,me);al=r&&r.precisa&&!r.resolvido;
-      if(r&&pres(r)>0){
-        const st=complete(r)?"":(!r.completoEm&&toN(d)+1>=toN(t))?" pend":" bad";
-        inner+=`<span class="mine${st}"></span>`;
-        if(knows(me))inner+=`<span class="amt">${esc(eur(pres(r)*rate(me)))}</span>`;
-        lab+=`, trabalhei${knows(me)?", "+eur(pres(r)*rate(me)):""}${st===" bad"?", registo incompleto":st===" pend"?", registo por completar":""}`;
-      }
+      const r=reg(d,me),st=dayState(me,d);al=r&&r.precisa&&!r.resolvido;
+      if(st)inner+=`<span class="mine ${st}"></span>`;
+      if(r&&pres(r)>0&&knows(me))inner+=`<span class="amt">${esc(eur(pres(r)*rate(me)))}</span>`;
+      if(r)lab+=pres(r)>0?`, trabalhei${knows(me)?", "+eur(pres(r)*rate(me)):""}`:", não vim";
+      lab+={ok:", respondido",late:", respondido fora de prazo",pend:", por responder",miss:", sem resposta"}[st]||"";
     }else{
       al=rs.some(r=>r.precisa&&!r.resolvido);
       inner+=`<span class="dots">${pr.slice(0,8).map(()=>"<i></i>").join("")}</span>`;
@@ -354,7 +391,7 @@ function renderCal(){
 function repHtml(w,r){
   if(!r)return `<div class="rep"><div class="top"><b>${esc(w.nome)}</b><span class="miss">Sem registo</span></div></div>`;
   const pv=pres(r),pt=pv===1?"Dia inteiro":pv===.5?"Meio dia":"Não veio";
-  const bon=pv>0&&(owner||w.id===me)?(complete(r)?`<span class="pill c">Completo</span>`:!r.completoEm&&toN(r.date)+1>=toN(today())?`<span class="pill">Por completar</span>`:`<span class="pill p">Incompleto</span>`):"";
+  const bon=owner||w.id===me?(onTime(r)?`<span class="pill c">No prazo</span>`:`<span class="pill p">Fora de prazo</span>`):"";
   return `<div class="rep"><div class="top"><b>${esc(w.nome)}</b><span><span class="pill">${pt}</span> ${r.estado?`<span class="pill">${esc(r.estado)}</span>`:""} ${bon}</span></div>
     <dl>${r.feito?`<dt>Trabalhou</dt><dd>${esc(r.feito)}</dd>`:""}${r.falta?`<dt>Falta</dt><dd>${esc(r.falta)}</dd>`:""}${r.precisa?`<dt>Precisa de</dt><dd class="need${r.resolvido?" done":""}">${esc(r.precisa)}</dd>`:""}</dl>
     ${(r.fotos||[]).length?`<div class="pics">${r.fotos.map((f,i)=>`<figure><img src="/_blob/${esc(f.id)}" alt="Foto ${i+1} de ${esc(w.nome)}" loading="lazy" tabindex="0" data-big="${esc(f.id)}"></figure>`).join("")}</div>`:""}
@@ -366,7 +403,8 @@ function renderDetail(){
   let h=`<div class="dh"><h3>${esc(fmtD(D))}</h3>${D!==today()?`<button class="ghost" id="d-hoje">Ir para hoje</button>`:""}</div>`;
   if(p&&D===p.S&&toN(D)>toN(C.config.inicio))h+=`<div class="paynote">Dia de pagamento: trabalho de ${esc(short(fromN(p.s-14)))} a ${esc(short(fromN(p.s-1)))}</div>`;
   const pl=C.plano[D]?.texto||"";
-  h+=`<div class="sec"><h4>Planeado para este dia</h4>${owner?`<textarea id="d-plano" placeholder="O que a equipa deve fazer neste dia">${esc(pl)}</textarea><button id="d-plano-save" style="margin-top:6px">Guardar plano</button>`:pl?`<div style="white-space:pre-wrap">${esc(pl)}</div>`:`<div class="miss">Nada planeado.</div>`}</div>`;
+  const so=!!C.plano[D]?.semObra;
+  h+=`<div class="sec"><h4>Planeado para este dia</h4>${so?`<p class="paynote" style="margin:0 0 8px">Dia sem obra: não conta para o bónus.</p>`:""}${owner?`<textarea id="d-plano" placeholder="O que a equipa deve fazer neste dia">${esc(pl)}</textarea><div class="acts" style="margin-top:6px"><button id="d-plano-save">Guardar plano</button><button id="d-semobra">${so?"Afinal há obra neste dia":"Marcar dia sem obra"}</button></div>`:pl?`<div style="white-space:pre-wrap">${esc(pl)}</div>`:`<div class="miss">Nada planeado.</div>`}</div>`;
   if(owner){
     h+=`<div class="sec"><h4>Registos da equipa</h4>${C.equipa.length?C.equipa.map(w=>repHtml(w,reg(D,w.id))).join(""):`<div class="miss">Junte a equipa em Obra e equipa.</div>`}</div>`;
     if(p){
@@ -384,13 +422,14 @@ function renderDetail(){
       }
       h+=`</div>`;
       const m=ym(D);
-      h+=`<div class="sec"><h4>Bónus de ${esc(mesNome(m))} (${eur(BONUS())})</h4>${C.equipa.length?`<ul class="needs">${C.equipa.map(w=>{const b=bonusOf(w.id,m);const st={ganho:`<span class="paid">ganho</span>`,perdido:`<span class="need">perdido</span>`,curso:"a caminho",vazio:"sem dias ainda",sem:"sem dias trabalhados"}[b.state];return `<li><span>${esc(w.nome)}<small>${b.ok.length} de ${b.rs.length} dias completos${b.bad.length?" · incompletos: "+b.bad.map(r=>short(r.date)).join(", "):""}</small></span><span>${st}</span></li>`}).join("")}</ul>`:""}</div>`;
+      h+=`<div class="sec"><h4>Bónus de ${esc(mesNome(m))}: ${eur(BONUS())} com ${PCT()}% dos dias respondidos</h4>${C.equipa.length?`<ul class="needs">${C.equipa.map(w=>{const b=bonusOf(w.id,m);return `<li><span>${esc(w.nome)}<small>${b.ok.length} de ${b.soFar} dias respondidos até hoje${b.bad.length?" · sem resposta: "+b.bad.map(x=>short(x.d)).join(", "):""}</small></span><span>${bonusTxt(b)}</span></li>`}).join("")}</ul>`:""}</div>`;
     }else h+=`<div class="sec miss">Indique o início do 1.º período de pagamento em Obra e equipa.</div>`;
   }else{
     const mine=me&&C.equipa.some(w=>w.id===me);
     if(mine){
       const r=reg(D,me);
-      h+=`<div class="sec"><h4>O meu registo</h4>${repHtml({id:me,nome:nome(me)},r)}${r&&pres(r)>0&&!complete(r)?`<p class="need" style="margin:4px 0 0">${r.completoEm&&!inTime(r)?"Completado fora de prazo.":"Falta: "+esc(missing(r).join(", ")||"guardar o registo completo")}</p>`:""}</div>`;
+      const st=dayState(me,D);
+      h+=`<div class="sec"><h4>O meu registo</h4>${r?repHtml({id:me,nome:nome(me)},r):`<p class="${st==="miss"?"need":"miss"}" style="margin:0">${st==="pend"?"Ainda não respondeu a este dia. Tem até amanhã.":st==="miss"?"Sem resposta neste dia.":"Sem registo."}</p>`}</div>`;
       if(p){
         const m=money(me,p,toN(D));
         h+=`<div class="sec"><h4>Período de ${esc(short(p.S))} a ${esc(short(p.E))} · pagamento a ${esc(short(p.P))}${C.pag[p.P]?.pago?` · <span class="paid">pago</span>`:""}</h4><table><tbody>
@@ -399,12 +438,11 @@ function renderDetail(){
           ${knows(me)?`<tr><td>Diárias até este dia</td><td class="n">${eur(m.dv)}</td></tr><tr><td>Combinados concluídos</td><td class="n">${eur(m.cbv)}</td></tr>${m.b?`<tr><td>Bónus de ${esc(mesNome(m.bm))}</td><td class="n">${m.b.state==="ganho"?eur(m.bv):m.b.state==="perdido"?"perdido":"—"}</td></tr>`:""}</tbody><tfoot><tr><td>Acumulado até este dia</td><td class="n">${eur(m.total)}</td></tr></tfoot>`:"</tbody>"}</table></div>`;
       }
     }
-    const others=C.equipa.filter(w=>w.id!==me&&reg(D,w.id));
-    if(others.length)h+=`<div class="sec"><h4>Colegas neste dia</h4>${others.map(w=>repHtml(w,reg(D,w.id))).join("")}</div>`;
   }
   $("detail").innerHTML=h;
 }
 
+function bonusTxt(b){return {ganho:`<span class="paid">ganho</span>`,perdido:`<span class="need">perdido</span>`,curso:`${Math.round(b.pct)}% · a caminho`,vazio:"sem dias ainda"}[b.state]}
 function renderMine(){
   if(owner||!(me&&C.equipa.some(w=>w.id===me))){$("c-mine").hidden=true;return}
   $("c-mine").hidden=false;
@@ -418,16 +456,37 @@ function renderMine(){
   }else h+=`<p class="miss">As datas de pagamento ainda não foram definidas.</p>`;
   const cs=combs(me);
   if(knows(me))h+=`<h3 class="sub3">Trabalhos combinados</h3>${cs.length?`<ul class="needs">${cs.map(c=>`<li><span>${esc(c.titulo)}<small>${c.estado==="concluido"?"Concluído a "+esc(short(c.concluido)):"Combinado, por concluir"}</small></span><b>${eur(Number(c.valor)||0)}</b></li>`).join("")}</ul>`:`<p class="miss" style="margin:0">Nenhum trabalho combinado.</p>`}`;
-  const pct=b.rs.length?b.ok.length/b.rs.length*100:0;
   h+=`<h3 class="sub3">Bónus de ${esc(mesNome(m))}: ${eur(BONUS())}</h3>
-    <div class="bar"><i style="width:${pct}%"></i></div>
-    <p style="margin:6px 0 0;font-weight:600">${b.state==="perdido"?`<span class="need">Perdido este mês.</span>`:b.state==="ganho"?`<span class="paid">Ganho!</span>`:b.rs.length?`${b.ok.length} de ${b.rs.length} dias completos. Continue assim.`:"Ainda sem dias registados este mês."}</p>
-    ${b.pend.length?`<p class="miss" style="margin:4px 0 0">Por completar: ${b.pend.map(r=>`<button class="link" data-d="${r.date}">${esc(short(r.date))}</button>`).join(" ")} (até ao dia seguinte)</p>`:""}
-    ${b.bad.length?`<p class="miss" style="margin:4px 0 0">Incompletos: ${b.bad.map(r=>`<button class="link" data-d="${r.date}">${esc(short(r.date))}</button>`).join(" ")}</p>`:""}
-    <p class="miss" style="font-size:14px;margin:8px 0 0">Recebe o bónus no fim do mês se, em todos os dias em que veio, o registo tiver o que trabalhou, como ficou, o que falta e pelo menos uma foto, guardado até ao dia seguinte.</p>`;
+    <div class="bar"><i style="width:${Math.min(100,b.pct)}%"></i><s style="left:${b.need}%"></s></div>
+    <p style="margin:6px 0 0;font-weight:600">${b.state==="perdido"?`<span class="need">Perdido este mês: já não é possível chegar a ${b.need}%.</span>`:b.state==="ganho"?`<span class="paid">Ganho!</span>`:b.soFar?`Respondeu a ${b.ok.length} de ${b.soFar} dias (${Math.round(b.pct)}%). Precisa de ${b.need}%.`:"Ainda sem dias de trabalho este mês."}</p>
+    ${b.pend.length?`<p class="miss" style="margin:4px 0 0">Por responder: ${b.pend.map(x=>`<button class="link" data-d="${x.d}">${esc(short(x.d))}</button>`).join(" ")} (até ao dia seguinte)</p>`:""}
+    ${b.bad.length?`<p class="miss" style="margin:4px 0 0">Sem resposta: ${b.bad.map(x=>`<button class="link" data-d="${x.d}">${esc(short(x.d))}</button>`).join(" ")}</p>`:""}
+    <p class="miss" style="font-size:14px;margin:8px 0 0">Recebe o bónus no fim do mês se responder a pelo menos ${b.need}% dos dias de trabalho, até ao dia seguinte. Nos dias em que trabalha, o registo só se guarda com o que trabalhou, como ficou, o que falta e pelo menos uma foto. Nos dias em que não veio, basta marcar "Não vim".</p>`;
   $("mine").innerHTML=h;
 }
 
+function baseRows(){
+  const k=$("b-who").value,m=$("b-mes").value;
+  return C.registos.filter(r=>(!k||r.key===k)&&(!m||ym(r.date)===m)).sort((a,b)=>b.date.localeCompare(a.date)||nome(a.key).localeCompare(nome(b.key)));
+}
+const presTxt=r=>{const v=pres(r);return v===1?"Dia inteiro":v===.5?"Meio dia":"Não veio"};
+function renderBase(){
+  if(!owner)return;
+  const bw=$("b-who"),cw=bw.value;bw.innerHTML=`<option value="">Todos</option>`+C.equipa.map(w=>`<option value="${esc(w.id)}">${esc(w.nome)}</option>`).join("");if(C.equipa.some(w=>w.id===cw))bw.value=cw;
+  if(!$("b-mes").value)$("b-mes").value=ym(today());
+  const m=$("b-mes").value||ym(today()),first=toN(m+"-01"),last=toN(lastDay(m));
+  const list=C.equipa.filter(w=>!bw.value||w.id===bw.value);
+  $("b-sum").innerHTML=`<table><thead><tr><th>Trabalhador</th><th class="n">Dias trabalhados</th><th class="n">Respondidos</th><th class="n">Bónus</th><th class="n">Diárias</th><th class="n">Combinados</th><th class="n">Total do mês</th></tr></thead><tbody>${list.map(w=>{
+    const b=bonusOf(w.id,m),d=acc(w.id,first,last),dv=d*(Number(C.taxas[w.id])||0),cv=C.comb.filter(c=>c.key===w.id&&c.estado==="concluido"&&c.concluido&&ym(c.concluido)===m).reduce((a,c)=>a+(Number(c.valor)||0),0);
+    return `<tr><td>${esc(w.nome)}</td><td class="n">${dias(d)}</td><td class="n">${b.ok.length}/${b.soFar} (${Math.round(b.pct)}%)</td><td class="n">${bonusTxt(b)}</td><td class="n">${eur(dv)}</td><td class="n">${eur(cv)}</td><td class="n"><b>${eur(dv+cv+b.value)}</b></td></tr>`}).join("")}</tbody></table>`;
+  const R=baseRows();
+  $("b-n").textContent=R.length+(R.length===1?" registo":" registos");
+  $("b-rows").innerHTML=R.length?`<table class="db"><thead><tr><th>Dia</th><th>Trabalhador</th><th>Presença</th><th>O que trabalhou</th><th>Como ficou</th><th>O que falta</th><th>Precisa de</th><th class="n">Fotos</th><th>Prazo</th></tr></thead><tbody>${R.map(r=>`<tr><td><button class="link" data-d="${esc(r.date)}">${esc(short(r.date))}</button></td><td>${esc(nome(r.key))}</td><td>${presTxt(r)}</td><td>${esc(r.feito)}</td><td>${esc(r.estado)}</td><td>${esc(r.falta)}</td><td class="${r.precisa&&!r.resolvido?"need":""}">${esc(r.precisa)}</td><td class="n">${(r.fotos||[]).length}</td><td>${onTime(r)?"No prazo":`<span class="need">Fora</span>`}</td></tr>`).join("")}</tbody></table>`:`<p class="empty">Sem registos para estes filtros.</p>`;
+}
+function baseTSV(){
+  const c=v=>String(v??"").replace(/[\t\n\r]+/g," ");
+  return [["Dia","Trabalhador","Presença","O que trabalhou","Como ficou","O que falta","Precisa de","Fotos","Prazo"].join("\t"),...baseRows().map(r=>[r.date,nome(r.key),presTxt(r),r.feito,r.estado,r.falta,r.precisa,(r.fotos||[]).length,onTime(r)?"No prazo":"Fora de prazo"].map(c).join("\t"))].join("\n");
+}
 function renderNeeds(){
   if(!owner)return;
   const L=C.registos.filter(r=>r.precisa&&!r.resolvido).sort((a,b)=>b.date.localeCompare(a.date));
@@ -437,11 +496,13 @@ function renderTeam(){
   if(!owner)return;
   if(!document.activeElement?.closest?.("#team")){
     const linked=new Set(Object.values(C.links));
-    $("team").innerHTML=C.equipa.length?C.equipa.map(w=>`<li><span>${esc(w.nome)}<small>${esc(w.funcao||"")}${store?.local?"":linked.has(w.id)?"":(w.funcao?" · ":"")+"ainda não abriu a aplicação"}</small></span><input type="number" min="0" step="5" id="tx-${esc(w.id)}" data-tx="${esc(w.id)}" value="${esc(C.taxas[w.id]??"")}" aria-label="Diária de ${esc(w.nome)}"><button class="ghost" data-rmw="${esc(w.id)}" aria-label="Retirar ${esc(w.nome)}">×</button></li>`).join(""):`<li style="display:block" class="empty">Ainda ninguém na equipa.</li>`;
+    $("team").innerHTML=C.equipa.length?C.equipa.map(w=>`<li><span>${esc(w.nome)}<small>${esc(w.funcao||"")}${store?.local?"":linked.has(w.id)?"":(w.funcao?" · ":"")+"ainda não abriu a aplicação"}</small></span><input type="number" min="0" step="5" id="tx-${esc(w.id)}" data-tx="${esc(w.id)}" value="${esc(C.taxas[w.id]??"")}" aria-label="Diária de ${esc(w.nome)}"><button class="ghost" data-rmw="${esc(w.id)}" aria-label="Retirar ${esc(w.nome)}">×</button><span class="lk"><code>${esc(ART+"#"+w.id)}</code><button class="link" data-link="${esc(w.id)}">Copiar link</button></span></li>`).join(""):`<li style="display:block" class="empty">Ainda ninguém na equipa.</li>`;
   }
   if(document.activeElement?.id!=="s-obra")$("s-obra").value=C.config.obra||"";
   if(document.activeElement?.id!=="s-ini")$("s-ini").value=C.config.inicio||"";
   if(document.activeElement?.id!=="s-bonus")$("s-bonus").value=BONUS();
+  if(document.activeElement?.id!=="s-pct")$("s-pct").value=PCT();
+  if(document.activeElement?.id!=="s-sab")$("s-sab").checked=!!C.config.sabado;
 }
 function renderComb(){
   if(!owner)return;
@@ -452,11 +513,12 @@ function renderComb(){
 function renderWho(){
   const opts=C.equipa.map(w=>`<option value="${esc(w.id)}">${esc(w.nome)}</option>`).join("");
   const s=$("r-who"),cur=s.value||F?.key;s.innerHTML=opts;if(cur&&C.equipa.some(w=>w.id===cur))s.value=cur;
-  $("who").innerHTML=owner?"Responsável da obra":me&&C.equipa.some(w=>w.id===me)?`${esc(nome(me))}<button id="swap">Trocar</button>`:"";
+  $("who").innerHTML=owner?"Responsável da obra":me&&C.equipa.some(w=>w.id===me)?`${esc(nome(me))}${fixed?"":`<button id="swap">Trocar</button>`}`:"";
 }
 function renderPick(){
   const need=!owner&&ready&&!(me&&C.equipa.some(w=>w.id===me));
   $("pickme").hidden=!need;$("form").hidden=need;
+  if(need&&fixed){$("pickme").innerHTML=`<p class="need" style="margin-top:0">Este link não corresponde a ninguém da equipa. Peça o seu link ao responsável.</p>`;return}
   if(need)$("pickme").innerHTML=C.equipa.length?`<p style="margin-top:0">Quem é você?</p><div class="pick">${C.equipa.map(w=>`<button data-me="${esc(w.id)}">${esc(w.nome)}${w.funcao?` <small class="miss">${esc(w.funcao)}</small>`:""}</button>`).join("")}</div>`:`<p class="miss">O responsável ainda não juntou a equipa. Volte mais tarde.</p>`;
 }
 
@@ -498,11 +560,10 @@ function paintForm(){
 function bonusHint(){
   if(!F)return;
   const el=$("r-bonus");
-  if(Number(F.presenca)<=0){el.hidden=true;return}
-  el.hidden=false;
+  if(Number(F.presenca)<=0){el.innerHTML=`<b>Não veio neste dia</b><small style="color:var(--mut)">Basta guardar para contar como respondido.</small>`;return}
   const r={feito:F.feito,estado:F.estado,falta:F.falta,fotos:F.fotos.filter(f=>f.id)},miss=new Set(missing(r));
-  const late=toN(today())>toN(F.date)+1;
-  el.innerHTML=`<b>Para o bónus de ${eur(BONUS())}</b><ul>${REQ.map(([,l])=>`<li class="${miss.has(l)?"":"ok"}">${esc(l)}</li>`).join("")}</ul>${late?`<small>Este dia já passou do prazo do bónus (até ao dia seguinte).</small>`:""}`;
+  const late=toN(today())>toN(F.date)+1&&!F.exists;
+  el.innerHTML=`<b>Obrigatório para guardar</b><ul>${REQ.map(([,l])=>`<li class="${miss.has(l)?"":"ok"}">${esc(l)}</li>`).join("")}</ul>${late?`<small>Este dia já passou do prazo: conta como fora de prazo para o bónus.</small>`:""}`;
 }
 function drawPics(){$("r-pics").innerHTML=F.fotos.map((f,i)=>f.id?`<figure><img src="/_blob/${esc(f.id)}" alt="Foto ${i+1}" tabindex="0" data-big="${esc(f.id)}"><button type="button" data-rmf="${i}" aria-label="Retirar foto">×</button></figure>`:`<figure class="up">A enviar…</figure>`).join("")}
 function hot(){window.claude?.hot?.snapshot?.(()=>({F,sel,view}))}
@@ -534,12 +595,12 @@ $("form").addEventListener("submit",async e=>{
   const k=fkey();if(!k){$("msg").textContent="Escolha o trabalhador.";return}
   if(!F.date){$("msg").textContent="Escolha o dia.";return}
   if(F.fotos.some(f=>!f.id)){$("msg").textContent="Espere que as fotos acabem de enviar.";return}
+  if(Number(F.presenca)>0){const miss=missing({feito:F.feito,estado:F.estado,falta:F.falta,fotos:F.fotos});if(miss.length){$("msg").textContent="Falta preencher: "+miss.join(", ")+".";return}}
   const old=reg(F.date,k),prec=F.precisa.trim(),now=new Date().toISOString();
   const d={date:F.date,key:k,presenca:Number(F.presenca)||0,estado:F.estado,feito:F.feito.trim(),falta:F.falta.trim(),precisa:prec,
     resolvido:old&&old.precisa===prec?!!old.resolvido:false,fotos:F.fotos.filter(f=>f.id).map(f=>({id:f.id})),criado:old?.criado||now,alterado:now};
-  d.completoEm=old?.completoEm||(fieldsOk(d)?now:"");
   $("save").disabled=true;
-  try{await store.set(`registos/${F.date}_${k}`,d);toast(fieldsOk(d)&&inTime(d)?"Registo completo guardado":"Registo guardado");F.exists=true;F.dirty=false;paintForm()}
+  try{await store.set(`registos/${F.date}_${k}`,d);toast(onTime(d)?"Registo guardado no prazo":"Registo guardado");F.exists=true;F.dirty=false;paintForm()}
   catch(err){$("msg").textContent=err?.code==="invalid_argument"?"Não tem permissão para guardar. Peça ao responsável para lhe dar acesso de edição.":"Não foi possível guardar. Tente outra vez."}
   $("save").disabled=false;
 });
@@ -548,7 +609,7 @@ $("form").addEventListener("submit",async e=>{
 const arm=(b,fn)=>{if(b.dataset.armed){fn()}else{b.dataset.armed=1;const t=b.textContent;b.textContent="Apagar?";b.style.color="var(--red)";setTimeout(()=>{if(b.isConnected){delete b.dataset.armed;b.textContent=t;b.style.color=""}},3000)}};
 document.addEventListener("click",async e=>{
   const b=e.target.closest("button,img");if(!b)return;const d=b.dataset;
-  if(d.d){sel=d.d;view=sel.slice(0,7);renderCal();renderDetail();$("r-date").value=sel;loadForm();hot();if(matchMedia("(max-width:900px)").matches)$("detail").scrollIntoView({behavior:"auto"})}
+  if(d.d){sel=d.d;view=sel.slice(0,7);renderCal();renderDetail();$("r-date").value=sel;loadForm();hot();if(b.closest("#base-wrap,#c-mine")||matchMedia("(max-width:900px)").matches)$("detail").scrollIntoView({behavior:"auto"})}
   else if(d.big)openBig(d.big);
   else if(d.me){me=d.me;try{localStorage.setItem(ME_KEY,me)}catch(_){}renderAll();loadForm()}
   else if(b.id==="swap"){me=null;try{localStorage.removeItem(ME_KEY)}catch(_){}renderAll()}
@@ -556,10 +617,10 @@ document.addEventListener("click",async e=>{
   else if(b.id==="prev"||b.id==="next"){const [y,m]=view.split("-").map(Number),t=new Date(y,m-1+(b.id==="next"?1:-1),1);view=`${t.getFullYear()}-${pad(t.getMonth()+1)}`;renderCal()}
   else if(d.res){const r=C.registos.find(x=>x.id===d.res);if(r){try{const {id,...body}=r;await store.set("registos/"+id,{...body,resolvido:!r.resolvido});toast(r.resolvido?"Pedido reaberto":"Pedido resolvido")}catch(_){toast("Não foi possível guardar")}}}
   else if(d.pay){try{if(C.pag[d.pay]?.pago)await store.del("pagamentos/"+d.pay);else await store.set("pagamentos/"+d.pay,{pago:true,quando:new Date().toISOString()});toast("Pagamento atualizado")}catch(_){toast("Não foi possível guardar")}}
-  else if(b.id==="d-plano-save"){const t=$("d-plano").value.trim();try{if(t)await store.set("plano/"+sel,{texto:t});else await store.del("plano/"+sel);toast("Plano guardado");b.focus()}catch(_){toast("Não foi possível guardar")}}
-  else if(b.id==="s-save"){const bv=$("s-bonus").value;try{await store.set("config/geral",{obra:$("s-obra").value.trim(),inicio:$("s-ini").value,bonus:bv===""?50:Number(bv)});toast("Obra guardada")}catch(_){toast("Não foi possível guardar")}}
+  else if(b.id==="d-plano-save"){const t=$("d-plano").value.trim(),so=!!C.plano[sel]?.semObra;try{if(t||so)await store.set("plano/"+sel,{texto:t,semObra:so});else await store.del("plano/"+sel);toast("Plano guardado");b.focus()}catch(_){toast("Não foi possível guardar")}}
+  else if(b.id==="s-save"){const bv=$("s-bonus").value;try{await store.set("config/geral",{obra:$("s-obra").value.trim(),inicio:$("s-ini").value,bonus:bv===""?50:Number(bv),pct:$("s-pct").value===""?90:Number($("s-pct").value),sabado:$("s-sab").checked});toast("Obra guardada")}catch(_){toast("Não foi possível guardar")}}
   else if(b.id==="n-add"){const n=$("n-nome").value.trim();if(!n){$("n-nome").focus();return}
-    const id="w"+Date.now().toString(36);try{await store.set("equipa/"+id,{nome:n,funcao:$("n-func").value.trim(),criado:new Date().toISOString()});
+    let id=slug(n);if(C.equipa.some(w=>w.id===id))id+="-"+Date.now().toString(36).slice(-3);try{await store.set("equipa/"+id,{nome:n,funcao:$("n-func").value.trim(),criado:new Date().toISOString()});
       const v=$("n-dia").value;if(v!==""){await store.set("taxas/valores",{...C.taxas,[id]:Number(v)})}
       ["n-nome","n-func","n-dia"].forEach(i=>$(i).value="");toast("Juntou "+n)}catch(_){toast("Não foi possível guardar")}}
   else if(d.rmw){if(b.dataset.armed){await store.del("equipa/"+d.rmw).catch(()=>toast("Não foi possível retirar"))}else{b.dataset.armed=1;b.textContent="Retirar?";b.style.color="var(--red)";setTimeout(()=>{if(b.isConnected){delete b.dataset.armed;b.textContent="×";b.style.color=""}},3000)}}
@@ -568,10 +629,14 @@ document.addEventListener("click",async e=>{
     try{await store.set("combinados/c"+Date.now().toString(36),{key:k,titulo:t,valor:Number(v),estado:"combinado",concluido:"",criado:new Date().toISOString()});$("c-tit").value="";$("c-val").value="";toast("Trabalho combinado guardado")}catch(_){toast("Não foi possível guardar")}}
   else if(d.cdone){const c=C.comb.find(x=>x.id===d.cdone);if(c){const {id,...body}=c,done=c.estado==="concluido";try{await store.set("combinados/"+id,{...body,estado:done?"combinado":"concluido",concluido:done?"":today()});toast(done?"Reaberto":"Marcado como concluído hoje")}catch(_){toast("Não foi possível guardar")}}}
   else if(d.crm)arm(b,()=>store.del("combinados/"+d.crm).catch(()=>toast("Não foi possível apagar")));
+  else if(d.link){try{await navigator.clipboard.writeText(ART+"#"+d.link);toast("Link de "+nome(d.link)+" copiado")}catch(_){toast("Não foi possível copiar")}}
+  else if(b.id==="d-semobra"){const cur=C.plano[sel]||{},so=!cur.semObra,t=cur.texto||"";try{if(!so&&!t)await store.del("plano/"+sel);else await store.set("plano/"+sel,{texto:t,semObra:so});toast(so?"Dia marcado sem obra":"Dia de obra")}catch(_){toast("Não foi possível guardar")}}
+  else if(b.id==="b-copy"){try{await navigator.clipboard.writeText(baseTSV());toast("Tabela copiada: cole no Excel")}catch(_){toast("Não foi possível copiar")}}
   else if(b.id==="close-foto")$("dlg-foto").close();
 });
 document.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.dataset?.big)openBig(e.target.dataset.big)});
 $("team").addEventListener("change",async e=>{const k=e.target.dataset.tx;if(!k)return;const v=e.target.value;const t={...C.taxas};if(v==="")delete t[k];else t[k]=Number(v);try{await store.set("taxas/valores",t);toast("Diária guardada")}catch(_){toast("Não foi possível guardar")}});
+["b-who","b-mes"].forEach(i=>$(i).addEventListener("change",renderBase));
 function openBig(id){$("big").src="/_blob/"+id;try{$("dlg-foto").showModal()}catch(_){}}
 
 /* ---------- boot ---------- */
@@ -604,6 +669,7 @@ function start(h){
   if(h?.F){F=h.F;paintForm()}else{F={key:null,date:sel,presenca:"1",feito:"",estado:"",falta:"",precisa:"",fotos:[],exists:false};paintForm()}
   renderAll();boot();
 }
+addEventListener("hashchange",()=>{if(!owner){me=null;fixed=false}renderAll();loadForm()});
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
 </script>
