@@ -66,8 +66,8 @@ const acc = (key, from, to) => C.registos.filter(r => r.key === key && toN(r.dat
 /* ---------- money ---------- */
 const rate = k => owner ? Number(C.taxas[k]) || 0 : (k === me && C.mine ? Number(C.mine.diaria) || 0 : 0);
 const combs = k => owner ? C.comb.filter(c => c.key === k) : (k === me && C.mine ? C.mine.combinados || [] : []);
-/* every field is required to save a worked day; the bonus counts days answered by the end of the next day */
-const REQ = [["feito","O que trabalhei"],["estado","Como ficou"],["falta","O que falta fazer"],["fotos","Pelo menos uma foto"]];
+/* these fields are required to save a worked day (photos are optional); the bonus counts days answered by the end of the next day */
+const REQ = [["feito","O que trabalhei"],["estado","Como ficou"],["falta","O que falta fazer"]];
 const missing = r => REQ.filter(([k]) => k === "fotos" ? !(r.fotos||[]).length : !String(r[k]||"").trim()).map(x => x[1]);
 const onTime = r => { const t = r?.criado || r?.alterado; return !!t && toN(localDay(t)) <= toN(r.date) + 1; };
 const isWork = d => { const [y,m,dd] = d.split("-").map(Number); return (C.config.sabado ? [1,2,3,4,5,6] : [1,2,3,4,5]).includes(new Date(y,m-1,dd).getDay()) && !C.plano[d]?.semObra; };

@@ -40,7 +40,6 @@ export default async function handler(req, res) {
     const r = { date: b.date, key, presenca, estado: ESTADOS.includes(b.estado) ? b.estado : "", feito: txt(b.feito), falta: txt(b.falta), precisa: txt(b.precisa, 2000), fotos };
     if (presenca > 0) {
       const miss = REQ.filter(([k]) => !r[k]).map(x => x[1]);
-      if (!fotos.length) miss.push("Pelo menos uma foto");
       if (miss.length) return send(res, 400, { erro: "Falta preencher: " + miss.join(", ") + "." });
     }
     const now = new Date().toISOString();
