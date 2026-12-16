@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Equipa em obra · Parâmetro Imaginário</title>
+<link rel="icon" href="logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-admin>
+<header class="band">
+  <div class="in">
+    <div class="brand"><span class="logo" role="img" aria-label="Logótipo Parâmetro Imaginário"></span>Parâmetro Imaginário</div>
+    <div class="hrow"><h1 id="obra">Equipa em obra</h1><div class="who" id="who"></div></div>
+    <div class="stats" id="stats"></div>
+    <div class="status" id="status">A carregar…</div>
+  </div>
+</header>
+<main class="band in">
+  <div class="col">
+    <section class="card">
+      <div class="calh"><h2 id="mes"></h2><div><button id="prev" aria-label="Mês anterior">‹</button><button id="hoje">Hoje</button><button id="next" aria-label="Mês seguinte">›</button></div></div>
+      <div class="cal" id="cal"></div>
+      <div class="legend"><span><b style="background:#1F4FD1"></b>Dia de pagamento</span><span><b style="background:var(--ink);border-radius:50%"></b>Uma pessoa presente</span><span><b style="background:var(--red)"></b>Pedido por resolver</span></div>
+      <p id="w-sum" class="wsum" hidden></p>
+    </section>
+    <section class="card" id="detail"></section>
+  </div>
+  <div class="col">
+    <section class="card" id="c-form">
+      <h2 id="f-title">Registo do dia</h2>
+      <form id="form" autocomplete="off">
+        <div class="row">
+          <label style="grid-column:1/-1">Trabalhador<select id="r-who"></select></label>
+          <label>Dia<input type="date" id="r-date" required></label>
+        </div>
+        <div class="lab">Presença
+          <div class="chips">
+            <label><input type="radio" name="pres" id="p-1" value="1"><span>Dia inteiro</span></label>
+            <label><input type="radio" name="pres" id="p-h" value="0.5"><span>Meio dia</span></label>
+            <label><input type="radio" name="pres" id="p-0" value="0"><span>Não vim</span></label>
+          </div>
+        </div>
+        <label>O que trabalhei<textarea id="r-feito" placeholder="Ex.: Assentei o azulejo da casa de banho, parede do duche"></textarea></label>
+        <div class="lab">Como ficou
+          <div class="chips">
+            <label><input type="radio" name="est" id="e-c" value="Concluído"><span>Concluído</span></label>
+            <label><input type="radio" name="est" id="e-a" value="Em curso"><span>Em curso</span></label>
+            <label><input type="radio" name="est" id="e-p" value="Parado"><span>Parado</span></label>
+          </div>
+        </div>
+        <label>O que falta fazer<textarea id="r-falta"></textarea></label>
+        <label>Preciso de<textarea id="r-prec" placeholder="Materiais, ferramentas ou ajuda. Vazio se não precisa de nada"></textarea></label>
+        <div class="lab">Fotos
+          <input type="file" id="r-fotos" accept="image/*" multiple>
+          <div class="pics" id="r-pics"></div>
+        </div>
+        <div id="r-bonus" aria-live="polite"></div>
+        <button class="pri" id="save" style="width:100%">Guardar registo</button>
+        <div class="msg" id="msg" role="status"></div>
+      </form>
+    </section>
+    <section class="card" id="c-needs"><h2>Pedidos por resolver</h2><div id="needs"></div></section>
+    <section class="card" id="c-set">
+      <h2>Obra e equipa</h2>
+      <label>Nome da obra<input type="text" id="s-obra" placeholder="Ex.: Remodelação T2"></label>
+      <label>Início do 1.º período de pagamento<input type="date" id="s-ini"></label>
+      <p class="empty" style="margin:-4px 0 12px;font-size:14px">Paga-se de 14 em 14 dias a partir desta data.</p>
+      <div class="row">
+        <label>Bónus mensal (€)<input type="number" id="s-bonus" min="0" step="5"></label>
+        <label>Mínimo de dias respondidos (%)<input type="number" id="s-pct" min="1" max="100" step="5"></label>
+      </div>
+      <label style="display:flex;gap:10px;align-items:center;font-weight:600"><input type="checkbox" id="s-sab" style="width:22px;min-height:22px">O sábado é dia de trabalho</label>
+      <button id="s-save">Guardar obra</button>
+      <h3 style="font-size:22px;margin:22px 0 8px">Equipa e diárias</h3>
+      <ul class="team" id="team"></ul>
+      <div class="row">
+        <label>Nome<input type="text" id="n-nome"></label>
+        <label>Função<input type="text" id="n-func" placeholder="Ex.: Pedreiro"></label>
+        <label>Diária (€)<input type="number" id="n-dia" min="0" step="5"></label>
+      </div>
+      <button id="n-add">Juntar à equipa</button>
+      <p class="empty" style="font-size:14px;margin-bottom:0">Cada trabalhador tem a sua página e o seu link. Na página dele só aparece o calendário e o registo dele, com a sua diária e os seus valores.</p>
+    </section>
+    <section class="card" id="c-comb">
+      <h2>Trabalhos combinados</h2>
+      <div id="comb"></div>
+      <label>Trabalhador<select id="c-who"></select></label>
+      <div class="row">
+        <label style="grid-column:span 2">Trabalho<input type="text" id="c-tit" placeholder="Ex.: Assentar azulejo da casa de banho"></label>
+        <label>Valor (€)<input type="number" id="c-val" min="0" step="10"></label>
+      </div>
+      <button id="c-add">Juntar trabalho combinado</button>
+      <p class="empty" style="font-size:14px;margin-bottom:0">Quando marca como concluído, o valor entra no período de pagamento desse dia.</p>
+    </section>
+  </div>
+</main>
+<section class="band" id="base-wrap">
+  <div class="card">
+    <div class="calh"><h2 id="base">Base de dados</h2><button id="b-copy">Copiar para Excel</button></div>
+    <div class="bf">
+      <label>Trabalhador<select id="b-who"></select></label>
+      <label>Mês<input type="month" id="b-mes"></label>
+      <span class="miss" id="b-n"></span>
+    </div>
+    <div class="scroll" id="b-sum"></div>
+    <h3 class="sub3" style="margin-top:22px">Todos os registos</h3>
+    <div class="scroll" id="b-rows"></div>
+  </div>
+</section>
+<dialog id="dlg-foto"><img id="big" alt=""><div class="acts" style="justify-content:flex-end"><button id="close-foto">Fechar</button></div></dialog>
+<div class="toast" id="toast" role="status"></div>
+<footer class="pi band"><div class="in"><span><b>Parâmetro Imaginário</b> · Algés, Oeiras</span><span>geral@parametroimaginario.com · www.parametroimaginario.pt</span></div></footer>
+<script src="app.js"></script>
+</body>
+</html>

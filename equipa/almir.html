@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Registo de Almir · Parâmetro Imaginário</title>
+<link rel="icon" href="logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-worker="almir">
+<header class="band">
+  <div class="in">
+    <div class="brand"><span class="logo" role="img" aria-label="Logótipo Parâmetro Imaginário"></span>Parâmetro Imaginário</div>
+    <div class="hrow"><h1 id="obra">Registo de Almir</h1><div class="who" id="who"></div></div>
+    <div class="status" id="status">A carregar…</div>
+  </div>
+</header>
+<main class="band in">
+  <div class="col">
+    <section class="card">
+      <div class="calh"><h2 id="mes"></h2><div><button id="prev" aria-label="Mês anterior">‹</button><button id="hoje">Hoje</button><button id="next" aria-label="Mês seguinte">›</button></div></div>
+      <div class="cal" id="cal"></div>
+      <div class="legend"><span><b style="background:#1F4FD1"></b>Dia de pagamento</span><span><b style="background:var(--ok);border-radius:50%"></b>Respondido</span><span><b style="box-shadow:inset 0 0 0 2px var(--blue);border-radius:50%"></b>Por responder</span><span><b style="background:var(--red);border-radius:50%"></b>Sem resposta</span></div>
+      <p id="w-sum" class="wsum" hidden></p>
+    </section>
+  </div>
+  <div class="col">
+    <section class="card" id="c-form">
+      <h2 id="f-title">Registo do dia</h2>
+      <form id="form" autocomplete="off">
+        <div class="row">
+          <label>Dia<input type="date" id="r-date" required></label>
+        </div>
+        <div class="lab">Presença
+          <div class="chips">
+            <label><input type="radio" name="pres" id="p-1" value="1"><span>Dia inteiro</span></label>
+            <label><input type="radio" name="pres" id="p-h" value="0.5"><span>Meio dia</span></label>
+            <label><input type="radio" name="pres" id="p-0" value="0"><span>Não vim</span></label>
+          </div>
+        </div>
+        <label>O que trabalhei<textarea id="r-feito" placeholder="Ex.: Assentei o azulejo da casa de banho, parede do duche"></textarea></label>
+        <div class="lab">Como ficou
+          <div class="chips">
+            <label><input type="radio" name="est" id="e-c" value="Concluído"><span>Concluído</span></label>
+            <label><input type="radio" name="est" id="e-a" value="Em curso"><span>Em curso</span></label>
+            <label><input type="radio" name="est" id="e-p" value="Parado"><span>Parado</span></label>
+          </div>
+        </div>
+        <label>O que falta fazer<textarea id="r-falta"></textarea></label>
+        <label>Preciso de<textarea id="r-prec" placeholder="Materiais, ferramentas ou ajuda. Vazio se não precisa de nada"></textarea></label>
+        <div class="lab">Fotos
+          <input type="file" id="r-fotos" accept="image/*" multiple>
+          <div class="pics" id="r-pics"></div>
+        </div>
+        <div id="r-bonus" aria-live="polite"></div>
+        <button class="pri" id="save" style="width:100%">Guardar registo</button>
+        <div class="msg" id="msg" role="status"></div>
+      </form>
+    </section>
+  </div>
+</main>
+<dialog id="dlg-foto"><img id="big" alt=""><div class="acts" style="justify-content:flex-end"><button id="close-foto">Fechar</button></div></dialog>
+<div class="toast" id="toast" role="status"></div>
+<footer class="pi band"><div class="in"><span><b>Parâmetro Imaginário</b> · Algés, Oeiras</span><span>geral@parametroimaginario.com · www.parametroimaginario.pt</span></div></footer>
+<script src="app.js"></script>
+</body>
+</html>
