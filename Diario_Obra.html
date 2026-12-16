@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Diário de obra</title>
+<meta name="claude:search" content="Diário de obra para registar, dia a dia, o que aconteceu em cada obra: equipa e horas, trabalhos feitos, materiais recebidos e em falta, problemas e fotos. Os registos ficam numa linha do tempo filtrável por obra, com totais de dias e horas, e cada dia pode ser copiado como resumo para o cliente. Visual de estaleiro com faixa amarela de sinalização. Também conhecido como livro de obra, relatório diário ou registo diário de obra.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f2ee,#121212);--card:light-dark(#fff,#1c1c1c);--ink:light-dark(#141414,#f1efe9);--mut:light-dark(#5d5a55,#a9a59d);--line:light-dark(#dcd8d0,#2e2e2e);--yel:#ffd400;--org:light-dark(#d84a00,#ff7a2e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:20px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.num{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;margin:0}
+.band{padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.in{max-width:1180px;margin:0 auto}
+header{background:var(--yel);color:#141414;padding-top:clamp(22px,4vw,40px)}
+header::after{content:"";display:block;height:14px;margin-top:22px;background:repeating-linear-gradient(-45deg,#141414 0 14px,var(--yel) 14px 28px)}
+h1{font-size:clamp(36px,6vw,52px);font-weight:800}
+.sub{margin:6px 0 0;font-size:17px;max-width:52ch}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:20px}
+.stats div{border-top:3px solid #141414;padding-top:6px}
+.num{font-size:clamp(34px,6vw,54px);font-weight:800;display:block}
+.stats small{font-size:14px;font-weight:600}
+.status{font-size:14px;margin-top:12px;min-height:22px}
+main{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:clamp(20px,4vw,48px);padding-block:28px 60px;align-items:start}
+h2{font-size:clamp(28px,4vw,36px);font-weight:800;margin-bottom:12px}
+form{background:var(--card);border-radius:8px;padding:clamp(16px,3vw,24px)}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+label,.lab{display:grid;gap:4px;font-size:14px;font-weight:600;margin-bottom:14px}
+input,textarea,select{font:16px Barlow,sans-serif;padding:10px 12px;border:2px solid var(--line);border-radius:4px;background:var(--bg);color:var(--ink);width:100%;min-height:44px}
+textarea{min-height:84px;resize:vertical}
+input:focus-visible,textarea:focus-visible,select:focus-visible,button:focus-visible,img:focus-visible{outline:3px solid var(--org);outline-offset:2px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips label{margin:0;display:block}
+.chips input{position:absolute;opacity:0;width:1px;height:1px}
+.chips span{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border:2px solid var(--line);border-radius:22px;font-weight:600;cursor:pointer}
+.chips input:checked+span{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chips input:focus-visible+span{outline:3px solid var(--org);outline-offset:2px}
+.team{display:grid;gap:8px}
+.mate{display:grid;grid-template-columns:minmax(0,1fr) 92px 44px;gap:8px}
+.tot{font-size:14px;color:var(--mut);display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+button{font:600 15px Barlow,sans-serif;min-height:44px;padding:0 16px;border-radius:4px;border:2px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer}
+button.pri{background:var(--org);border-color:var(--org);color:#fff}
+button.ghost{border-color:transparent;color:var(--mut)}
+button:disabled{opacity:.5;cursor:default}
+.tx{position:relative}
+.mic{position:absolute;right:6px;bottom:6px;min-height:36px;padding:0 10px;font-size:13px;background:var(--card);border-width:1.5px}
+.mic.on{background:var(--org);border-color:var(--org);color:#fff}
+.tx textarea{padding-bottom:44px}
+.pics{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px;margin-top:8px}
+.pics figure{margin:0;position:relative;aspect-ratio:1;background:var(--line);border-radius:4px;overflow:hidden}
+.pics img{width:100%;height:100%;object-fit:cover;display:block;cursor:zoom-in}
+.pics figure button{position:absolute;top:4px;right:4px;min-height:32px;padding:0 9px;background:rgba(0,0,0,.65);color:#fff;border:0}
+.pics .up{display:grid;place-content:center;font-size:13px;color:var(--mut)}
+.act{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.act .pri{flex:1}
+.msg{font-size:14px;margin-top:10px;min-height:20px;color:var(--org);font-weight:600}
+.tl-h{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.tl-h h2{margin:0}
+.tl-h select{width:auto;max-width:100%}
+article{background:var(--card);border-radius:8px;padding:16px clamp(14px,3vw,22px);margin-bottom:14px;border-left:6px solid var(--yel)}
+article.prob{border-left-color:var(--org)}
+.ah{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:baseline}
+h3{font-size:28px;font-weight:800}
+.meta{font-size:14px;color:var(--mut)}
+article dl{margin:10px 0 0;display:grid;gap:8px}
+article dt{font-size:13px;font-weight:600;color:var(--mut)}
+article dd{margin:0;white-space:pre-wrap}
+article dd.p{color:var(--org);font-weight:600}
+.empty{background:var(--card);border-radius:8px;padding:32px 22px;text-align:center}
+.empty svg{width:140px;height:auto;margin-bottom:10px}
+.empty p{margin:6px auto 0;max-width:36ch;color:var(--mut)}
+dialog{border:0;border-radius:8px;padding:20px;background:var(--card);color:var(--ink);max-width:min(92vw,900px)}
+dialog::backdrop{background:rgba(0,0,0,.6)}
+dialog img{max-width:100%;max-height:78vh;display:block;margin:0 auto 12px}
+dialog .act{justify-content:flex-end}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:4px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s;z-index:9}
+.toast.on{opacity:1}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:520px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+</style>
+</head>
+<body>
+<header class="band">
+  <div class="in">
+    <h1>Diário de obra</h1>
+    <p class="sub">Cinco minutos no fim de cada dia: quem esteve, o que se fez, o que falta e as fotos.</p>
+    <div class="stats">
+      <div><span class="num" id="s-dias">0</span><small>dias registados</small></div>
+      <div><span class="num" id="s-horas">0</span><small>horas de trabalho</small></div>
+      <div><span class="num" id="s-fotos">0</span><small>fotos</small></div>
+      <div><span class="num" id="s-prob">0</span><small>dias com problemas</small></div>
+    </div>
+    <div class="status" id="status">A carregar os registos…</div>
+  </div>
+</header>
+
+<main class="band in">
+  <section>
+    <h2 id="f-title">Registo do dia</h2>
+    <form id="form" autocomplete="off">
+      <div class="row">
+        <label>Data<input type="date" id="f-date" required></label>
+        <label>Obra<input type="text" id="f-obra" list="obras" placeholder="Ex.: Remodelação T2" required></label>
+      </div>
+      <datalist id="obras"></datalist>
+      <datalist id="nomes"></datalist>
+      <div class="lab">Tempo
+        <div class="chips" id="f-tempo">
+          <label><input type="radio" name="tempo" id="t-sol" value="Sol"><span>Sol</span></label>
+          <label><input type="radio" name="tempo" id="t-nub" value="Nublado"><span>Nublado</span></label>
+          <label><input type="radio" name="tempo" id="t-chu" value="Chuva"><span>Chuva</span></label>
+          <label><input type="radio" name="tempo" id="t-ven" value="Vento forte"><span>Vento forte</span></label>
+        </div>
+      </div>
+      <div class="lab">Equipa e horas
+        <div class="team" id="team"></div>
+        <div class="tot"><button type="button" class="ghost" id="add-mate">+ Juntar pessoa</button><span id="tot-h">0 h no total</span></div>
+      </div>
+      <label class="tx">O que foi feito hoje<textarea id="f-feito" placeholder="Ex.: Demolição da parede da cozinha, abertura de roços para a eletricidade"></textarea><button type="button" class="mic" data-mic="f-feito" hidden>Ditar</button></label>
+      <div class="row">
+        <label class="tx">Materiais que chegaram<textarea id="f-cheg"></textarea><button type="button" class="mic" data-mic="f-cheg" hidden>Ditar</button></label>
+        <label class="tx">Materiais em falta<textarea id="f-falta"></textarea><button type="button" class="mic" data-mic="f-falta" hidden>Ditar</button></label>
+      </div>
+      <label class="tx">Problemas ou imprevistos<textarea id="f-prob" placeholder="Deixe vazio se correu tudo bem"></textarea><button type="button" class="mic" data-mic="f-prob" hidden>Ditar</button></label>
+      <div class="lab">Fotos do avanço
+        <input type="file" id="f-fotos" accept="image/*" multiple>
+        <span class="meta" id="foto-note">Antes de fechar paredes e tectos, fotografe tubos e cabos.</span>
+        <div class="pics" id="f-pics"></div>
+      </div>
+      <div class="act">
+        <button class="pri" id="save">Guardar registo</button>
+        <button type="button" id="cancel" hidden>Cancelar edição</button>
+      </div>
+      <div class="msg" id="msg" role="status"></div>
+    </form>
+  </section>
+
+  <section>
+    <div class="tl-h">
+      <h2>Registos</h2>
+      <select id="filtro" aria-label="Filtrar por obra"><option value="">Todas as obras</option></select>
+    </div>
+    <div id="tl"></div>
+  </section>
+</main>
+
+<dialog id="dlg-foto"><img id="big" alt=""><div class="act"><button id="close-foto">Fechar</button></div></dialog>
+<dialog id="dlg-del"><p>Apagar o registo de <b id="del-what"></b>? Não é possível desfazer.</p><div class="act"><button id="del-no">Cancelar</button><button class="pri" id="del-yes">Apagar</button></div></dialog>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pad=n=>String(n).padStart(2,"0");
+const today=()=>{const d=new Date();return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`};
+const fmtDate=s=>{const [y,m,d]=s.split("-").map(Number);const t=new Date(y,m-1,d);return t.toLocaleDateString("pt-PT",{weekday:"short",day:"numeric",month:"short",year:t.getFullYear()===new Date().getFullYear()?undefined:"numeric"})};
+const hrs=e=>(e.equipa||[]).reduce((a,p)=>a+(Number(p.horas)||0),0);
+const fmtH=n=>Number.isInteger(n)?String(n):n.toFixed(1).replace(".",",");
+const LK="diario-obra-v1",TXT=["f-feito","f-cheg","f-falta","f-prob"];
+const KEYS={"f-feito":"feito","f-cheg":"chegou","f-falta":"falta","f-prob":"problemas"};
+
+let db=null,assets=null,dict=null,mode="wait",entries=[],F,delId=null,saving=false;
+const blank=()=>({id:null,date:today(),obra:localStorage.getItem?.(LK+"-obra")||"",tempo:"",equipa:[{nome:"",horas:8}],feito:"",chegou:"",falta:"",problemas:"",fotos:[]});
+try{F=blank()}catch(e){F={id:null,date:today(),obra:"",tempo:"",equipa:[{nome:"",horas:8}],feito:"",chegou:"",falta:"",problemas:"",fotos:[]}}
+
+function toast(t){const e=$("toast");e.textContent=t;e.classList.add("on");clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove("on"),2000)}
+function snap(){window.claude?.hot?.snapshot?.(()=>F)}
+
+/* ---------- form ---------- */
+function fillForm(){
+  $("f-date").value=F.date;$("f-obra").value=F.obra;
+  document.querySelectorAll("[name=tempo]").forEach(r=>r.checked=r.value===F.tempo);
+  TXT.forEach(i=>$(i).value=F[KEYS[i]]||"");
+  drawTeam();drawPics();
+  $("f-title").textContent=F.id?"Editar registo":"Registo do dia";
+  $("save").textContent=F.id?"Guardar alterações":"Guardar registo";
+  $("cancel").hidden=!F.id;
+}
+function drawTeam(){
+  $("team").innerHTML=F.equipa.map((p,i)=>`<div class="mate"><input type="text" id="m-n-${i}" list="nomes" placeholder="Nome" aria-label="Nome" value="${esc(p.nome)}"><input type="number" id="m-h-${i}" min="0" max="24" step="0.5" aria-label="Horas" value="${esc(p.horas)}"><button type="button" class="ghost" data-rm="${i}" aria-label="Retirar pessoa">×</button></div>`).join("");
+  totH();
+}
+function totH(){$("tot-h").textContent=fmtH(hrs(F))+" h no total"}
+function drawPics(){
+  $("f-pics").innerHTML=F.fotos.map((f,i)=>f.id?`<figure><img src="/_blob/${esc(f.id)}" alt="Foto ${i+1}" tabindex="0" data-big="${esc(f.id)}"><button type="button" data-rmf="${i}" aria-label="Retirar foto">×</button></figure>`:`<figure class="up">A enviar…</figure>`).join("");
+}
+$("form").addEventListener("input",e=>{
+  const t=e.target,id=t.id;
+  if(id==="f-date")F.date=t.value;
+  else if(id==="f-obra")F.obra=t.value;
+  else if(t.name==="tempo")F.tempo=t.value;
+  else if(KEYS[id])F[KEYS[id]]=t.value;
+  else if(id.startsWith("m-n-"))F.equipa[+id.slice(4)].nome=t.value;
+  else if(id.startsWith("m-h-")){F.equipa[+id.slice(4)].horas=t.value===""?"":Number(t.value);totH()}
+  snap();
+});
+$("form").addEventListener("change",e=>{if(e.target.name==="tempo"){F.tempo=e.target.value;snap()}});
+$("add-mate").onclick=()=>{F.equipa.push({nome:"",horas:8});drawTeam();$("m-n-"+(F.equipa.length-1)).focus();snap()};
+$("team").addEventListener("click",e=>{const i=e.target.dataset.rm;if(i!=null){F.equipa.splice(+i,1);if(!F.equipa.length)F.equipa.push({nome:"",horas:8});drawTeam();snap()}});
+$("f-pics").addEventListener("click",e=>{
+  const i=e.target.dataset.rmf;if(i!=null){F.fotos.splice(+i,1);drawPics();snap();return}
+  if(e.target.dataset.big)openBig(e.target.dataset.big);
+});
+$("cancel").onclick=()=>{F=blank();fillForm();snap()};
+
+/* photos: shrink then upload */
+function shrink(file){return new Promise((res,rej)=>{
+  const img=new Image(),u=URL.createObjectURL(file);
+  img.onload=()=>{const m=1600,s=Math.min(1,m/Math.max(img.width,img.height)),c=document.createElement("canvas");
+    c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);c.getContext("2d").drawImage(img,0,0,c.width,c.height);
+    URL.revokeObjectURL(u);c.toBlob(b=>b?res(b):rej(new Error("img")),"image/jpeg",.82)};
+  img.onerror=()=>{URL.revokeObjectURL(u);rej(new Error("img"))};img.src=u})}
+$("f-fotos").addEventListener("change",async e=>{
+  const files=[...e.target.files];e.target.value="";
+  if(!assets){$("msg").textContent="As fotos só podem ser enviadas por quem edita esta página.";return}
+  for(const f of files){
+    const slot={};F.fotos.push(slot);drawPics();
+    try{const b=await shrink(f);const r=await assets.upload(b);slot.id=r.id}
+    catch(err){F.fotos.splice(F.fotos.indexOf(slot),1);$("msg").textContent=err?.code==="unsupported_type"?err.message:"Não foi possível enviar uma foto."}
+    drawPics();snap();
+  }
+});
+
+/* dictation */
+let micOn=null;
+document.querySelectorAll(".mic").forEach(b=>b.addEventListener("click",e=>{
+  e.preventDefault();if(!dict)return;
+  if(micOn===b.dataset.mic){dict.stop().catch(()=>{});return}
+  if(micOn)dict.stop().catch(()=>{});
+  micOn=b.dataset.mic;
+  dict.start().catch(err=>{micOn=null;markMic();if(err?.code==="not_granted"||err==="not_granted")document.querySelectorAll(".mic").forEach(m=>m.hidden=true)});
+  markMic();
+}));
+function markMic(){document.querySelectorAll(".mic").forEach(m=>{const on=m.dataset.mic===micOn;m.classList.toggle("on",on);m.textContent=on?"Parar":"Ditar"})}
+
+/* ---------- save ---------- */
+function clean(){
+  return {date:F.date,obra:F.obra.trim(),tempo:F.tempo,
+    equipa:F.equipa.filter(p=>String(p.nome).trim()||Number(p.horas)).map(p=>({nome:String(p.nome).trim(),horas:Number(p.horas)||0})),
+    feito:F.feito.trim(),chegou:F.chegou.trim(),falta:F.falta.trim(),problemas:F.problemas.trim(),
+    fotos:F.fotos.filter(f=>f.id).map(f=>({id:f.id}))};
+}
+$("form").addEventListener("submit",async e=>{
+  e.preventDefault();if(saving)return;
+  if(F.fotos.some(f=>!f.id)){$("msg").textContent="Espere que as fotos acabem de enviar.";return}
+  const d=clean();if(!d.date||!d.obra){$("msg").textContent="Indique a data e a obra.";return}
+  saving=true;$("save").disabled=true;$("msg").textContent="";
+  const now=new Date().toISOString(),old=entries.find(x=>x.id===F.id);
+  d.criado=old?.criado||now;d.alterado=now;
+  const id=F.id||("r"+Date.now().toString(36)+Math.random().toString(36).slice(2,6));
+  try{
+    await waitMode();
+    if(mode==="db")await db.collection("registos").doc(id).set(d);
+    else{const L=readLocal().filter(x=>x.id!==id);L.push({...d,id});writeLocal(L);setEntries(L)}
+    try{localStorage.setItem(LK+"-obra",d.obra)}catch(_){}
+    const ob=d.obra;F=blank();F.obra=ob;fillForm();snap();toast("Registo guardado");
+  }catch(err){
+    $("msg").textContent=err?.code==="invalid_argument"?"Não tem permissão para guardar registos nesta página.":err?.code==="quota_exceeded"?"O espaço do diário está cheio: apague registos antigos.":"Não foi possível guardar. Tente outra vez.";
+  }
+  saving=false;$("save").disabled=false;
+});
+
+/* ---------- list ---------- */
+function setEntries(list){
+  entries=list.slice().sort((a,b)=>(b.date||"").localeCompare(a.date||"")||(b.alterado||"").localeCompare(a.alterado||""));
+  const obras=[...new Set(entries.map(x=>x.obra).filter(Boolean))].sort();
+  const nomes=[...new Set(entries.flatMap(x=>(x.equipa||[]).map(p=>p.nome)).filter(Boolean))].sort();
+  $("obras").innerHTML=obras.map(o=>`<option value="${esc(o)}">`).join("");
+  $("nomes").innerHTML=nomes.map(o=>`<option value="${esc(o)}">`).join("");
+  const sel=$("filtro"),cur=sel.value;
+  sel.innerHTML=`<option value="">Todas as obras</option>`+obras.map(o=>`<option value="${esc(o)}">${esc(o)}</option>`).join("");
+  sel.value=obras.includes(cur)?cur:"";
+  draw();
+}
+function draw(){
+  const f=$("filtro").value,L=entries.filter(x=>!f||x.obra===f);
+  $("s-dias").textContent=new Set(L.map(x=>x.obra+"|"+x.date)).size;
+  $("s-horas").textContent=fmtH(L.reduce((a,x)=>a+hrs(x),0));
+  $("s-fotos").textContent=L.reduce((a,x)=>a+(x.fotos||[]).length,0);
+  $("s-prob").textContent=L.filter(x=>x.problemas).length;
+  if(!L.length){$("tl").innerHTML=`<div class="empty"><svg viewBox="0 0 140 90" aria-hidden="true"><rect x="22" y="14" width="96" height="70" rx="6" fill="var(--yel)"/><rect x="22" y="14" width="96" height="14" rx="6" fill="#141414"/><rect x="34" y="40" width="54" height="6" rx="3" fill="#141414" opacity=".55"/><rect x="34" y="54" width="70" height="6" rx="3" fill="#141414" opacity=".35"/><rect x="34" y="68" width="40" height="6" rx="3" fill="#141414" opacity=".35"/><circle cx="44" cy="10" r="6" fill="var(--org)"/><circle cx="96" cy="10" r="6" fill="var(--org)"/></svg><b>Ainda não há registos${f?" desta obra":""}</b><p>Preencha o registo do dia ao lado e carregue em Guardar. Os dias aparecem aqui, do mais recente para o mais antigo.</p></div>`;return}
+  $("tl").innerHTML=L.map(x=>{
+    const eq=(x.equipa||[]);
+    const sec=[["Feito",x.feito],["Chegou",x.chegou],["Em falta",x.falta]].filter(s=>s[1]).map(s=>`<dt>${s[0]}</dt><dd>${esc(s[1])}</dd>`).join("")+(x.problemas?`<dt>Problemas</dt><dd class="p">${esc(x.problemas)}</dd>`:"");
+    return `<article class="${x.problemas?"prob":""}"><div class="ah"><h3>${esc(fmtDate(x.date))}</h3><span class="meta">${esc(x.obra)}${x.tempo?" · "+esc(x.tempo):""}</span></div>
+    ${eq.length?`<div class="meta">${eq.map(p=>esc(p.nome||"Sem nome")+" "+fmtH(p.horas)+" h").join(" · ")} · <b>${fmtH(hrs(x))} h</b></div>`:""}
+    ${sec?`<dl>${sec}</dl>`:""}
+    ${(x.fotos||[]).length?`<div class="pics">${x.fotos.map((p,i)=>`<figure><img src="/_blob/${esc(p.id)}" alt="Foto ${i+1} de ${esc(fmtDate(x.date))}" loading="lazy" tabindex="0" data-big="${esc(p.id)}"></figure>`).join("")}</div>`:""}
+    <div class="act"><button data-ed="${esc(x.id)}">Editar</button><button data-cp="${esc(x.id)}">Copiar para o cliente</button><button class="ghost" data-del="${esc(x.id)}">Apagar</button></div></article>`;
+  }).join("");
+}
+$("filtro").onchange=draw;
+$("tl").addEventListener("click",async e=>{
+  const d=e.target.dataset,x=entries.find(r=>r.id===(d.ed||d.cp||d.del));
+  if(d.big)return openBig(d.big);
+  if(!x)return;
+  if(d.ed){F={id:x.id,date:x.date,obra:x.obra,tempo:x.tempo||"",equipa:(x.equipa||[]).map(p=>({...p})),feito:x.feito||"",chegou:x.chegou||"",falta:x.falta||"",problemas:x.problemas||"",fotos:(x.fotos||[]).map(p=>({id:p.id}))};
+    if(!F.equipa.length)F.equipa.push({nome:"",horas:8});fillForm();snap();$("form").scrollIntoView({behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth"});$("f-feito").focus({preventScroll:true})}
+  if(d.cp){const t=[`Diário de obra · ${x.obra}`,fmtDate(x.date)];
+    if(x.feito)t.push("","Trabalhos feitos:",x.feito);
+    if(x.chegou)t.push("","Materiais que chegaram:",x.chegou);
+    if(x.problemas)t.push("","A ter em conta:",x.problemas);
+    if((x.fotos||[]).length)t.push("",`(${x.fotos.length} fotos no registo)`);
+    try{await navigator.clipboard.writeText(t.join("\n"));toast("Resumo copiado")}catch(_){toast("Não foi possível copiar")}}
+  if(d.del){delId=x.id;$("del-what").textContent=fmtDate(x.date)+" · "+x.obra;try{$("dlg-del").showModal()}catch(_){}}
+});
+$("tl").addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.dataset.big)openBig(e.target.dataset.big)});
+$("del-no").onclick=()=>$("dlg-del").close();
+$("del-yes").onclick=async()=>{
+  const id=delId;$("dlg-del").close();if(!id)return;
+  try{if(mode==="db")await db.collection("registos").doc(id).delete();else{const L=readLocal().filter(x=>x.id!==id);writeLocal(L);setEntries(L)}
+    if(F.id===id){F=blank();fillForm();snap()}toast("Registo apagado")}
+  catch(_){toast("Não foi possível apagar")}
+};
+function openBig(id){$("big").src="/_blob/"+id;try{$("dlg-foto").showModal()}catch(_){}}
+$("close-foto").onclick=()=>$("dlg-foto").close();
+
+/* ---------- storage ---------- */
+function readLocal(){try{return JSON.parse(localStorage.getItem(LK))||[]}catch(_){return[]}}
+function writeLocal(L){try{localStorage.setItem(LK,JSON.stringify(L))}catch(_){}}
+let modeWaiters=[];
+function waitMode(){return mode!=="wait"?Promise.resolve():new Promise(r=>modeWaiters.push(r))}
+function setMode(m){mode=m;modeWaiters.splice(0).forEach(r=>r())}
+function useLocal(){
+  setMode("local");setEntries(readLocal());
+  $("status").textContent="Sem ligação ao arquivo online: os registos ficam guardados só neste aparelho.";
+  $("foto-note").textContent="Fotos indisponíveis nesta vista.";$("f-fotos").disabled=true;
+}
+async function boot(){
+  const C=window.claude;
+  if(!C?.use){useLocal();return}
+  C.use("dictation").then(d=>{if(d){dict=d;d.onFinal(({text})=>{if(!micOn||!text)return;const el=$(micOn),v=el.value;el.value=(v&&!/\s$/.test(v)?v+" ":v)+text;F[KEYS[micOn]]=el.value;snap()});d.onState(({state})=>{if(state!=="listening"){micOn=null;markMic()}});document.querySelectorAll(".mic").forEach(m=>m.hidden=false)}}).catch(()=>{});
+  C.use("assets").then(a=>{assets=a;if(!a){$("f-fotos").disabled=true;$("foto-note").textContent="Só quem edita esta página pode juntar fotos."}}).catch(()=>{});
+  db=await C.use("db").catch(()=>null);
+  if(!db){useLocal();return}
+  setMode("db");
+  const timer=setTimeout(()=>{$("status").textContent=entries.length?"Os registos podem não estar atualizados: sem resposta do arquivo.":"Ainda não foi possível ler os registos. Verifique a ligação à internet."},10000);
+  db.collection("registos").onSnapshot(s=>{
+    setEntries(s.docs.map(d=>({...d.data(),id:d.id})));
+    if(!s.metadata.fromCache){clearTimeout(timer);$("status").textContent="Guardado online: aparece no telemóvel e no computador."}
+  },err=>{clearTimeout(timer);$("status").textContent="Ligação ao arquivo perdida. Recarregue a página para ver registos novos."});
+}
+
+function start(d){
+  if(d&&d.date)F={...blank(),...d};
+  fillForm();boot();
+}
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
