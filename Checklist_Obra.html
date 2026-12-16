@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Checklist de obra</title>
+<meta name="claude:search" content="Checklist interativa para gerir uma obra de remodelação, da visita técnica à entrega ao cliente. Marca-se cada tarefa por fase, vê-se a percentagem concluída e copia-se um resumo para enviar por mensagem. Visual de estaleiro, com faixa amarela de sinalização e letras condensadas. Também conhecida como lista de verificação, controlo de obra ou procedimento de obra.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f2ee,#121212);--card:light-dark(#fff,#1c1c1c);--ink:light-dark(#141414,#f1efe9);--mut:light-dark(#5d5a55,#a9a59d);--line:light-dark(#dcd8d0,#2e2e2e);--yel:#ffd400;--org:light-dark(#e04e00,#ff7a2e);--done:light-dark(#8a867e,#77746e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.big{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;margin:0}
+.band{padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.in{max-width:1000px;margin:0 auto}
+header{background:var(--yel);color:#141414;padding-block:clamp(22px,4vw,44px) 0;position:relative}
+header::after{content:"";display:block;height:14px;margin-top:24px;background:repeating-linear-gradient(-45deg,#141414 0 14px,var(--yel) 14px 28px)}
+.top{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px;align-items:end}
+h1{font-size:clamp(36px,6vw,52px);font-weight:800}
+.sub{margin:6px 0 0;font-size:17px;max-width:44ch}
+.big{font-size:clamp(64px,12vw,112px);font-weight:800;text-align:right}
+.big small{display:block;font:600 15px Barlow,sans-serif;text-align:right}
+.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px 14px;margin-top:22px}
+.fields label{font-size:13px;font-weight:600;display:grid;gap:3px}
+input[type=text],input[type=date]{font:16px Barlow,sans-serif;padding:10px 12px;border:2px solid #141414;border-radius:4px;background:#fff;color:#141414;width:100%;min-height:44px}
+.segs{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px;margin-top:20px}
+.segs a{display:block;color:#141414;text-decoration:none;font-size:13px;font-weight:600}
+.segs i{display:block;height:10px;background:rgba(20,20,20,.18);border-radius:2px;overflow:hidden;margin-bottom:4px}
+.segs b{display:block;height:100%;background:#141414}
+.segs span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+.bar .in{display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between;align-items:center;padding-block:10px}
+.note{font-size:13px;color:var(--mut)}
+button{font:600 15px Barlow,sans-serif;min-height:44px;padding:0 16px;border-radius:4px;border:2px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer}
+button.pri{background:var(--ink);color:var(--bg)}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--org);outline-offset:2px}
+main{padding-block:12px 60px}
+section{margin-top:28px}
+.ph{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 14px;align-items:center;border-top:4px solid var(--ink);padding-top:12px}
+.ph .n{font:800 40px/1 "Barlow Condensed",sans-serif;color:var(--org)}
+h2{font-size:clamp(26px,4vw,34px);font-weight:800}
+.ph p{margin:0;color:var(--mut);font-size:15px;grid-column:2}
+.ph .c{font:800 22px "Barlow Condensed",sans-serif;grid-row:1;grid-column:3;white-space:nowrap}
+.ph .c.ok{color:var(--org)}
+.tip{margin:12px 0 0;padding:10px 14px;background:var(--yel);color:#141414;font-size:15px;border-radius:4px}
+ul{list-style:none;margin:10px 0 0;padding:0;background:var(--card);border-radius:6px}
+li{display:flex;align-items:center;gap:6px;border-bottom:1px solid var(--line)}
+li:last-child{border-bottom:0}
+li label{flex:1;display:flex;gap:14px;align-items:flex-start;padding:12px 14px;cursor:pointer;min-height:48px}
+li input{appearance:none;flex:none;width:26px;height:26px;margin:0;border:2.5px solid var(--ink);border-radius:4px;display:grid;place-content:center;cursor:pointer;background:var(--card)}
+li input::after{content:"";width:12px;height:7px;border:solid #fff;border-width:0 0 3px 3px;transform:rotate(-45deg) translate(1px,-1px);opacity:0}
+li input:checked{background:var(--org);border-color:var(--org)}
+li input:checked::after{opacity:1}
+li input:checked+span{color:var(--done);text-decoration:line-through}
+li span em{display:block;font-style:normal;font-size:14px;color:var(--mut);text-decoration:none}
+li .x{border:0;min-height:44px;padding:0 14px;color:var(--mut);font-size:22px}
+.add{display:flex;gap:8px;margin-top:8px}
+.add input{flex:1;border-color:var(--line);background:var(--card);color:var(--ink)}
+.again{margin-top:8px}
+dialog{border:0;border-radius:8px;padding:22px;max-width:360px;background:var(--card);color:var(--ink)}
+dialog::backdrop{background:rgba(0,0,0,.5)}
+dialog p{margin:0 0 16px}
+dialog div{display:flex;gap:8px;justify-content:flex-end}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:4px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.on{opacity:1}
+@media(max-width:600px){.segs span{display:none}.top{grid-template-columns:1fr}.big{text-align:left}.big small{text-align:left}}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+</style>
+</head>
+<body>
+<header class="band">
+  <div class="in">
+    <div class="top">
+      <div>
+        <h1>Checklist de obra</h1>
+        <p class="sub">Da visita técnica à entrega das chaves. Marque cada tarefa à medida que avança.</p>
+      </div>
+      <div class="big"><span id="pct">0%</span><small id="cnt">0 de 0 tarefas</small></div>
+    </div>
+    <div class="fields">
+      <label>Obra<input type="text" id="f-obra" placeholder="Ex.: Remodelação T2"></label>
+      <label>Cliente<input type="text" id="f-cli" placeholder="Nome do cliente"></label>
+      <label>Morada<input type="text" id="f-mor" placeholder="Rua, n.º, localidade"></label>
+      <label>Início previsto<input type="date" id="f-ini"></label>
+    </div>
+    <nav class="segs" id="segs"></nav>
+  </div>
+</header>
+<div class="bar band">
+  <div class="in">
+    <span class="note" id="ex">Preenchido com um exemplo. Fica guardado neste aparelho.</span>
+    <span style="display:flex;gap:8px;flex-wrap:wrap">
+      <button class="pri" id="copy">Copiar resumo</button>
+      <button id="reset">Nova obra</button>
+    </span>
+  </div>
+</div>
+<main class="band"><div class="in" id="list"></div></main>
+<dialog id="dlg"><p>Começar uma obra nova? Todas as marcações e os dados desta obra serão apagados.</p><div><button id="no">Cancelar</button><button class="pri" id="yes">Apagar e começar</button></div></dialog>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+const P=[
+ {id:"visita",t:"Visita técnica",s:"Antes de fazer o orçamento",items:[
+  ["Medir todas as divisões","Comprimento, largura e pé-direito"],
+  ["Fotografar cada divisão","Paredes, tecto, chão, janelas e portas"],
+  ["Verificar o quadro elétrico e a instalação","Disjuntores, terra, estado dos cabos"],
+  ["Verificar canalização, contador e esgotos",""],
+  ["Ver acessos","Elevador, escadas, estacionamento, onde fica o contentor"],
+  ["Registar o que o cliente quer e o que não quer",""],
+  ["Perguntar o orçamento disponível e o prazo pretendido",""],
+  ["Confirmar regras do condomínio","Horários permitidos para obras"]]},
+ {id:"orc",t:"Orçamento e adjudicação",s:"Nada começa sem isto fechado",items:[
+  ["Orçamento por artigos","Quantidades e preço unitário de cada trabalho"],
+  ["Indicar o que não está incluído",""],
+  ["Indicar a validade do orçamento",""],
+  ["Plano de pagamentos por fases","Prestações ligadas ao avanço da obra"],
+  ["Mapa semanal de trabalhos entregue ao cliente",""],
+  ["Adjudicação ou contrato assinado",""],
+  ["1.ª prestação recebida",""]],
+  tip:"Regra: sem a 1.ª prestação na conta, a obra não arranca."},
+ {id:"prep",t:"Preparação",s:"Na semana antes de começar",items:[
+  ["Lista de materiais por fase",""],
+  ["Encomendas feitas com datas de entrega confirmadas",""],
+  ["Subempreiteiros marcados","Eletricista, canalizador, pladur, pintor…"],
+  ["Equipa informada da data de início",""],
+  ["Contentor ou big bag para entulho reservado",""],
+  ["Aviso ao condomínio e aos vizinhos",""],
+  ["Comunicação ou licença à Câmara, se for preciso",""],
+  ["Seguros em dia","Acidentes de trabalho e responsabilidade civil"]]},
+ {id:"arr",t:"Arranque",s:"No primeiro dia de obra",items:[
+  ["Fotografar o estado inicial de tudo","Incluindo escadas, elevador e áreas comuns"],
+  ["Proteger chão, portas, móveis e elevador",""],
+  ["Cortar ou isolar água, luz e gás nas zonas de trabalho",""],
+  ["Marcar no local o que se demole e o que fica",""],
+  ["Ponto de água e luz de obra disponível",""],
+  ["Segurança no local","EPI, extintor e caixa de primeiros socorros"],
+  ["Combinar com o cliente horário e forma de contacto",""]]},
+ {id:"dia",t:"Todos os dias",s:"Diário de obra, 5 minutos no fim do dia",rep:1,items:[
+  ["Quem esteve na obra e quantas horas",""],
+  ["O que foi feito hoje",""],
+  ["Fotos do avanço","Antes de fechar paredes e tectos, fotografar tubos e cabos"],
+  ["Materiais que chegaram e os que faltam",""],
+  ["Problemas ou imprevistos registados",""],
+  ["Obra arrumada e fechada",""]]},
+ {id:"sem",t:"Todas as semanas",s:"Controlo do prazo e do dinheiro",rep:1,items:[
+  ["Comparar o que foi feito com o mapa semanal",""],
+  ["Atualizar o cliente","Mensagem curta com fotos"],
+  ["Rever custos","Gasto até agora contra o orçado"],
+  ["Encomendar os materiais da semana seguinte",""],
+  ["Cobrar a prestação, se a fase terminou",""]]},
+ {id:"extra",t:"Trabalhos a mais",s:"Sempre que o cliente pede uma alteração",rep:1,items:[
+  ["Descrever a alteração por escrito",""],
+  ["Dar o preço e o impacto no prazo",""],
+  ["Aprovação do cliente por escrito antes de fazer","Mensagem ou e-mail serve"],
+  ["Juntar ao registo da obra para faturar",""]],
+  tip:"Regra de ouro: trabalho a mais sem preço aprovado é trabalho de graça."},
+ {id:"ent",t:"Entrega",s:"Fecho da obra com o cliente",items:[
+  ["Limpeza final",""],
+  ["Testar tudo","Tomadas, luzes, torneiras, autoclismos, portas e janelas"],
+  ["Vistoria com o cliente e lista de pequenas reparações",""],
+  ["Pequenas reparações concluídas",""],
+  ["Fotos finais",""],
+  ["Entregar garantias, manuais e faturas dos equipamentos",""],
+  ["Pagamento final recebido",""],
+  ["Pedir avaliação ou testemunho ao cliente",""]]}
+];
+const KEY="checklist-obra-v1",F=["f-obra","f-cli","f-mor","f-ini"];
+const $=i=>document.getElementById(i);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const sample=()=>({ex:1,f:{"f-obra":"Remodelação T2","f-cli":"Cliente exemplo","f-mor":"","f-ini":""},
+  c:{"visita-0":1,"visita-1":1,"visita-2":1,"visita-3":1,"visita-4":1,"visita-5":1,"visita-6":1,"visita-7":1,"orc-0":1,"orc-1":1,"orc-2":1,"orc-3":1,"orc-4":1},add:{}});
+let S;
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const items=p=>[...p.items.map((it,i)=>({k:p.id+"-"+i,t:it[0],d:it[1]})),...(S.add[p.id]||[]).map(a=>({k:a.k,t:a.t,d:"",own:1}))];
+
+function render(){
+  let all=0,done=0;
+  const segs=[],html=P.map((p,n)=>{
+    const its=items(p),ok=its.filter(x=>S.c[x.k]).length;
+    all+=its.length;done+=ok;
+    segs.push(`<a href="#${p.id}" title="${esc(p.t)}"><i><b style="width:${its.length?ok/its.length*100:0}%"></b></i><span>${esc(p.t)}</span></a>`);
+    return `<section id="${p.id}"><div class="ph"><span class="n">${n+1}</span><h2>${esc(p.t)}</h2><span class="c${ok===its.length&&its.length?" ok":""}">${ok}/${its.length}</span><p>${esc(p.s)}</p></div>
+    ${p.tip?`<p class="tip">${esc(p.tip)}</p>`:""}
+    <ul>${its.map(x=>`<li><label><input type="checkbox" data-k="${esc(x.k)}"${S.c[x.k]?" checked":""}><span>${esc(x.t)}${x.d?`<em>${esc(x.d)}</em>`:""}</span></label>${x.own?`<button class="x" data-del="${esc(x.k)}" data-p="${p.id}" aria-label="Apagar tarefa">×</button>`:""}</li>`).join("")}</ul>
+    <form class="add" data-p="${p.id}"><input type="text" id="add-${p.id}" placeholder="Acrescentar tarefa" aria-label="Acrescentar tarefa a ${esc(p.t)}"><button>Juntar</button></form>
+    ${p.rep?`<button class="again" data-rep="${p.id}">Limpar marcações para ${p.id==="dia"?"amanhã":p.id==="sem"?"a próxima semana":"a próxima alteração"}</button>`:""}</section>`;
+  }).join("");
+  $("list").innerHTML=html;$("segs").innerHTML=segs.join("");
+  $("pct").textContent=(all?Math.round(done/all*100):0)+"%";
+  $("cnt").textContent=`${done} de ${all} tarefas`;
+  $("ex").textContent=S.ex?"Preenchido com um exemplo. Fica guardado neste aparelho.":"Fica guardado neste aparelho.";
+  window.claude?.hot?.snapshot?.(()=>S);
+}
+function fill(){F.forEach(i=>$(i).value=S.f[i]||"")}
+function toast(t){const e=$("toast");e.textContent=t;e.classList.add("on");setTimeout(()=>e.classList.remove("on"),1800)}
+
+document.addEventListener("change",e=>{
+  const k=e.target.dataset?.k;if(!k)return;
+  if(e.target.checked)S.c[k]=1;else delete S.c[k];
+  S.ex=0;save();render();
+});
+F.forEach(i=>$(i).addEventListener("input",e=>{S.f[i]=e.target.value;S.ex=0;save();window.claude?.hot?.snapshot?.(()=>S)}));
+$("list").addEventListener("submit",e=>{
+  e.preventDefault();const p=e.target.dataset.p,inp=e.target.querySelector("input"),t=inp.value.trim();if(!t)return;
+  (S.add[p]=S.add[p]||[]).push({k:p+"-u"+Date.now(),t});save();render();$("add-"+p)?.focus();
+});
+$("list").addEventListener("click",e=>{
+  const d=e.target.dataset;
+  if(d.del){S.add[d.p]=(S.add[d.p]||[]).filter(a=>a.k!==d.del);delete S.c[d.del];save();render()}
+  if(d.rep){const p=P.find(x=>x.id===d.rep);items(p).forEach(x=>delete S.c[x.k]);save();render();toast("Marcações limpas")}
+});
+$("reset").onclick=()=>{try{$("dlg").showModal()}catch(e){}};
+$("no").onclick=()=>$("dlg").close();
+$("yes").onclick=()=>{const keep=S.add;S={ex:0,f:{},c:{},add:keep};save();fill();render();$("dlg").close();toast("Obra nova pronta")};
+$("copy").onclick=async()=>{
+  const L=[`Checklist de obra: ${S.f["f-obra"]||"sem nome"}`];
+  if(S.f["f-cli"])L.push("Cliente: "+S.f["f-cli"]);
+  if(S.f["f-mor"])L.push("Morada: "+S.f["f-mor"]);
+  L.push("Progresso: "+$("pct").textContent+" ("+$("cnt").textContent+")","");
+  P.forEach(p=>{const its=items(p),ok=its.filter(x=>S.c[x.k]).length;L.push(`${ok===its.length?"✔":"☐"} ${p.t}: ${ok}/${its.length}`)});
+  const cur=P.find(p=>!p.rep&&items(p).some(x=>!S.c[x.k]));
+  if(cur){L.push("","Falta em "+cur.t+":");items(cur).filter(x=>!S.c[x.k]).forEach(x=>L.push("- "+x.t))}
+  try{await navigator.clipboard.writeText(L.join("\n"));toast("Resumo copiado")}catch(e){toast("Não foi possível copiar")}
+};
+
+function start(d){
+  if(d&&d.c)S=d;else{try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}}
+  if(!S||!S.c)S=sample();
+  S.f=S.f||{};S.add=S.add||{};
+  fill();render();
+}
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
