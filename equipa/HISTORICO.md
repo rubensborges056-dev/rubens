@@ -56,3 +56,12 @@ Na página do responsável, em "Obra e equipa", há um botão "Copiar link" para
 - Exportar o mês em PDF para pagamentos.
 - Várias obras ao mesmo tempo, cada trabalhador a escolher a obra no registo.
 - Domínio próprio, por exemplo equipa.parametroimaginario.pt.
+
+## Finanças (pedido de 17/12/2026)
+
+Página `/financas` (só responsável, mesma chave do `/`). Ficheiros: `financas.html`, `financas.js`, `calc.js` (regras de pagamento partilhadas com `app.js`), `api/fin.js`, dados em `fin.json` no Blob.
+
+- Separadores: Resumo (metas, onde gastei mais, % sobre faturação, custos fixos/mês, fluxo de caixa, próximos 30 dias, por receber), Calendário (quinzenas, seguro/IUC/inspeção, custos fixos, entradas e gastos), Obras (dados, etapas, recebido, custos, mão de obra, margem), Movimentos (base de dados, filtros, copiar para Excel), Custos fixos e metas (colaboradores, carros, outros fixos, saldo inicial, data de início).
+- Ligação à equipa: salário de cada quinzena dos colaboradores ligados = dias registados × diária + combinados + bónus; marcar quinzena paga é o mesmo `pag.<data>` da página da equipa. Trabalhadores escolhem a obra (só obras "Em curso") no registo; os dias contam como mão de obra da obra.
+- Colaboradores iniciais: Welton 1000/quinzena, Almir 900, Enus 600, Ibrahima 600. Faltam 3 (o dono só nomeou 4).
+- Começa a contar a 17/12/2026.

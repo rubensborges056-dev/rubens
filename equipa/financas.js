@@ -1,0 +1,409 @@
+/* Finanças · Parâmetro Imaginário
+   Income, expenses, cash flow, fixed costs, cars, jobs and revenue goals.
+   Linked to the team page: salaries come from the days each worker records,
+   and marking a pay day as paid here or there is the same thing. */
+(() => {
+const $ = i => document.getElementById(i);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const num = v => Number(v) || 0;
+const eur = n => new Intl.NumberFormat("pt-PT",{style:"currency",currency:"EUR",minimumFractionDigits:Number.isInteger(Math.round((n||0)*100)/100)?0:2,maximumFractionDigits:2}).format(n||0);
+const pct = (a, b) => b ? Math.round(a / b * 100) + "%" : "—";
+const sum = (L, f = x => x) => L.reduce((a, x) => a + num(f(x)), 0);
+const cap = s => s ? s[0].toUpperCase() + s.slice(1) : s;
+const uid = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+function toast(t){ const e = $("toast"); e.textContent = t; e.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove("on"), 2200); }
+
+/* ---------- access: same key as the owner's team page ---------- */
+let K = null;
+{
+  const m = location.hash.match(/k=([\w-]+)/);
+  try {
+    if (m) { K = m[1]; localStorage.setItem("equipa-k-admin", K); history.replaceState(null, "", location.pathname + location.search); }
+    else K = localStorage.getItem("equipa-k-admin");
+  } catch (_) { if (m) K = m[1]; }
+}
+async function api(method, path, body) {
+  const r = await fetch(`/api/${path}?k=${encodeURIComponent(K || "")}`, { method, headers: body ? {"Content-Type":"application/json"} : {}, body: body ? JSON.stringify(body) : undefined });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) { const e = new Error(j.erro || "Não foi possível falar com o servidor."); e.status = r.status; throw e; }
+  return j;
+}
+
+/* ---------- fixed lists ---------- */
+const CAT_OUT = ["Salários","Combustível","Carro – manutenção","Carro – seguro","Carro – IUC","Carro – inspeção","Marketing","Vídeo maker","Material","Ferramentas e equipamento","Subempreitadas","Impostos e contabilidade","Outros gastos"];
+const CAT_IN = ["Pagamento de cliente","Sinal / adjudicação","Outras entradas"];
+const CAR_CATS = ["Combustível","Carro – manutenção","Carro – seguro","Carro – IUC","Carro – inspeção"];
+const ESTADOS = { orcamento:"Orçamento", fechada:"Fechada, por começar", curso:"Em curso", concluida:"Concluída", perdida:"Não avançou" };
+const FATURA = ["fechada","curso","concluida"]; // jobs that count as revenue
+const ETAPAS0 = ["Visita e medições","Orçamento enviado","Adjudicação e sinal","Compra de material","Demolições e preparação","Canalização e eletricidade","Paredes, reboco e estuque","Pavimentos e revestimentos","Pintura","Limpeza e entrega","Pagamento final"];
+const FREQ = { mensal:"Todos os meses", quinzenal:"Duas vezes por mês", anual:"Uma vez por ano" };
+
+/* ---------- state ---------- */
+let FIN = null;
+const EQ = { config:{}, equipa:[], taxas:{}, plano:{}, registos:[], comb:[], pag:{} };
+const calc = makeCalc(EQ, { rate: k => num(EQ.taxas[k]), combs: k => EQ.comb.filter(c => c.key === k) });
+const { toN, fromN, today, ym, lastDay, pad } = calc;
+let tab = "resumo", sel = today(), view = sel.slice(0, 7), obraSel = null, per = "mes", ready = false;
+try { tab = localStorage.getItem("fin-tab") || "resumo"; } catch (_) {}
+const fmtD = (s, o = {weekday:"long", day:"numeric", month:"long"}) => { const [y,m,d] = s.split("-").map(Number); return new Date(y,m-1,d).toLocaleDateString("pt-PT", o); };
+const short = s => fmtD(s, {day:"numeric", month:"short"});
+const mesNome = k => { const [y,m] = k.split("-").map(Number); return new Date(y,m-1,1).toLocaleDateString("pt-PT",{month:"long"}); };
+const addMonths = (k, n) => { const [y,m] = k.split("-").map(Number), d = new Date(y, m-1+n, 1); return `${d.getFullYear()}-${pad(d.getMonth()+1)}`; };
+const obraNome = id => FIN.obras.find(o => o.id === id)?.nome || "";
+const carroNome = id => FIN.carros.find(c => c.id === id)?.nome || "";
+const max = (a, b) => a > b ? a : b;
+
+/* ---------- money rules ---------- */
+/* pay days follow the team page: every 14 days from its start date (or from the finance start) */
+const anchor = () => EQ.config.inicio || FIN.inicio;
+function payDates(a, b){
+  const A = anchor(); if (!A) return [];
+  let n = toN(A) + 14; const out = [];
+  if (fromN(n) < a) n += Math.ceil((toN(a) - n) / 14) * 14;
+  for (; fromN(n) <= b; n += 14) out.push(fromN(n));
+  return out;
+}
+/* salary of one pay day: linked workers get what they earned in the team page (days × rate + jobs + bonus)
+   once the period is over or paid; before that, and for people not linked, the fortnight amount */
+function salario(P){
+  const p = calc.period(fromN(toN(P) - 14)), paid = !!EQ.pag[P]?.pago, ended = P <= today();
+  const L = FIN.colabs.map(c => {
+    const linked = !!c.equipa && EQ.equipa.some(w => w.id === c.equipa);
+    const real = linked && (paid || ended) && p;
+    return { c, linked, real: !!real, v: real ? calc.money(c.equipa, p).total : num(c.quinzena) };
+  });
+  return { P, paid, L, total: sum(L, x => x.v) };
+}
+function eachMonth(a, b, fn){ for (let k = ym(a); k <= ym(b); k = addMonths(k, 1)) fn(k); }
+const clampDay = (k, d) => `${k}-${pad(Math.min(Math.max(1, num(d) || 1), num(lastDay(k).slice(8))))}`;
+function occ(f, a, b){
+  const out = [];
+  if (f.freq === "anual") { if (!f.data) return out; const md = f.data.slice(5); for (let y = +a.slice(0, 4); y <= +b.slice(0, 4); y++) { const d = clampDay(`${y}-${md.slice(0, 2)}`, md.slice(3)); if (d >= a && d <= b) out.push(d); } }
+  else eachMonth(a, b, k => { const ds = [clampDay(k, f.dia)]; if (f.freq === "quinzenal") ds.push(clampDay(k, num(f.dia || 1) + 15)); ds.forEach(d => { if (d >= a && d <= b) out.push(d); }); });
+  return out;
+}
+const movRef = key => FIN.movs.find(m => m.ref === key);
+/* everything that is due on a date: salaries, fixed costs, car insurance, IUC and inspection */
+function sched(a, b){
+  a = max(a, FIN.inicio); if (a > b) return [];
+  const out = [];
+  payDates(a, b).filter(P => P > FIN.inicio).forEach(P => { const s = salario(P); if (s.total || FIN.colabs.length) out.push({ key:"sal:" + P, date:P, kind:"sal", cat:"Salários", desc:"Salários da quinzena", valor:s.total, paid:s.paid, sal:s }); });
+  FIN.fixos.forEach(f => occ(f, a, b).forEach(d => { const key = `fx:${f.id}:${d}`; out.push({ key, date:d, kind:"fix", cat:f.cat || "Outros gastos", desc:f.nome || "Custo fixo", valor:num(f.valor), paid:!!movRef(key) }); }));
+  FIN.carros.forEach(c => [["seguro","Carro – seguro","Seguro"],["iuc","Carro – IUC","IUC"],["inspecao","Carro – inspeção","Inspeção"]].forEach(([t, cat, lab]) => {
+    const dt = c[t + "Data"]; if (!dt) return;
+    occ({ freq:"anual", data:dt }, a, b).forEach(d => { const key = `car:${c.id}:${t}:${d}`; out.push({ key, date:d, kind:"car", cat, carro:c.id, desc:`${lab} · ${c.nome || "carro"}`, valor:num(c[t + "Valor"]), paid:!!movRef(key) }); });
+  }));
+  return out.sort((x, y) => x.date.localeCompare(y.date));
+}
+/* real money in a range: movements plus salaries marked as paid */
+function cash(a, b){
+  const M = FIN.movs.filter(m => m.data >= a && m.data <= b);
+  const ins = M.filter(m => m.tipo === "entrada"), outs = M.filter(m => m.tipo === "saida");
+  const sal = payDates(max(a, FIN.inicio), b).filter(P => P > FIN.inicio && EQ.pag[P]?.pago).map(salario);
+  const byCat = {};
+  outs.forEach(m => byCat[m.cat || "Outros gastos"] = (byCat[m.cat || "Outros gastos"] || 0) + num(m.valor));
+  const salT = sum(sal, s => s.total); if (salT) byCat["Salários"] = (byCat["Salários"] || 0) + salT;
+  return { entradas: sum(ins, m => m.valor), saidas: sum(outs, m => m.valor) + salT, byCat, ins, outs, sal };
+}
+const faturacao = (a, b) => sum(FIN.obras.filter(o => FATURA.includes(o.estado) && o.fecho && o.fecho >= a && o.fecho <= b), o => o.valor);
+const caixa = upTo => num(FIN.saldoInicial) + (c => c.entradas - c.saidas)(cash(FIN.inicio, upTo));
+function fixosMes(){
+  const sal = sum(FIN.colabs, c => c.mensal);
+  const outros = sum(FIN.fixos, f => f.freq === "anual" ? num(f.valor) / 12 : f.freq === "quinzenal" ? num(f.valor) * 2 : num(f.valor));
+  const carros = sum(FIN.carros, c => (num(c.seguroValor) + num(c.iucValor) + num(c.inspecaoValor)) / 12);
+  return { sal, outros, carros, total: sal + outros + carros };
+}
+function obraFin(o){
+  const M = FIN.movs.filter(m => m.obra === o.id);
+  const recebido = sum(M.filter(m => m.tipo === "entrada"), m => m.valor);
+  const gastos = M.filter(m => m.tipo === "saida"), gastosT = sum(gastos, m => m.valor);
+  const regs = EQ.registos.filter(r => r.obra === o.id);
+  const dias = {}; regs.forEach(r => { dias[r.key] = (dias[r.key] || 0) + calc.pres(r); });
+  const maoObra = sum(regs, r => calc.pres(r) * num(EQ.taxas[r.key]));
+  const combs = EQ.comb.filter(c => c.obra === o.id && c.estado === "concluido"), combT = sum(combs, c => c.valor);
+  const custos = gastosT + maoObra + combT, valor = num(o.valor);
+  const et = o.etapas || [], feitas = et.filter(e => e.feito).length;
+  return { M, recebido, porReceber: valor - recebido, gastos, gastosT, maoObra, dias, combs, combT, custos, margem: valor - custos, prog: et.length ? Math.round(feitas / et.length * 100) : 0, feitas, et };
+}
+function range(p){
+  const t = today(), y = t.slice(0, 4), m = ym(t);
+  if (p === "ano") return [`${y}-01-01`, `${y}-12-31`, "este ano"];
+  if (p === "mesant") { const k = addMonths(m, -1); return [`${k}-01`, lastDay(k), mesNome(k)]; }
+  return [`${m}-01`, lastDay(m), mesNome(m)];
+}
+
+/* ---------- loading ---------- */
+function setEq(j){
+  const c = j.cfg;
+  EQ.config = { inicio:c.inicio, bonus:c.bonus, pct:c.pct, sabado:c.sabado };
+  EQ.equipa = c.equipa || []; EQ.taxas = c.taxas || {}; EQ.plano = c.plano || {}; EQ.pag = c.pag || {}; EQ.comb = c.comb || [];
+  EQ.registos = (j.registos || []).map(r => ({ ...r, id: r.date + "_" + r.key }));
+}
+let loading = false;
+async function load(){
+  if (loading) return; loading = true;
+  try {
+    const [f, d] = await Promise.all([api("GET", "fin"), api("GET", "dados")]);
+    FIN = f.fin; setEq(d); ready = true; status("");
+    if (!EQ.config.inicio) EQ.config.inicio = FIN.inicio; // pay days need a start
+    render();
+  } catch (e) {
+    if (e.status === 401 || e.status === 403) return lock(e.message);
+    status(ready ? "Sem ligação: os dados podem não estar atualizados." : "Não foi possível ler os dados. Verifique a ligação à internet.");
+  } finally { loading = false; }
+}
+function status(t){ $("status").textContent = t || `A contar desde ${fmtD(FIN.inicio, {day:"numeric", month:"long", year:"numeric"})}.`; }
+function lock(msg){
+  document.querySelector("main").innerHTML = `<section class="card lock"><h2>Link necessário</h2><p>${esc(msg || "Abra esta página pelo seu link de responsável.")}</p><p class="miss">Abra primeiro a página da equipa com o seu link; depois esta página abre sozinha.</p></section>`;
+  $("tabsbar").remove(); $("status").textContent = " ";
+}
+async function finOp(body, msg){ try { const j = await api("POST", "fin", body); FIN = j.fin; render(); if (msg) toast(msg); return true; } catch (e) { toast(e.message); return false; } }
+const upsert = (key, item, msg) => finOp({ op:"upsert", key, item }, msg);
+const remove = (key, id, msg) => finOp({ op:"remove", key, id }, msg);
+
+/* ---------- rendering ---------- */
+function render(){ if (!FIN) return; renderStats(); renderTabs(); ({ resumo:renderResumo, calendario:renderCal, obras:renderObras, movimentos:renderMovs, fixos:renderFixos })[tab](); }
+function renderTabs(){ document.querySelectorAll("[data-tab]").forEach(b => b.setAttribute("aria-selected", b.dataset.tab === tab)); document.querySelectorAll(".tab").forEach(s => s.hidden = s.id !== "t-" + tab); }
+function renderStats(){
+  const t = today(), y = t.slice(0, 4), m = ym(t), c = cash(`${m}-01`, lastDay(m)), fy = faturacao(`${y}-01-01`, `${y}-12-31`), meta = num(FIN.metas?.anual);
+  const s = [[eur(fy), `faturação de ${y}` + (meta ? ` · meta ${eur(meta)} (${pct(fy, meta)})` : "")], [eur(c.entradas), `recebido em ${mesNome(m)}`], [eur(c.saidas), `gasto em ${mesNome(m)}`], [eur(caixa(t)), "em caixa hoje"]];
+  $("stats").innerHTML = s.map(x => `<div><span class="num">${esc(x[0])}</span><small>${esc(x[1])}</small></div>`).join("");
+}
+const hbars = (rows, total, fat) => rows.length ? rows.map(([k, v]) => `<div class="hbar"><span>${esc(k)}</span><div class="bar"><i style="width:${total ? Math.max(2, v / rows[0][1] * 100) : 0}%"></i></div><span>${eur(v)} <small class="mut">${pct(v, total)}${fat ? " · " + pct(v, fat) + " da fat." : ""}</small></span></div>`).join("") : `<p class="empty" style="margin:0">Ainda sem gastos neste período.</p>`;
+
+function renderResumo(){
+  const [a, b, lab] = range(per), c = cash(a, b), fat = faturacao(a, b), fx = fixosMes(), t = today(), y = t.slice(0, 4), m = ym(t);
+  const fm = faturacao(`${m}-01`, lastDay(m)), fy = faturacao(`${y}-01-01`, `${y}-12-31`), mm = num(FIN.metas?.mensal), ma = num(FIN.metas?.anual);
+  const meta = (v, goal, l) => goal ? `<p style="margin:12px 0 4px;font-weight:700">${esc(l)}: ${eur(v)} de ${eur(goal)} <span class="mut">(${pct(v, goal)})</span></p><div class="bar meta"><i style="width:${Math.min(100, v / goal * 100)}%"></i></div><p class="mut" style="margin:4px 0 0;font-size:14px">${v >= goal ? "Meta atingida." : `Faltam ${eur(goal - v)}.`}</p>` : `<p class="mut">Sem meta ${l === "Este mês" ? "mensal" : "anual"}. Defina-a em Custos fixos.</p>`;
+  const cats = Object.entries(c.byCat).sort((x, y) => y[1] - x[1]);
+  // cash flow by month, from the start month to 3 months ahead
+  const rows = []; let run = num(FIN.saldoInicial);
+  for (let k = ym(FIN.inicio), end = addMonths(m, 3); k <= end && rows.length < 18; k = addMonths(k, 1)) {
+    const a1 = max(`${k}-01`, FIN.inicio), b1 = lastDay(k);
+    if (k <= m) { const cc = cash(a1, b1 > t ? t : b1); run += cc.entradas - cc.saidas; rows.push(`<tr><td>${esc(cap(mesNome(k)))} ${k.slice(0, 4)}${k === m ? " (até hoje)" : ""}</td><td class="n">${eur(cc.entradas)}</td><td class="n">${eur(cc.saidas)}</td><td class="n ${cc.entradas - cc.saidas < 0 ? "neg" : "pos"}">${eur(cc.entradas - cc.saidas)}</td><td class="n"><b>${eur(run)}</b></td></tr>`); }
+    if (k >= m) { const prev = sum(sched(k === m ? fromN(toN(t) + 1) : a1, b1).filter(s => !s.paid), s => s.valor); rows.push(`<tr class="fut"><td>${esc(cap(mesNome(k)))} ${k.slice(0, 4)} · previsto</td><td class="n">—</td><td class="n">${eur(prev)}</td><td class="n">${eur(-prev)}</td><td class="n">${eur(run -= prev)}</td></tr>`); }
+  }
+  const prox = sched(t, fromN(toN(t) + 30)).filter(s => !s.paid);
+  const abertas = FIN.obras.filter(o => FATURA.includes(o.estado)).map(o => [o, obraFin(o)]).filter(([, f]) => f.porReceber > 0);
+  $("t-resumo").innerHTML = `
+  <div class="calh" style="margin-bottom:14px"><h2 style="margin:0">Resumo</h2><label style="margin:0;min-width:170px">Período<select id="per"><option value="mes">Este mês</option><option value="mesant">Mês anterior</option><option value="ano">Este ano</option></select></label></div>
+  <div class="grid2">
+    <section class="card"><h2>Resultado de ${esc(lab)}</h2>
+      <div class="kpi"><div><b>${eur(fat)}</b><small>faturação (obras fechadas)</small></div><div><b>${eur(c.entradas)}</b><small>recebido</small></div><div><b>${eur(c.saidas)}</b><small>gastos</small></div><div><b class="${c.entradas - c.saidas < 0 ? "neg" : "pos"}">${eur(c.entradas - c.saidas)}</b><small>recebido menos gastos</small></div></div>
+      <p style="margin:10px 0 0">Os gastos são <b>${pct(c.saidas, fat)}</b> da faturação${fat ? "" : " (sem faturação neste período)"}.${fat ? ` Sobra <b>${eur(fat - c.saidas)}</b> (${pct(fat - c.saidas, fat)}).` : ""}</p>
+    </section>
+    <section class="card"><h2>Metas de faturação</h2>${meta(fm, mm, "Este mês")}${meta(fy, ma, "Este ano")}</section>
+    <section class="card"><h2>Onde gastei mais · ${esc(lab)}</h2>${hbars(cats, c.saidas, fat)}</section>
+    <section class="card"><h2>Custos fixos por mês</h2>
+      <table class="mini"><tbody><tr><td>Salários (${FIN.colabs.length} colaboradores)</td><td class="n">${eur(fx.sal)}</td></tr><tr><td>Outros custos fixos</td><td class="n">${eur(fx.outros)}</td></tr><tr><td>Carros (seguro, IUC e inspeção, a dividir por 12)</td><td class="n">${eur(fx.carros)}</td></tr></tbody><tfoot><tr><td>Total por mês</td><td class="n">${eur(fx.total)}</td></tr></tfoot></table>
+      <p style="margin:10px 0 0">Para pagar os custos fixos precisa de receber pelo menos <b>${eur(fx.total)}</b> por mês${mm ? `: são <b>${pct(fx.total, mm)}</b> da meta mensal` : ""}. Combustível, material e outros gastos variáveis vêm por cima.</p>
+    </section>
+    <section class="card"><h2>Fluxo de caixa</h2><div class="scroll"><table class="mini"><thead><tr><th>Mês</th><th class="n">Entradas</th><th class="n">Saídas</th><th class="n">Resultado</th><th class="n">Em caixa</th></tr></thead><tbody>${rows.join("")}</tbody></table></div><p class="mut" style="font-size:14px;margin:8px 0 0">Começa com ${eur(num(FIN.saldoInicial))} em caixa a ${esc(short(FIN.inicio))}. As linhas "previsto" contam só salários, custos fixos e carros ainda por pagar.</p></section>
+    <section class="card"><h2>Próximos 30 dias</h2>${prox.length ? `<ul class="items">${prox.map(s => `<li><span>${esc(s.desc)}<small>${esc(fmtD(s.date))} · ${esc(s.cat)}</small></span><b>${eur(s.valor)}</b><button class="link" data-goto="${s.date}">Ver dia</button></li>`).join("")}</ul><p style="margin:8px 0 0;font-weight:700">Total: ${eur(sum(prox, s => s.valor))}</p>` : `<p class="empty" style="margin:0">Nada por pagar nos próximos 30 dias.</p>`}</section>
+    <section class="card"><h2>Por receber das obras</h2>${abertas.length ? `<ul class="items">${abertas.map(([o, f]) => `<li><span>${esc(o.nome)}<small>${esc(ESTADOS[o.estado])} · recebido ${eur(f.recebido)} de ${eur(o.valor)}</small></span><b>${eur(f.porReceber)}</b><button class="link" data-obra="${esc(o.id)}">Abrir</button></li>`).join("")}</ul><p style="margin:8px 0 0;font-weight:700">Total: ${eur(sum(abertas, x => x[1].porReceber))}</p>` : `<p class="empty" style="margin:0">Nada por receber.</p>`}</section>
+  </div>`;
+  $("per").value = per;
+}
+
+/* ---------- calendar ---------- */
+function renderCal(){
+  const [y, m] = view.split("-").map(Number), first = new Date(y, m-1, 1), n = new Date(y, m, 0).getDate(), lead = (first.getDay() + 6) % 7, t = today();
+  const S = sched(`${view}-01`, lastDay(view)), pays = new Set(S.filter(s => s.kind === "sal").map(s => s.date));
+  let h = ["Seg","Ter","Qua","Qui","Sex","Sáb","Dom"].map(w => `<div class="wd">${w}</div>`).join("") + "<div></div>".repeat(lead);
+  for (let i = 1; i <= n; i++) {
+    const d = `${y}-${pad(m)}-${pad(i)}`, s = S.filter(x => x.date === d && x.kind !== "sal"), M = FIN.movs.filter(x => x.data === d);
+    const ins = sum(M.filter(x => x.tipo === "entrada"), x => x.valor), outs = M.filter(x => x.tipo === "saida");
+    const ev = [...s.filter(x => x.kind === "car").map(() => "ev-car"), ...s.filter(x => x.kind === "fix").map(() => "ev-fix"), ...(ins ? ["ev-in"] : []), ...(outs.length ? ["ev-out"] : [])];
+    const lab = [fmtD(d), pays.has(d) ? "quinzena" : "", ...s.map(x => x.desc), ins ? `recebido ${eur(ins)}` : "", outs.length ? `${outs.length} gastos` : ""].filter(Boolean).join(", ");
+    h += `<button class="day ${pays.has(d) ? "pay" : ""} ${d === t ? "today" : ""} ${d === sel ? "sel" : ""}" data-d="${d}" aria-label="${esc(lab)}"${d === sel ? ' aria-current="date"' : ""}>${i}<span class="ev">${ev.slice(0, 6).map(c => `<i class="${c}"></i>`).join("")}</span>${ins ? `<span class="amt in">+${esc(eur(ins))}</span>` : ""}${pays.has(d) ? '<span class="tag">Quinzena</span>' : ""}</button>`;
+  }
+  const S2 = sched(sel, sel), M = FIN.movs.filter(x => x.data === sel);
+  $("t-calendario").innerHTML = `<div class="grid2">
+    <section class="card"><div class="calh"><h2>${esc(cap(first.toLocaleDateString("pt-PT", {month:"long"})))} ${y}</h2><div><button data-cal="-1" aria-label="Mês anterior">‹</button><button data-cal="0">Hoje</button><button data-cal="1" aria-label="Mês seguinte">›</button></div></div>
+      <div class="cal">${h}</div>
+      <div class="legend"><span><b style="background:#1F4FD1"></b>Quinzena (salários)</span><span><b class="ev-car" style="border-radius:50%"></b>Carro: seguro, IUC, inspeção</span><span><b class="ev-fix" style="border-radius:50%"></b>Custo fixo</span><span><b class="ev-in" style="border-radius:50%"></b>Dinheiro recebido</span><span><b class="ev-out" style="border-radius:50%"></b>Gasto registado</span></div>
+      <p class="wsum">${esc(cap(mesNome(view)))}: por pagar ${eur(sum(S.filter(s => !s.paid), s => s.valor))} · recebido ${eur(sum(FIN.movs.filter(x => ym(x.data) === view && x.tipo === "entrada"), x => x.valor))} · gasto ${eur(cash(`${view}-01`, lastDay(view)).saidas)}</p>
+    </section>
+    <section class="card"><div class="dh"><h3>${esc(cap(fmtD(sel)))}</h3>${sel !== t ? `<button class="ghost" data-cal="0">Ir para hoje</button>` : ""}</div>
+      <div class="sec"><h4>A pagar neste dia</h4>${S2.length ? `<ul class="items">${S2.map(schedLi).join("")}</ul>` : `<p class="miss" style="margin:0">Nada marcado.</p>`}</div>
+      <div class="sec"><h4>Movimentos deste dia</h4>${M.length ? `<ul class="items">${M.map(movLi).join("")}</ul>` : `<p class="miss" style="margin:0">Nenhum movimento.</p>`}</div>
+      <div class="sec"><h4>Registar entrada ou gasto</h4>${movForm({ data:sel })}</div>
+    </section></div>`;
+}
+function schedLi(s){
+  const det = s.kind === "sal" ? `<small>${s.sal.L.map(x => `${esc(x.c.nome)} ${eur(x.v)}${x.linked ? (x.real ? " (dias registados)" : " (previsto)") : ""}`).join(" · ")}</small>` : `<small>${esc(s.cat)}</small>`;
+  return `<li><span>${esc(s.desc)}${det}</span><b>${eur(s.valor)}</b>${s.paid ? `<span class="paid">pago</span><button class="link" data-unpay="${esc(s.key)}">Desfazer</button>` : `<button class="link" data-pay="${esc(s.key)}">Marcar como pago</button>`}</li>`;
+}
+function movLi(m){
+  const extra = [m.cat, m.obra && obraNome(m.obra), m.carro && carroNome(m.carro), m.desc].filter(Boolean).map(esc).join(" · ");
+  return `<li><span>${m.tipo === "entrada" ? "Entrada" : "Gasto"}<small>${extra}</small></span><b class="${m.tipo === "entrada" ? "pos" : "neg"}">${m.tipo === "entrada" ? "+" : "−"}${eur(num(m.valor))}</b><button class="ghost" data-delmov="${esc(m.id)}" aria-label="Apagar movimento">×</button></li>`;
+}
+function catOpts(tipo, cur){ return (tipo === "entrada" ? CAT_IN : CAT_OUT).map(c => `<option${c === cur ? " selected" : ""}>${esc(c)}</option>`).join(""); }
+function movForm(o = {}){
+  const tipo = o.tipo || "saida";
+  return `<div class="movform" data-movform><div class="row">
+    <label>Tipo<select name="tipo"><option value="saida"${tipo === "saida" ? " selected" : ""}>Gasto</option><option value="entrada"${tipo === "entrada" ? " selected" : ""}>Entrada de dinheiro</option></select></label>
+    <label>Categoria<select name="cat">${catOpts(tipo, o.cat)}</select></label>
+    <label>Valor (€)<input type="number" name="valor" min="0" step="0.01" inputmode="decimal"></label>
+    <label>Dia<input type="date" name="data" value="${esc(o.data || today())}"></label></div>
+    <div class="row"><label>Obra<select name="obra"><option value="">Sem obra</option>${FIN.obras.filter(x => x.estado !== "perdida").map(x => `<option value="${esc(x.id)}"${x.id === o.obra ? " selected" : ""}>${esc(x.nome)}</option>`).join("")}</select></label>
+    ${FIN.carros.length ? `<label>Carro<select name="carro"><option value="">Nenhum</option>${FIN.carros.map(c => `<option value="${esc(c.id)}">${esc(c.nome)}</option>`).join("")}</select></label>` : ""}
+    <label style="grid-column:span 2">Descrição<input type="text" name="desc" placeholder="Ex.: Gasóleo, Leroy Merlin, sinal do cliente"></label></div>
+    <button class="pri" data-addmov>Guardar movimento</button></div>`;
+}
+
+/* ---------- jobs ---------- */
+function renderObras(){
+  const L = FIN.obras.slice().sort((a, b) => (a.estado === "perdida") - (b.estado === "perdida") || (b.criado || "").localeCompare(a.criado || ""));
+  if (!obraSel || !FIN.obras.some(o => o.id === obraSel)) obraSel = L[0]?.id || null;
+  const o = FIN.obras.find(x => x.id === obraSel);
+  $("t-obras").innerHTML = `<div class="grid2">
+    <section class="card"><h2>Obras</h2>
+      ${L.length ? `<div class="olist">${L.map(x => { const f = obraFin(x); return `<button data-obra="${esc(x.id)}" aria-current="${x.id === obraSel}"><b>${esc(x.nome)}</b><small><span class="pill ${esc(x.estado)}">${esc(ESTADOS[x.estado] || "")}</span> ${eur(num(x.valor))}${x.cliente ? " · " + esc(x.cliente) : ""} · ${f.prog}% das etapas</small></button>`; }).join("")}</div>` : `<p class="empty">Ainda não há obras.</p>`}
+      <h3 class="sub3" style="margin-top:22px">Nova obra</h3>
+      <div data-item data-k="obras" data-id=""><div class="row"><label>Nome da obra<input name="nome" placeholder="Ex.: Remodelação T2 Algés"></label><label>Cliente<input name="cliente"></label></div>
+      <div class="row"><label>Valor fechado (€)<input type="number" name="valor" min="0" step="10"></label><label>Estado<select name="estado">${Object.entries(ESTADOS).map(([k, v]) => `<option value="${k}"${k === "fechada" ? " selected" : ""}>${v}</option>`).join("")}</select></label><label>Data em que fechou<input type="date" name="fecho" value="${today()}"></label></div>
+      <button class="pri" data-save>Criar obra</button></div>
+    </section>
+    <section class="card" id="obra-det">${o ? obraHtml(o) : `<p class="empty">Crie a primeira obra para ver aqui tudo sobre ela.</p>`}</section></div>`;
+}
+function obraHtml(o){
+  const f = obraFin(o), v = num(o.valor);
+  const field = (n, l, t = "text", x = "") => `<label${x}>${l}<input type="${t}" name="${n}" value="${esc(o[n] ?? "")}"${t === "number" ? ' min="0" step="10"' : ""}></label>`;
+  const byCat = {}; f.gastos.forEach(m => byCat[m.cat] = (byCat[m.cat] || 0) + num(m.valor));
+  return `<div class="dh"><h3>${esc(o.nome)}</h3><span class="pill ${esc(o.estado)}">${esc(ESTADOS[o.estado] || "")}</span></div>
+    <div class="kpi" style="margin-top:12px"><div><b>${eur(v)}</b><small>valor fechado</small></div><div><b>${eur(f.recebido)}</b><small>recebido</small></div><div><b>${eur(f.porReceber)}</b><small>por receber</small></div><div><b class="${f.margem < 0 ? "neg" : "pos"}">${eur(f.margem)}</b><small>margem (${pct(f.margem, v)})</small></div></div>
+    <div class="sec"><h4>Etapas · ${f.feitas} de ${f.et.length} (${f.prog}%)</h4><div class="bar meta" style="margin-bottom:8px"><i style="width:${f.prog}%"></i></div>
+      <ul class="etapas">${f.et.map((e, i) => `<li class="${e.feito ? "done" : ""}"><input type="checkbox" data-etapa="${i}"${e.feito ? " checked" : ""} aria-label="${esc(e.nome)}"><span>${esc(e.nome)}${e.data ? ` <small class="mut">· ${esc(short(e.data))}</small>` : ""}</span><button class="ghost" data-etrm="${i}" aria-label="Retirar etapa">×</button></li>`).join("")}</ul>
+      <div class="row"><label style="grid-column:span 2;margin:0">Nova etapa<input id="et-new" placeholder="Ex.: Montagem da cozinha"></label><button data-etadd style="align-self:end">Juntar etapa</button></div></div>
+    <div class="sec"><h4>Custos desta obra</h4><table class="mini"><tbody>
+      ${Object.entries(byCat).map(([k, x]) => `<tr><td>${esc(k)}</td><td class="n">${eur(x)}</td></tr>`).join("")}
+      <tr><td>Mão de obra registada (${Object.entries(f.dias).map(([k, d]) => `${esc(EQ.equipa.find(w => w.id === k)?.nome || k)} ${String(d).replace(".", ",")} d`).join(", ") || "sem dias"})</td><td class="n">${eur(f.maoObra)}</td></tr>
+      ${f.combT ? `<tr><td>Trabalhos combinados concluídos</td><td class="n">${eur(f.combT)}</td></tr>` : ""}
+      </tbody><tfoot><tr><td>Total de custos</td><td class="n">${eur(f.custos)}</td></tr></tfoot></table>
+      <p class="mut" style="font-size:14px;margin:6px 0 0">A mão de obra vem dos dias em que cada trabalhador escolheu esta obra no seu registo, a multiplicar pela diária.</p></div>
+    <div class="sec"><h4>Registar recebimento ou gasto desta obra</h4>${movForm({ obra:o.id, tipo:"entrada", cat:"Pagamento de cliente" })}</div>
+    ${f.M.length ? `<div class="sec"><h4>Movimentos da obra</h4><ul class="items">${f.M.slice().sort((a, b) => b.data.localeCompare(a.data)).map(m => movLi({ ...m, desc: short(m.data) + (m.desc ? " · " + m.desc : "") })).join("")}</ul></div>` : ""}
+    <div class="sec" data-item data-k="obras" data-id="${esc(o.id)}"><h4>Dados da obra</h4>
+      <div class="row">${field("nome", "Nome")}${field("cliente", "Cliente")}${field("contacto", "Contacto do cliente", "tel")}</div>
+      <div class="row">${field("morada", "Morada", "text", ' style="grid-column:span 2"')}${field("valor", "Valor fechado (€)", "number")}</div>
+      <div class="row"><label>Estado<select name="estado">${Object.entries(ESTADOS).map(([k, x]) => `<option value="${k}"${k === o.estado ? " selected" : ""}>${x}</option>`).join("")}</select></label>${field("fecho", "Data em que fechou", "date")}${field("inicio", "Início", "date")}${field("fim", "Fim previsto", "date")}</div>
+      <label>Notas e processos<textarea name="notas" placeholder="Ex.: falta escolher azulejo com o cliente; licença pedida a 3/1">${esc(o.notas || "")}</textarea></label>
+      <div class="acts"><button class="pri" data-save>Guardar dados</button><button class="ghost" data-del>Apagar obra</button></div>
+      <p class="mut" style="font-size:14px;margin:8px 0 0">Só as obras "Em curso" aparecem na página dos trabalhadores. A faturação conta as obras fechadas, em curso e concluídas, na data em que fecharam.</p></div>`;
+}
+
+/* ---------- movements (database) ---------- */
+const MF = { mes: today().slice(0, 7), tipo: "", cat: "", obra: "" };
+function movRows(){
+  return FIN.movs.filter(m => (!MF.mes || ym(m.data) === MF.mes) && (!MF.tipo || m.tipo === MF.tipo) && (!MF.cat || m.cat === MF.cat) && (!MF.obra || m.obra === MF.obra)).sort((a, b) => b.data.localeCompare(a.data));
+}
+function renderMovs(){
+  const R = movRows(), ins = sum(R.filter(m => m.tipo === "entrada"), m => m.valor), outs = sum(R.filter(m => m.tipo === "saida"), m => m.valor);
+  const sal = !MF.tipo || MF.tipo === "saida" ? (!MF.cat || MF.cat === "Salários") && !MF.obra ? cash(MF.mes ? `${MF.mes}-01` : FIN.inicio, MF.mes ? lastDay(MF.mes) : today()).sal : [] : [];
+  $("t-movimentos").innerHTML = `<div class="grid2">
+    <section class="card"><h2>Registar movimento</h2>${movForm({})}<p class="mut" style="font-size:14px;margin:10px 0 0">Os salários não precisam de ser registados aqui: entram sozinhos quando marca a quinzena como paga.</p></section>
+    <section class="card"><h2>Filtros</h2><div class="row">
+      <label>Mês<input type="month" id="mf-mes" value="${esc(MF.mes)}"></label>
+      <label>Tipo<select id="mf-tipo"><option value="">Todos</option><option value="entrada"${MF.tipo === "entrada" ? " selected" : ""}>Entradas</option><option value="saida"${MF.tipo === "saida" ? " selected" : ""}>Gastos</option></select></label>
+      <label>Categoria<select id="mf-cat"><option value="">Todas</option>${[...CAT_IN, ...CAT_OUT].map(c => `<option${c === MF.cat ? " selected" : ""}>${esc(c)}</option>`).join("")}</select></label>
+      <label>Obra<select id="mf-obra"><option value="">Todas</option>${FIN.obras.map(o => `<option value="${esc(o.id)}"${o.id === MF.obra ? " selected" : ""}>${esc(o.nome)}</option>`).join("")}</select></label></div>
+      <div class="kpi"><div><b class="pos">${eur(ins)}</b><small>entradas</small></div><div><b class="neg">${eur(outs + sum(sal, s => s.total))}</b><small>gastos${sal.length ? " (com salários pagos)" : ""}</small></div><div><b>${eur(ins - outs - sum(sal, s => s.total))}</b><small>diferença</small></div></div>
+    </section></div>
+    <section class="card" style="margin-top:22px"><div class="calh"><h2>Base de dados de movimentos</h2><button id="mov-copy">Copiar para Excel</button></div>
+    <div class="scroll">${R.length || sal.length ? `<table class="db"><thead><tr><th>Dia</th><th>Tipo</th><th>Categoria</th><th>Descrição</th><th>Obra</th><th>Carro</th><th class="n">Valor</th><th></th></tr></thead><tbody>
+      ${sal.map(s => `<tr><td>${esc(short(s.P))}</td><td>Gasto</td><td>Salários</td><td>${esc(s.L.map(x => `${x.c.nome} ${eur(x.v)}`).join(", "))}</td><td></td><td></td><td class="n neg">−${eur(s.total)}</td><td class="mut">da equipa</td></tr>`).join("")}
+      ${R.map(m => `<tr><td>${esc(short(m.data))}</td><td>${m.tipo === "entrada" ? "Entrada" : "Gasto"}</td><td>${esc(m.cat)}</td><td>${esc(m.desc)}</td><td>${esc(obraNome(m.obra))}</td><td>${esc(carroNome(m.carro))}</td><td class="n ${m.tipo === "entrada" ? "pos" : "neg"}">${m.tipo === "entrada" ? "+" : "−"}${eur(num(m.valor))}</td><td><button class="ghost" data-delmov="${esc(m.id)}" aria-label="Apagar">×</button></td></tr>`).join("")}
+    </tbody></table>` : `<p class="empty">Sem movimentos com estes filtros.</p>`}</div></section>`;
+}
+function movTSV(){
+  const c = v => String(v ?? "").replace(/[\t\n\r]+/g, " "), n = v => String(num(v)).replace(".", ",");
+  return [["Dia","Tipo","Categoria","Descrição","Obra","Carro","Valor"].join("\t"), ...movRows().map(m => [m.data, m.tipo === "entrada" ? "Entrada" : "Gasto", m.cat, m.desc, obraNome(m.obra), carroNome(m.carro), (m.tipo === "entrada" ? "" : "-") + n(m.valor)].map(c).join("\t"))].join("\n");
+}
+
+/* ---------- fixed costs, people, cars, goals ---------- */
+function itemBox(k, it, fields, title){
+  const f = ([n, l, t = "text", opts]) => t === "select" ? `<label>${l}<select name="${n}">${opts.map(([v, x]) => `<option value="${esc(v)}"${String(it[n] ?? "") === String(v) ? " selected" : ""}>${esc(x)}</option>`).join("")}</select></label>`
+    : `<label>${l}<input type="${t}" name="${n}" value="${esc(it[n] ?? "")}"${t === "number" ? ' step="0.01" min="0"' : ""}></label>`;
+  return `<div class="box" data-item data-k="${k}" data-id="${esc(it.id || "")}">${title ? `<h4>${esc(title)}</h4>` : ""}<div class="row">${fields.map(f).join("")}</div>
+    <div class="acts" style="margin-top:0"><button${it.id ? "" : ' class="pri"'} data-save>${it.id ? "Guardar" : "Juntar"}</button>${it.id ? `<button class="ghost" data-del>Apagar</button>` : ""}</div></div>`;
+}
+function renderFixos(){
+  const eqOpts = [["", "Não ligado (valor fixo)"], ...EQ.equipa.map(w => [w.id, "Ligado a " + w.nome])];
+  const CF = [["nome","Nome"],["funcao","Função"],["mensal","Salário por mês (€)","number"],["quinzena","Por quinzena (€)","number"],["equipa","Página da equipa","select",eqOpts]];
+  const CARF = [["nome","Carro"],["matricula","Matrícula"],["seguradora","Seguradora"],["seguroData","Dia do seguro","date"],["seguroValor","Valor do seguro (€)","number"],["iucData","Dia do IUC","date"],["iucValor","Valor do IUC (€)","number"],["inspecaoData","Dia da inspeção","date"],["inspecaoValor","Valor da inspeção (€)","number"],["notas","Notas (revisões, pneus…)"]];
+  const FF = [["nome","Nome"],["cat","Categoria","select",CAT_OUT.filter(c => c !== "Salários").map(c => [c, c])],["valor","Valor (€)","number"],["freq","Quando","select",Object.entries(FREQ)],["dia","Dia do mês","number"],["data","Data (se for anual)","date"]];
+  const fx = fixosMes();
+  $("t-fixos").innerHTML = `<div class="grid2">
+    <section class="card"><h2>Geral e metas</h2><div data-geral>
+      <div class="row"><label>Começar a contar a partir de<input type="date" name="inicio" value="${esc(FIN.inicio)}"></label><label>Dinheiro em caixa nesse dia (€)<input type="number" name="saldoInicial" step="0.01" value="${esc(FIN.saldoInicial ?? 0)}"></label></div>
+      <div class="row"><label>Meta de faturação por mês (€)<input type="number" name="mensal" min="0" step="100" value="${esc(FIN.metas?.mensal || "")}"></label><label>Meta de faturação por ano (€)<input type="number" name="anual" min="0" step="1000" value="${esc(FIN.metas?.anual || "")}"></label></div>
+      <button class="pri" data-savegeral>Guardar</button></div>
+      <p class="mut" style="font-size:14px;margin:12px 0 0">Custos fixos por mês: <b>${eur(fx.total)}</b> (salários ${eur(fx.sal)}, outros ${eur(fx.outros)}, carros ${eur(fx.carros)}).</p>
+    </section>
+    <section class="card"><h2>Colaboradores e salários</h2><div class="boxes">${FIN.colabs.map(c => itemBox("colabs", c, CF)).join("")}${itemBox("colabs", { quinzena:"", mensal:"" }, CF, "Juntar colaborador")}</div>
+      <p class="mut" style="font-size:14px;margin:10px 0 0">"Ligado" quer dizer que o valor de cada quinzena vem dos dias registados na página da equipa (dias × diária + combinados + bónus). Antes de a quinzena acabar, conta o valor por quinzena como previsão.</p></section>
+    <section class="card"><h2>Carros</h2><div class="boxes">${FIN.carros.map(c => itemBox("carros", c, CARF, c.nome)).join("")}${itemBox("carros", {}, CARF, "Juntar carro")}</div>
+      <p class="mut" style="font-size:14px;margin:10px 0 0">O seguro, o IUC e a inspeção repetem-se todos os anos no mesmo dia e aparecem no calendário. Combustível e manutenção registam-se em Movimentos, escolhendo o carro.</p></section>
+    <section class="card"><h2>Outros custos fixos</h2><div class="boxes">${FIN.fixos.map(f => itemBox("fixos", f, FF)).join("")}${itemBox("fixos", { freq:"mensal", cat:"Marketing" }, FF, "Juntar custo fixo")}</div>
+      <p class="mut" style="font-size:14px;margin:10px 0 0">Ex.: vídeo maker, anúncios, contabilista, telemóveis, renda do armazém.</p></section></div>`;
+}
+
+/* ---------- events ---------- */
+function collect(box){
+  const o = {};
+  box.querySelectorAll("[name]").forEach(i => { if (i.closest("[data-item],[data-movform],[data-geral]") !== box) return; o[i.name] = i.type === "number" ? (i.value === "" ? "" : Number(i.value)) : i.type === "checkbox" ? i.checked : i.value.trim(); });
+  return o;
+}
+const arm = (b, label, fn) => { if (b.dataset.armed) fn(); else { b.dataset.armed = 1; const t = b.textContent; b.textContent = label; b.style.color = "var(--red)"; setTimeout(() => { if (b.isConnected) { delete b.dataset.armed; b.textContent = t; b.style.color = ""; } }, 3000); } };
+document.addEventListener("click", async e => {
+  const b = e.target.closest("button"); if (!b || !FIN) return; const d = b.dataset;
+  if (d.tab) { tab = d.tab; try { localStorage.setItem("fin-tab", tab); } catch (_) {} render(); window.scrollTo({ top: 0 }); }
+  else if (d.d) { sel = d.d; renderCal(); if (matchMedia("(max-width:900px)").matches) document.querySelector("#t-calendario .card:nth-child(2)").scrollIntoView(); }
+  else if (d.cal) { if (d.cal === "0") { sel = today(); view = sel.slice(0, 7); } else view = addMonths(view, +d.cal); renderCal(); }
+  else if (d.goto) { sel = d.goto; view = sel.slice(0, 7); tab = "calendario"; render(); }
+  else if (d.obra) { obraSel = d.obra; tab = "obras"; render(); if (matchMedia("(max-width:900px)").matches) $("obra-det").scrollIntoView(); }
+  else if (d.addmov !== undefined) {
+    const box = b.closest("[data-movform]"), m = collect(box);
+    if (!(m.valor > 0)) { box.querySelector("[name=valor]").focus(); toast("Escreva o valor"); return; }
+    if (!m.data) { toast("Escolha o dia"); return; }
+    b.disabled = true;
+    await upsert("movs", { id: uid("m"), ...m, criado: new Date().toISOString() }, m.tipo === "entrada" ? "Entrada guardada" : "Gasto guardado");
+    b.disabled = false;
+  }
+  else if (d.delmov) arm(b, "Apagar?", () => remove("movs", d.delmov, "Movimento apagado"));
+  else if (d.pay || d.unpay) {
+    const key = d.pay || d.unpay, [kind, ...rest] = key.split(":");
+    if (kind === "sal") { const P = rest[0]; try { await api("POST", "dados", { op:"cfg", set:{ ["pag." + P]: d.pay ? { pago:true, quando:new Date().toISOString() } : null } }); EQ.pag[P] = d.pay ? { pago:true } : undefined; if (!d.pay) delete EQ.pag[P]; render(); toast(d.pay ? "Quinzena paga" : "Pagamento desfeito"); } catch (err) { toast(err.message); } }
+    else if (d.pay) { const s = sched(rest[rest.length - 1], rest[rest.length - 1]).find(x => x.key === key); if (s) await upsert("movs", { id: uid("m"), tipo:"saida", cat:s.cat, desc:s.desc, valor:s.valor, data:s.date, carro:s.carro || "", obra:"", ref:key, criado:new Date().toISOString() }, "Marcado como pago"); }
+    else { const m = movRef(key); if (m) await remove("movs", m.id, "Pagamento desfeito"); }
+  }
+  else if (d.save !== undefined) {
+    const box = b.closest("[data-item]"), k = box.dataset.k, cur = (FIN[k] || []).find(x => x.id === box.dataset.id), v = collect(box);
+    if (!v.nome) { box.querySelector("[name=nome]").focus(); toast("Escreva o nome"); return; }
+    const item = { ...(cur || { id: uid(k[0]), criado: new Date().toISOString() }), ...v };
+    if (k === "obras" && !cur) { item.etapas = ETAPAS0.map(n => ({ nome:n, feito:false })); obraSel = item.id; }
+    b.disabled = true; await upsert(k, item, cur ? "Guardado" : "Juntado"); b.disabled = false;
+  }
+  else if (d.del !== undefined) { const box = b.closest("[data-item]"); arm(b, "Apagar de vez?", () => remove(box.dataset.k, box.dataset.id, "Apagado")); }
+  else if (d.savegeral !== undefined) { const v = collect(b.closest("[data-geral]")); await finOp({ op:"set", set:{ inicio:v.inicio || FIN.inicio, saldoInicial:num(v.saldoInicial), metas:{ mensal:num(v.mensal), anual:num(v.anual) } } }, "Guardado"); }
+  else if (d.etadd !== undefined) { const n = $("et-new").value.trim(); if (!n) { $("et-new").focus(); return; } const o = FIN.obras.find(x => x.id === obraSel); await upsert("obras", { ...o, etapas:[...(o.etapas || []), { nome:n, feito:false }] }, "Etapa juntada"); }
+  else if (d.etrm) { const o = FIN.obras.find(x => x.id === obraSel); arm(b, "Retirar?", () => upsert("obras", { ...o, etapas:(o.etapas || []).filter((_, i) => i !== +d.etrm) }, "Etapa retirada")); }
+  else if (b.id === "mov-copy") { try { await navigator.clipboard.writeText(movTSV()); toast("Tabela copiada: cole no Excel"); } catch (_) { toast("Não foi possível copiar"); } }
+});
+document.addEventListener("change", async e => {
+  const t = e.target; if (!FIN) return;
+  if (t.id === "per") { per = t.value; renderResumo(); }
+  else if (t.name === "tipo" && t.closest("[data-movform]")) { const c = t.closest("[data-movform]").querySelector("[name=cat]"); c.innerHTML = catOpts(t.value); }
+  else if (t.dataset.etapa) { const o = FIN.obras.find(x => x.id === obraSel), i = +t.dataset.etapa; await upsert("obras", { ...o, etapas:(o.etapas || []).map((x, j) => j === i ? { ...x, feito:t.checked, data:t.checked ? today() : "" } : x) }); }
+  else if (t.id && t.id.startsWith("mf-")) { MF[t.id.slice(3)] = t.value; renderMovs(); }
+});
+document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.id === "et-new") document.querySelector("[data-etadd]")?.click(); });
+addEventListener("hashchange", () => { if (/k=/.test(location.hash)) location.reload(); });
+
+/* ---------- start ---------- */
+if (!K) lock(); else {
+  load();
+  setInterval(() => { if (document.visibilityState === "visible" && !document.activeElement?.closest?.("input,textarea,select")) load(); }, 90000);
+}
+})();

@@ -1,5 +1,5 @@
 // GET: the data the caller may see. POST: save a day record, or (admin) change settings.
-import { who, tok, config, readJSON, update, send, ID, DATE, EMPTY_CFG, firstCfg } from "./_lib.js";
+import { who, tok, config, readJSON, update, send, ID, DATE, EMPTY_CFG, firstCfg, fin } from "./_lib.js";
 
 const txt = (v, n = 4000) => String(v ?? "").trim().slice(0, n);
 const REQ = [["onde", "Onde trabalhei"], ["feito", "O que trabalhei"], ["estado", "Como ficou"], ["falta", "O que falta fazer"]];
@@ -20,16 +20,18 @@ async function run(req, res) {
   if (!me.admin && !cfg.equipa.some(w => w.id === me.key)) return send(res, 403, { erro: "Este link já não está ativo." });
 
   if (req.method === "GET") {
+    const obras = (await fin()).obras || [];
     if (me.admin) {
       const regs = (await Promise.all(cfg.equipa.map(w => regsOf(w.id)))).flat();
-      return send(res, 200, { admin: true, cfg, registos: regs, chaves: Object.fromEntries(cfg.equipa.map(w => [w.id, tok(w.id)])) });
+      return send(res, 200, { admin: true, cfg, registos: regs, chaves: Object.fromEntries(cfg.equipa.map(w => [w.id, tok(w.id)])), obras: obras.map(o => ({ id: o.id, nome: o.nome, estado: o.estado })) });
     }
     const w = cfg.equipa.find(x => x.id === me.key);
     return send(res, 200, {
       admin: false,
       config: { obra: cfg.obra, inicio: cfg.inicio, bonus: cfg.bonus, pct: cfg.pct, sabado: cfg.sabado, plano: cfg.plano, pag: cfg.pag },
       eu: { id: w.id, nome: w.nome, funcao: w.funcao || "", inicio: w.inicio || "", diaria: Number(cfg.taxas[w.id]) || 0, combinados: cfg.comb.filter(c => c.key === w.id) },
-      registos: await regsOf(w.id)
+      registos: await regsOf(w.id),
+      obras: obras.filter(o => o.estado === "curso").map(o => ({ id: o.id, nome: o.nome }))
     });
   }
   if (req.method !== "POST") return send(res, 405, { erro: "Método não permitido" });
@@ -42,7 +44,7 @@ async function run(req, res) {
     if (!DATE.test(b.date || "")) return send(res, 400, { erro: "Dia inválido." });
     const presenca = [0, 0.5, 1].includes(Number(b.presenca)) ? Number(b.presenca) : 1;
     const fotos = (Array.isArray(b.fotos) ? b.fotos : []).slice(0, 30).map(f => String(f?.id || "")).filter(id => id.startsWith(`fotos/${key}/`) && !id.includes("..")).map(id => ({ id }));
-    const r = { date: b.date, key, presenca, onde: txt(b.onde, 300), estado: ESTADOS.includes(b.estado) ? b.estado : "", feito: txt(b.feito), falta: txt(b.falta), precisa: txt(b.precisa, 2000), fotos };
+    const r = { date: b.date, key, presenca, obra: /^[\w-]{1,40}$/.test(b.obra || "") ? b.obra : "", onde: txt(b.onde, 300), estado: ESTADOS.includes(b.estado) ? b.estado : "", feito: txt(b.feito), falta: txt(b.falta), precisa: txt(b.precisa, 2000), fotos };
     if (presenca > 0) {
       const miss = REQ.filter(([k]) => !r[k]).map(x => x[1]);
       if (miss.length) return send(res, 400, { erro: "Falta preencher: " + miss.join(", ") + "." });

@@ -82,3 +82,16 @@ export const firstCfg = () => ({ ...structuredClone(EMPTY_CFG), ...structuredClo
 export async function config() { const { data } = await readJSON("config.json"); return data ? { ...structuredClone(EMPTY_CFG), ...data } : firstCfg(); }
 
 export function send(res, code, obj) { res.statusCode = code; res.setHeader("Content-Type", "application/json; charset=utf-8"); res.setHeader("Cache-Control", "no-store"); res.end(JSON.stringify(obj)); }
+
+/* ---------- finances (fin.json) ---------- */
+export const FIN0 = () => ({
+  inicio: "2026-12-17", saldoInicial: 0, metas: { mensal: 0, anual: 0 },
+  obras: [], movs: [], fixos: [], carros: [],
+  colabs: [
+    { id: "welton", nome: "Welton", funcao: "", mensal: 2000, quinzena: 1000, equipa: "" },
+    { id: "almir", nome: "Almir", funcao: "Pedreiro", mensal: 1800, quinzena: 900, equipa: "almir" },
+    { id: "enus", nome: "Enus", funcao: "Ajudante", mensal: 1200, quinzena: 600, equipa: "enus" },
+    { id: "ibrahima", nome: "Ibrahima", funcao: "Ajudante", mensal: 1200, quinzena: 600, equipa: "ibrahima" }
+  ]
+});
+export async function fin() { const { data } = await readJSON("fin.json"); return { ...FIN0(), ...(data || {}) }; }

@@ -14,7 +14,7 @@
 <header class="band">
   <div class="in">
     <div class="brand"><span class="logo" role="img" aria-label="Logótipo Parâmetro Imaginário"></span>Parâmetro Imaginário</div>
-    <div class="hrow"><h1 id="obra">Equipa em obra</h1><div class="who" id="who"></div></div>
+    <div class="hrow"><h1 id="obra">Equipa em obra</h1><nav class="nav" aria-label="Páginas"><a href="/" aria-current="page">Equipa</a><a href="/financas">Finanças</a></nav></div>
     <div class="stats" id="stats"></div>
     <div class="status" id="status">A carregar…</div>
   </div>
@@ -44,7 +44,8 @@
             <label><input type="radio" name="pres" id="p-0" value="0"><span>Não vim</span></label>
           </div>
         </div>
-        <label>Onde trabalhei<input type="text" id="r-onde" maxlength="300" placeholder="Ex.: Rua da Piedade 12, Algés · casa de banho do 1.º andar"></label>
+        <label id="l-obra" hidden>Obra onde trabalhei<select id="r-obra"></select></label>
+        <label id="l-onde">Onde trabalhei<input type="text" id="r-onde" maxlength="300" placeholder="Ex.: Rua da Piedade 12, Algés · casa de banho do 1.º andar"></label>
         <label>O que trabalhei<textarea id="r-feito" placeholder="Ex.: Assentei o azulejo da casa de banho, parede do duche"></textarea></label>
         <div class="lab">Como ficou
           <div class="chips">
@@ -89,7 +90,10 @@
     <section class="card" id="c-comb">
       <h2>Trabalhos combinados</h2>
       <div id="comb"></div>
-      <label>Trabalhador<select id="c-who"></select></label>
+      <div class="row">
+        <label>Trabalhador<select id="c-who"></select></label>
+        <label>Obra<select id="c-obra"></select></label>
+      </div>
       <div class="row">
         <label style="grid-column:span 2">Trabalho<input type="text" id="c-tit" placeholder="Ex.: Assentar azulejo da casa de banho"></label>
         <label>Valor (€)<input type="number" id="c-val" min="0" step="10"></label>
@@ -115,6 +119,7 @@
 <dialog id="dlg-foto"><img id="big" alt=""><div class="acts" style="justify-content:flex-end"><button id="close-foto">Fechar</button></div></dialog>
 <div class="toast" id="toast" role="status"></div>
 <footer class="pi band"><div class="in"><span><b>Parâmetro Imaginário</b> · Algés, Oeiras</span><span>geral@parametroimaginario.com · www.parametroimaginario.pt</span></div></footer>
+<script src="calc.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

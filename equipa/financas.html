@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Finanças · Parâmetro Imaginário</title>
+<link rel="icon" href="logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-admin data-fin>
+<header class="band">
+  <div class="in">
+    <div class="brand"><span class="logo" role="img" aria-label="Logótipo Parâmetro Imaginário"></span>Parâmetro Imaginário</div>
+    <div class="hrow"><h1>Finanças</h1><nav class="nav" aria-label="Páginas"><a href="/">Equipa</a><a href="/financas" aria-current="page">Finanças</a></nav></div>
+    <div class="stats" id="stats"></div>
+    <div class="status" id="status">A carregar…</div>
+  </div>
+</header>
+<div class="tabsbar" id="tabsbar"><div class="band in"><div class="tabs" role="tablist" aria-label="Secções">
+  <button role="tab" data-tab="resumo">Resumo</button>
+  <button role="tab" data-tab="calendario">Calendário</button>
+  <button role="tab" data-tab="obras">Obras</button>
+  <button role="tab" data-tab="movimentos">Movimentos</button>
+  <button role="tab" data-tab="fixos">Custos fixos e metas</button>
+</div></div></div>
+<main class="band in fin">
+  <div class="tab" id="t-resumo"></div>
+  <div class="tab" id="t-calendario" hidden></div>
+  <div class="tab" id="t-obras" hidden></div>
+  <div class="tab" id="t-movimentos" hidden></div>
+  <div class="tab" id="t-fixos" hidden></div>
+</main>
+<div class="toast" id="toast" role="status"></div>
+<footer class="pi band"><div class="in"><span><b>Parâmetro Imaginário</b> · Algés, Oeiras</span><span>geral@parametroimaginario.com · www.parametroimaginario.pt</span></div></footer>
+<script src="calc.js"></script>
+<script src="financas.js"></script>
+</body>
+</html>
