@@ -352,26 +352,30 @@ function obraHtml(o){
 }
 
 /* ---------- movements (database) ---------- */
-const MF = { mes: today().slice(0, 7), tipo: "", cat: "", obra: "" };
+const MF = { mes: today().slice(0, 7), tipo: "", cat: "", obra: "", ord: "maior" };
+const ORD = { maior: (a, b) => num(b.valor) - num(a.valor) || b.data.localeCompare(a.data), menor: (a, b) => num(a.valor) - num(b.valor) || b.data.localeCompare(a.data), recente: (a, b) => b.data.localeCompare(a.data) || num(b.valor) - num(a.valor), antigo: (a, b) => a.data.localeCompare(b.data) || num(b.valor) - num(a.valor) };
+/* movements plus the salaries paid through the team page, as one list in the chosen order */
 function movRows(){
-  return FIN.movs.filter(m => (!MF.mes || ym(m.data) === MF.mes) && (!MF.tipo || m.tipo === MF.tipo) && (!MF.cat || m.cat === MF.cat) && (!MF.obra || m.obra === MF.obra)).sort((a, b) => b.data.localeCompare(a.data));
+  const M = FIN.movs.filter(m => (!MF.mes || ym(m.data) === MF.mes) && (!MF.tipo || m.tipo === MF.tipo) && (!MF.cat || m.cat === MF.cat) && (!MF.obra || m.obra === MF.obra));
+  const salOk = (!MF.tipo || MF.tipo === "saida") && (!MF.cat || MF.cat === "Salários") && !MF.obra;
+  const S = salOk ? cash(MF.mes ? `${MF.mes}-01` : FIN.inicio, MF.mes ? lastDay(MF.mes) : today()).sal.map(x => ({ sal:true, data:x.P, tipo:"saida", cat:"Salários", desc:x.L.map(y => `${y.c.nome} ${eur(y.v)}`).join(", "), valor:x.total })) : [];
+  return M.concat(S).sort(ORD[MF.ord] || ORD.maior);
 }
 function renderMovs(){
-  const R = movRows(), ins = sum(R.filter(m => m.tipo === "entrada"), m => m.valor), outs = sum(R.filter(m => m.tipo === "saida"), m => m.valor);
-  const sal = !MF.tipo || MF.tipo === "saida" ? (!MF.cat || MF.cat === "Salários") && !MF.obra ? cash(MF.mes ? `${MF.mes}-01` : FIN.inicio, MF.mes ? lastDay(MF.mes) : today()).sal : [] : [];
+  const R = movRows(), ins = sum(R.filter(m => m.tipo === "entrada"), m => m.valor), outs = sum(R.filter(m => m.tipo === "saida" && !m.sal), m => m.valor), sal = R.filter(m => m.sal).map(m => ({ total:m.valor }));
   $("t-movimentos").innerHTML = `<div class="grid2">
     <section class="card"><h2>Registar movimento</h2>${movForm({})}<p class="mut" style="font-size:14px;margin:10px 0 0">Os salários não precisam de ser registados aqui: entram sozinhos quando marca a quinzena como paga.</p></section>
     <section class="card"><h2>Filtros</h2><div class="row">
       <label>Mês<input type="month" id="mf-mes" value="${esc(MF.mes)}"></label>
       <label>Tipo<select id="mf-tipo"><option value="">Todos</option><option value="entrada"${MF.tipo === "entrada" ? " selected" : ""}>Entradas</option><option value="saida"${MF.tipo === "saida" ? " selected" : ""}>Gastos</option></select></label>
       <label>Categoria<select id="mf-cat"><option value="">Todas</option>${[...CAT_IN, ...CAT_OUT].map(c => `<option${c === MF.cat ? " selected" : ""}>${esc(c)}</option>`).join("")}</select></label>
+      <label>Ordenar<select id="mf-ord"><option value="maior"${MF.ord === "maior" ? " selected" : ""}>Maior valor primeiro</option><option value="menor"${MF.ord === "menor" ? " selected" : ""}>Menor valor primeiro</option><option value="recente"${MF.ord === "recente" ? " selected" : ""}>Mais recentes primeiro</option><option value="antigo"${MF.ord === "antigo" ? " selected" : ""}>Mais antigos primeiro</option></select></label>
       <label>Obra<select id="mf-obra"><option value="">Todas</option>${FIN.obras.map(o => `<option value="${esc(o.id)}"${o.id === MF.obra ? " selected" : ""}>${esc(o.nome)}</option>`).join("")}</select></label></div>
       <div class="kpi"><div><b class="pos">${eur(ins)}</b><small>entradas</small></div><div><b class="neg">${eur(outs + sum(sal, s => s.total))}</b><small>gastos${sal.length ? " (com salários pagos)" : ""}</small></div><div><b>${eur(ins - outs - sum(sal, s => s.total))}</b><small>diferença</small></div></div>
     </section></div>
     <section class="card" style="margin-top:22px"><div class="calh"><h2>Base de dados de movimentos</h2><button id="mov-copy">Copiar para Excel</button></div>
-    <div class="scroll">${R.length || sal.length ? `<table class="db"><thead><tr><th>Dia</th><th>Tipo</th><th>Categoria</th><th>Descrição</th><th>Obra</th><th>Carro</th><th class="n">Valor</th><th></th></tr></thead><tbody>
-      ${sal.map(s => `<tr><td>${esc(short(s.P))}</td><td>Gasto</td><td>Salários</td><td>${esc(s.L.map(x => `${x.c.nome} ${eur(x.v)}`).join(", "))}</td><td></td><td></td><td class="n neg">−${eur(s.total)}</td><td class="mut">da equipa</td></tr>`).join("")}
-      ${R.map(m => `<tr><td>${esc(short(m.data))}</td><td>${m.tipo === "entrada" ? "Entrada" : "Gasto"}</td><td>${esc(m.cat)}</td><td>${esc(m.desc)}</td><td>${esc(obraNome(m.obra))}</td><td>${esc(carroNome(m.carro))}</td><td class="n ${m.tipo === "entrada" ? "pos" : "neg"}">${m.tipo === "entrada" ? "+" : "−"}${eur(num(m.valor))}</td><td><button class="ghost" data-delmov="${esc(m.id)}" aria-label="Apagar">×</button></td></tr>`).join("")}
+    <div class="scroll">${R.length ? `<table class="db"><thead><tr><th>Dia</th><th>Tipo</th><th>Categoria</th><th>Descrição</th><th>Obra</th><th>Carro</th><th class="n">Valor</th><th></th></tr></thead><tbody>
+      ${R.map(m => `<tr><td>${esc(short(m.data))}</td><td>${m.tipo === "entrada" ? "Entrada" : "Gasto"}</td><td>${esc(m.cat)}</td><td>${esc(m.desc)}</td><td>${esc(obraNome(m.obra))}</td><td>${esc(carroNome(m.carro))}</td><td class="n ${m.tipo === "entrada" ? "pos" : "neg"}">${m.tipo === "entrada" ? "+" : "−"}${eur(num(m.valor))}</td><td>${m.sal ? '<span class="mut">da equipa</span>' : `<button class="ghost" data-delmov="${esc(m.id)}" aria-label="Apagar">×</button>`}</td></tr>`).join("")}
     </tbody></table>` : `<p class="empty">Sem movimentos com estes filtros.</p>`}</div></section>`;
 }
 function movTSV(){
