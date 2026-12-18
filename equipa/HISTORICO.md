@@ -88,3 +88,10 @@ Página `/financas` (só responsável, mesma chave do `/`). Ficheiros: `financas
 - Não lê os artigos comprados (o QR não os tem): escreve-se em "O que comprou".
 
 - 18/12: o dono disse que não lia. Melhorias: (1) modo "Apontar a câmara ao QR" (getUserMedia, lê continuamente; guarda o fotograma como foto da fatura); (2) na fotografia, procura também em pedaços sobrepostos (2x2, 3x3, 5x5 ampliados até 2x). Fotos muito desfocadas continuam ilegíveis: usar o modo câmara.
+
+## Página de faturas de compras (/faturas)
+- Página própria, como a da Equipa e a das Finanças, com o mesmo link de responsável.
+- Nova fatura: câmara ao código QR ou fotografia; lê valor, data, IVA, n.º e NIF; avisa duplicados e falta do NIF da empresa; lembra o nome da loja por NIF.
+- Procurar: pesquisa livre (loja, o que comprou, NIF, n.º, valor), filtros por mês, loja, obra e categoria; ordenar por data, valor ou loja.
+- Cartões com a foto de cada fatura; abrir para ver em grande, corrigir ou apagar. "Onde compro mais" por loja. Copiar para Excel.
+- Guardam-se nos mesmos movimentos das Finanças (contam lá também). Nas Finanças fica só o botão "Ver fatura" e um link para esta página.

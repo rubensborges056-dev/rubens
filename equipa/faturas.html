@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Faturas · Parâmetro Imaginário</title>
+<link rel="icon" href="logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-admin data-fin>
+<header class="band">
+  <div class="in">
+    <div class="brand"><span class="logo" role="img" aria-label="Logótipo Parâmetro Imaginário"></span>Parâmetro Imaginário</div>
+    <div class="hrow"><h1>Faturas de compras</h1><nav class="nav" aria-label="Páginas"><a href="/">Equipa</a><a href="/financas">Finanças</a><a href="/faturas" aria-current="page">Faturas</a></nav></div>
+    <div class="stats" id="stats"></div>
+    <div class="status" id="status">A carregar…</div>
+  </div>
+</header>
+<main class="band in fin">
+  <div class="grid2">
+    <section class="card" id="nova"></section>
+    <section class="card" id="procura"></section>
+  </div>
+  <section class="card" style="margin-top:22px" id="lista"></section>
+  <section class="card" style="margin-top:22px" id="forn"></section>
+</main>
+<dialog id="dlg-cam" class="cam"><div class="camwrap"><video id="cam-video" playsinline muted></video><div class="camframe" aria-hidden="true"></div></div><p id="cam-msg" class="cammsg" role="status"></p><div class="acts" style="justify-content:flex-end"><button id="cam-close">Fechar</button></div></dialog>
+<dialog id="dlg-ver" class="ver"><div id="ver"></div></dialog>
+<div class="toast" id="toast" role="status"></div>
+<footer class="pi band"><div class="in"><span><b>Parâmetro Imaginário</b> · Algés, Oeiras</span><span>geral@parametroimaginario.com · www.parametroimaginario.pt</span></div></footer>
+<script src="faturas.js"></script>
+</body>
+</html>

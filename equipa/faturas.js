@@ -1,0 +1,267 @@
+/* Faturas de compras · Parâmetro Imaginário
+   Photograph or scan a purchase invoice: the QR code every Portuguese invoice has (ATCUD)
+   gives amount, date, VAT, number and the supplier's NIF. Saved as a movement in the same
+   database as the Finance page, with the photo, so it counts there too. */
+(() => {
+const $ = i => document.getElementById(i);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const num = v => Number(v) || 0;
+const eur = n => new Intl.NumberFormat("pt-PT",{style:"currency",currency:"EUR",minimumFractionDigits:Number.isInteger(Math.round((n||0)*100)/100)?0:2,maximumFractionDigits:2}).format(n||0);
+const sum = (L, f = x => x) => L.reduce((a, x) => a + num(f(x)), 0);
+const pad = n => String(n).padStart(2, "0");
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`; };
+const fmtD = (s, o = { day:"numeric", month:"short", year:"numeric" }) => { const [y,m,d] = s.split("-").map(Number); return new Date(y,m-1,d).toLocaleDateString("pt-PT", o); };
+const mesNome = k => { const [y,m] = k.split("-").map(Number); return new Date(y,m-1,1).toLocaleDateString("pt-PT",{month:"long", year:"numeric"}); };
+const uid = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+const norm = s => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+function toast(t){ const e = $("toast"); e.textContent = t; e.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove("on"), 2200); }
+
+/* same owner key as the Team and Finance pages */
+let K = null;
+{
+  const m = location.hash.match(/k=([\w-]+)/);
+  try {
+    if (m) { K = m[1]; localStorage.setItem("equipa-k-admin", K); history.replaceState(null, "", location.pathname + location.search); }
+    else K = localStorage.getItem("equipa-k-admin");
+  } catch (_) { if (m) K = m[1]; }
+}
+async function api(method, path, body){
+  const r = await fetch(`/api/${path}?k=${encodeURIComponent(K || "")}`, { method, headers: body ? {"Content-Type":"application/json"} : {}, body: body ? JSON.stringify(body) : undefined });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) { const e = new Error(j.erro || "Não foi possível falar com o servidor."); e.status = r.status; throw e; }
+  return j;
+}
+const fotoUrl = id => `/api/foto?k=${encodeURIComponent(K || "")}&p=${encodeURIComponent(id)}`;
+
+const NIF_EMPRESA = "518526739";
+const DOCS = { FT:"Fatura", FS:"Fatura simplificada", FR:"Fatura-recibo", NC:"Nota de crédito", ND:"Nota de débito", GT:"Guia de transporte", VD:"Venda a dinheiro" };
+const CATS = ["Material","Ferramentas e equipamento","Combustível","Carro – manutenção","Subempreitadas","Marketing","Vídeo maker","Impostos e contabilidade","Outros gastos"];
+
+let FIN = null, FAT = null, ready = false;
+const F = { q:"", mes:"", obra:"", cat:"", loja:"", ord:"recente" };
+const obraNome = id => FIN.obras.find(o => o.id === id)?.nome || "";
+const carroNome = id => FIN.carros.find(c => c.id === id)?.nome || "";
+const fornecedor = nif => (FIN.fornecedores || []).find(x => x.id === nif);
+const fatDup = q => FIN.movs.find(m => m.fatura && ((q.atcud && q.atcud !== "0" && m.fatura.atcud === q.atcud && m.fatura.nif === q.nif) || (m.fatura.nif === q.nif && m.fatura.num === q.num)));
+const isInvoice = m => m.fatura || m.foto;
+const lojaOf = m => m.loja || (m.fatura ? fornecedor(m.fatura.nif)?.nome || `NIF ${m.fatura.nif}` : "Sem loja");
+
+/* ---------- reading the QR code ---------- */
+const loadQR = () => window.jsQR ? Promise.resolve() : new Promise((ok, no) => { const sc = document.createElement("script"); sc.src = "jsqr.js"; sc.onload = ok; sc.onerror = () => no(new Error("Não foi possível carregar o leitor de QR.")); document.head.append(sc); });
+const openImg = file => new Promise((ok, no) => { const u = URL.createObjectURL(file), i = new Image(); i.onload = () => ok({ i, u }); i.onerror = () => no(new Error("Não consegui abrir a fotografia.")); i.src = u; });
+const canvasOf = (img, max) => { const s = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement("canvas"); c.width = Math.round(img.naturalWidth * s); c.height = Math.round(img.naturalHeight * s); c.getContext("2d", { willReadFrequently:true }).drawImage(img, 0, 0, c.width, c.height); return c; };
+const tick = () => new Promise(r => setTimeout(r)); // let the page breathe between scans
+const scanBox = (src, x, y, w, h, max) => { // jsQR on one region, scaled to `max` px (small pieces enlarged up to 2x)
+  const s = Math.min(2, max / Math.max(w, h)), c = document.createElement("canvas"); c.width = Math.max(1, Math.round(w * s)); c.height = Math.max(1, Math.round(h * s));
+  const g = c.getContext("2d", { willReadFrequently:true }); g.drawImage(src, x, y, w, h, 0, 0, c.width, c.height);
+  const d = g.getImageData(0, 0, c.width, c.height), r = jsQR(d.data, d.width, d.height, { inversionAttempts:"attemptBoth" }); return r?.data || null;
+};
+const isFat = t => /(^|\*)A:\d{9}\*/.test(t || "") || /^A:\d{9}/.test(t || "");
+async function findQR(img){
+  if ("BarcodeDetector" in window) { try { const r = await new BarcodeDetector({ formats:["qr_code"] }).detect(img); const hit = r.find(x => isFat(x.rawValue)) || r[0]; if (hit?.rawValue) return hit.rawValue; } catch (_) {} }
+  await loadQR();
+  const W = img.naturalWidth, H = img.naturalHeight; let any = null;
+  const tryIt = async (x, y, w, h, max) => { await tick(); const t = scanBox(img, x, y, w, h, max); if (t) { if (isFat(t)) return t; any = any || t; } return null; };
+  for (const max of [1200, 2000]) { const t = await tryIt(0, 0, W, H, Math.min(max, Math.max(W, H))); if (t) return t; }
+  // the code is often a small part of the photo: look at overlapping pieces at full detail
+  for (const [n, mx] of [[2, 1400], [3, 1400], [5, 2200]]) {
+    const tw = Math.round(W / n * 1.5), th = Math.round(H / n * 1.5);
+    for (let iy = 0; iy < n; iy++) for (let ix = 0; ix < n; ix++) {
+      const x = Math.max(0, Math.min(W - tw, Math.round(ix * W / n - (tw - W / n) / 2))), y = Math.max(0, Math.min(H - th, Math.round(iy * H / n - (th - H / n) / 2)));
+      const t = await tryIt(x, y, Math.min(tw, W), Math.min(th, H), mx); if (t) return t;
+    }
+  }
+  return any;
+}
+/* live camera: point at the code, it reads continuously */
+let CAM = null;
+async function openCam(){
+  const dlg = $("dlg-cam"), v = $("cam-video"), msg = $("cam-msg");
+  msg.textContent = "A abrir a câmara…";
+  try { dlg.showModal(); } catch (_) {}
+  try {
+    await loadQR();
+    const stream = await navigator.mediaDevices.getUserMedia({ video:{ facingMode:{ ideal:"environment" }, width:{ ideal:1920 }, height:{ ideal:1080 } }, audio:false });
+    CAM = { stream, on:true }; v.srcObject = stream; await v.play();
+    msg.textContent = "Aponte ao código QR da fatura e aproxime até ficar nítido.";
+    const bd = "BarcodeDetector" in window ? new BarcodeDetector({ formats:["qr_code"] }) : null;
+    let n = 0;
+    const loop = async () => {
+      if (!CAM?.on) return;
+      if (v.videoWidth) {
+        let t = null; n++;
+        if (bd) { try { const r = await bd.detect(v); t = (r.find(x => isFat(x.rawValue)) || r[0])?.rawValue || null; } catch (_) {} }
+        if (!t) { const W = v.videoWidth, H = v.videoHeight, side = Math.min(W, H) * (n % 2 ? 0.75 : 1); t = scanBox(v, (W - side) / 2, (H - side) / 2, side, side, 900); }
+        if (t) {
+          const q = parseATCUD(t);
+          if (!q) msg.textContent = "Este código QR não é de uma fatura portuguesa. Procure o QR junto ao ATCUD.";
+          else {
+            const c = document.createElement("canvas"); c.width = v.videoWidth; c.height = v.videoHeight; c.getContext("2d").drawImage(v, 0, 0);
+            closeCam(); const blob = await new Promise(r => c.toBlob(r, "image/jpeg", .85)); useInvoice(q, t, blob, URL.createObjectURL(blob)); return;
+          }
+        }
+      }
+      setTimeout(loop, 120);
+    };
+    loop();
+  } catch (e) {
+    msg.textContent = e?.name === "NotAllowedError" ? "Sem autorização para usar a câmara. Permita o acesso à câmara nas definições do navegador, ou use \"Fotografar fatura\"." : "Não foi possível abrir a câmara neste aparelho. Use \"Fotografar fatura\".";
+  }
+}
+function closeCam(){ if (CAM) { CAM.on = false; CAM.stream?.getTracks().forEach(t => t.stop()); CAM = null; } $("cam-video").srcObject = null; try { $("dlg-cam").close(); } catch (_) {} }
+function parseATCUD(t){
+  const f = {}; String(t || "").split("*").forEach(x => { const i = x.indexOf(":"); if (i > 0) f[x.slice(0, i).trim()] = x.slice(i + 1).trim(); });
+  if (!/^\d{9}$/.test(f.A || "") || !/^\d{8}$/.test(f.F || "") || !f.O) return null;
+  return { nif:f.A, cliente:f.B || "", doc:f.D || "", data:`${f.F.slice(0, 4)}-${f.F.slice(4, 6)}-${f.F.slice(6, 8)}`, num:f.G || "", atcud:f.H || "", iva:num(f.N), total:num(f.O) };
+}
+
+async function readInvoice(file){
+  if (FAT?.url) URL.revokeObjectURL(FAT.url);
+  FAT = { estado:"lendo" }; renderNova();
+  try {
+    const { i, u } = await openImg(file), raw = await findQR(i).catch(() => null), q = parseATCUD(raw);
+    const blob = await new Promise((ok, no) => canvasOf(i, 1600).toBlob(b => b ? ok(b) : no(new Error("img")), "image/jpeg", .82));
+    useInvoice(q, raw, blob, u);
+  } catch (e) { FAT = { estado:"erro", erro:e.message }; renderNova(); }
+}
+function useInvoice(q, raw, blob, url){
+  if (FAT?.url && FAT.url !== url) URL.revokeObjectURL(FAT.url);
+  FAT = { url, estado: q ? "ok" : raw ? "outroqr" : "semqr", ...(q || {}) };
+  const fo = q && fornecedor(q.nif);
+  Object.assign(FAT, { loja: fo?.nome || "", cat: fo?.cat || "Material", valor: q ? q.total : "", dia: q ? q.data : today(), obra:"", carro:"", desc:"" });
+  const cur = FAT;
+  cur.up = fetch(`/api/foto?k=${encodeURIComponent(K)}&key=faturas&date=${cur.dia}`, { method:"POST", headers:{ "Content-Type":"image/jpeg" }, body:blob })
+    .then(r => r.json().then(j => { if (!r.ok) throw new Error(j.erro || "Foto não guardada"); cur.foto = j.id; return j.id; }))
+    .catch(e => { cur.fotoErro = e.message; return ""; });
+  renderNova();
+  (q ? (fo ? $("n-desc") : $("n-loja")) : $("n-valor"))?.focus();
+}
+
+/* ---------- page ---------- */
+async function load(){
+  try { FIN = (await api("GET", "fin")).fin; ready = true; $("status").textContent = "As faturas guardadas aqui contam também nas Finanças."; render(); }
+  catch (e) {
+    if (e.status === 401 || e.status === 403) { document.querySelector("main").innerHTML = `<section class="card lock"><h2>Link necessário</h2><p>Abra esta página pelo seu link de responsável.</p><p class="miss">Abra primeiro a página da equipa ou das finanças com o seu link; depois esta página abre sozinha.</p></section>`; $("status").textContent = " "; return; }
+    $("status").textContent = ready ? "Sem ligação: os dados podem não estar atualizados." : "Não foi possível ler os dados. Verifique a ligação à internet.";
+  }
+}
+const all = () => FIN.movs.filter(isInvoice);
+function render(){ if (!FIN) return; renderStats(); renderNova(); renderProcura(); renderLista(); }
+function renderStats(){
+  const L = all(), k = today().slice(0, 7), M = L.filter(m => m.data.slice(0, 7) === k && m.tipo === "saida");
+  const s = [[eur(sum(M, m => m.valor)), `em faturas de ${mesNome(k).split(" ")[0]}`], [eur(sum(M, m => m.fatura?.iva)), "de IVA este mês"], [String(L.length), L.length === 1 ? "fatura guardada" : "faturas guardadas"], [String(new Set(L.map(lojaOf)).size), "lojas e fornecedores"]];
+  $("stats").innerHTML = s.map(x => `<div><span class="num">${esc(x[0])}</span><small>${esc(x[1])}</small></div>`).join("");
+}
+const opts = (L, cur, first) => (first ? `<option value="">${esc(first)}</option>` : "") + L.map(([v, t]) => `<option value="${esc(v)}"${String(v) === String(cur) ? " selected" : ""}>${esc(t)}</option>`).join("");
+function renderNova(){
+  const f = FAT, el = $("nova");
+  const head = `<h2>Nova fatura</h2><div class="fatbar"><button class="pri" id="cam-btn" type="button">Apontar a câmara ao QR</button><button id="fat-btn" type="button">Fotografar ou escolher foto</button><input type="file" id="fat-file" accept="image/*" hidden></div>
+    <p class="mut" style="margin:-4px 0 12px;font-size:14px">O código QR fica no fundo da fatura, junto ao ATCUD. Com a câmara, aproxime até ler.</p>`;
+  if (!f) { el.innerHTML = head; return; }
+  if (f.estado === "lendo") { el.innerHTML = head + `<p class="fatmsg">A procurar o código QR na fotografia… (pode demorar uns segundos)</p>`; return; }
+  if (f.estado === "erro") { el.innerHTML = head + `<p class="fatmsg need">${esc(f.erro)}</p>`; return; }
+  const ok = f.estado === "ok", dup = ok && fatDup(f), semNif = ok && f.cliente !== NIF_EMPRESA;
+  const info = ok ? `<p class="fattot">${eur(f.total)} <small class="mut">${esc(DOCS[f.doc] || "Documento")} · ${esc(fmtD(f.data))}</small></p><p class="mut" style="margin:0 0 6px;font-size:14px">N.º ${esc(f.num || "—")} · NIF ${esc(f.nif)} · IVA ${eur(f.iva)}</p>`
+    : `<p class="need" style="margin:0 0 6px">${f.estado === "outroqr" ? "Li um código QR, mas não é o de uma fatura portuguesa." : "Não encontrei o código QR nesta fotografia."}</p><p style="margin:0 0 6px;font-size:15px">Tente "Apontar a câmara ao QR", ou preencha à mão: a fotografia fica guardada.</p>`;
+  el.innerHTML = head + `<div class="fatbox${ok ? "" : " warn"}">${f.url ? `<img class="fatthumb" src="${esc(f.url)}" alt="Fotografia da fatura">` : ""}<div class="fatinfo">${info}
+    ${dup ? `<p class="need" style="margin:0 0 6px">Esta fatura já foi guardada a ${esc(fmtD(dup.data))} (${eur(num(dup.valor))}).</p>` : ""}
+    ${semNif ? `<p class="paynote" style="margin:0 0 6px">${f.cliente && f.cliente !== "999999990" ? `Tem o NIF ${esc(f.cliente)}, que não é o da empresa (${NIF_EMPRESA}).` : `Não tem o NIF da empresa (${NIF_EMPRESA}): o IVA não pode ser deduzido.`}</p>` : ""}</div></div>
+    <div id="n-form"><div class="row"><label style="grid-column:span 2">Loja ou fornecedor<input id="n-loja" value="${esc(f.loja)}" placeholder="${ok && !f.loja ? "Primeira fatura deste NIF: escreva o nome" : "Ex.: Leroy Merlin"}"></label><label>Valor (€)<input type="number" id="n-valor" min="0" step="0.01" value="${esc(f.valor)}"></label></div>
+    <label>O que comprou<input id="n-desc" value="${esc(f.desc)}" placeholder="Ex.: cimento, 10 sacos de cola, tinta branca"></label>
+    <div class="row"><label>Categoria<select id="n-cat">${opts(CATS.map(c => [c, c]), f.cat)}</select></label><label>Obra<select id="n-obra">${opts(FIN.obras.filter(o => o.estado !== "perdida").map(o => [o.id, o.nome]), f.obra, "Sem obra")}</select></label><label>Dia<input type="date" id="n-dia" value="${esc(f.dia)}"></label></div>
+    ${FIN.carros.length ? `<label>Carro<select id="n-carro">${opts(FIN.carros.map(c => [c.id, c.nome]), f.carro, "Nenhum")}</select></label>` : ""}
+    <div class="acts"><button class="pri" id="n-save">Guardar fatura</button><button class="ghost" id="n-cancel">Cancelar</button></div></div>`;
+}
+function rows(){
+  const q = norm(F.q).split(/\s+/).filter(Boolean);
+  const L = all().filter(m => (!F.mes || m.data.slice(0, 7) === F.mes) && (!F.obra || m.obra === F.obra) && (!F.cat || m.cat === F.cat) && (!F.loja || lojaOf(m) === F.loja)
+    && q.every(w => norm([lojaOf(m), m.desc, m.cat, obraNome(m.obra), carroNome(m.carro), m.fatura?.nif, m.fatura?.num, m.valor, m.data].join(" ")).includes(w)));
+  const ORD = { recente:(a, b) => b.data.localeCompare(a.data) || (b.criado || "").localeCompare(a.criado || ""), antigo:(a, b) => a.data.localeCompare(b.data), maior:(a, b) => num(b.valor) - num(a.valor), menor:(a, b) => num(a.valor) - num(b.valor), loja:(a, b) => lojaOf(a).localeCompare(lojaOf(b)) || b.data.localeCompare(a.data) };
+  return L.sort(ORD[F.ord] || ORD.recente);
+}
+function renderProcura(){
+  if (document.activeElement?.id === "p-q") return;
+  const L = all(), meses = [...new Set(L.map(m => m.data.slice(0, 7)))].sort().reverse(), lojas = [...new Set(L.map(lojaOf))].sort((a, b) => a.localeCompare(b));
+  $("procura").innerHTML = `<h2>Procurar</h2>
+    <label>Pesquisar<input type="search" id="p-q" value="${esc(F.q)}" placeholder="Loja, o que comprou, NIF, n.º da fatura, valor…"></label>
+    <div class="row"><label>Mês<select id="p-mes">${opts(meses.map(k => [k, mesNome(k)]), F.mes, "Todos os meses")}</select></label><label>Loja<select id="p-loja">${opts(lojas.map(x => [x, x]), F.loja, "Todas as lojas")}</select></label><label>Obra<select id="p-obra">${opts(FIN.obras.map(o => [o.id, o.nome]), F.obra, "Todas as obras")}</select></label></div>
+    <div class="row"><label>Categoria<select id="p-cat">${opts(CATS.map(c => [c, c]), F.cat, "Todas")}</select></label><label>Ordenar<select id="p-ord">${opts([["recente","Mais recentes primeiro"],["antigo","Mais antigas primeiro"],["maior","Maior valor primeiro"],["menor","Menor valor primeiro"],["loja","Por loja"]], F.ord)}</select></label><div style="align-self:end;padding-bottom:14px"><button class="ghost" id="p-limpar">Limpar filtros</button></div></div>`;
+}
+function renderLista(){
+  const R = rows(), tot = sum(R.filter(m => m.tipo === "saida"), m => m.valor) - sum(R.filter(m => m.tipo === "entrada"), m => m.valor), iva = sum(R, m => m.fatura?.iva);
+  $("lista").innerHTML = `<div class="calh"><h2>Faturas · ${R.length}</h2><button id="p-copy">Copiar para Excel</button></div>
+    <p style="margin:0 0 14px">Total: <b>${eur(tot)}</b> · IVA: <b>${eur(iva)}</b>${R.length !== all().length ? ` <span class="mut">(com os filtros escolhidos)</span>` : ""}</p>
+    ${R.length ? `<div class="fgrid">${R.map(m => `<button class="fcard" data-ver="${esc(m.id)}">${m.foto ? `<img src="${esc(fotoUrl(m.foto))}" alt="" loading="lazy">` : `<span class="nofoto">Sem foto</span>`}
+      <span class="fc"><b>${esc(lojaOf(m))}</b><span class="fv ${m.tipo === "entrada" ? "pos" : ""}">${m.tipo === "entrada" ? "+" : ""}${eur(num(m.valor))}</span>
+      <small>${esc(fmtD(m.data))}${m.fatura?.num ? " · " + esc(m.fatura.num) : ""}</small>${m.desc ? `<small class="fd">${esc(m.desc)}</small>` : ""}<small>${esc([m.cat, obraNome(m.obra)].filter(Boolean).join(" · "))}</small></span></button>`).join("")}</div>`
+      : `<p class="empty">${all().length ? "Nenhuma fatura com estes filtros." : "Ainda não há faturas. Use \"Apontar a câmara ao QR\" para guardar a primeira."}</p>`}`;
+  const by = {}; R.filter(m => m.tipo === "saida").forEach(m => { const k = lojaOf(m); (by[k] = by[k] || { n:0, v:0 }); by[k].n++; by[k].v += num(m.valor); });
+  const T = Object.entries(by).sort((a, b) => b[1].v - a[1].v);
+  $("forn").innerHTML = `<h2>Onde compro mais</h2>${T.length ? `<table class="mini"><thead><tr><th>Loja ou fornecedor</th><th class="n">Faturas</th><th class="n">Total</th><th class="n">%</th></tr></thead><tbody>${T.map(([k, x]) => `<tr><td><button class="link" data-loja="${esc(k)}">${esc(k)}</button></td><td class="n">${x.n}</td><td class="n">${eur(x.v)}</td><td class="n">${tot ? Math.round(x.v / tot * 100) : 0}%</td></tr>`).join("")}</tbody></table>` : `<p class="empty" style="margin:0">Sem compras com estes filtros.</p>`}`;
+}
+function verHtml(m){
+  return `${m.foto ? `<a href="${esc(fotoUrl(m.foto))}" target="_blank" rel="noopener"><img class="verimg" src="${esc(fotoUrl(m.foto))}" alt="Fotografia da fatura"></a>` : ""}
+    <div class="verinfo"><p class="fattot">${eur(num(m.valor))} <small class="mut">${esc(fmtD(m.data))}</small></p>
+    ${m.fatura ? `<p class="mut" style="margin:0 0 10px;font-size:14px">${esc(DOCS[m.fatura.doc] || "Documento")} n.º ${esc(m.fatura.num || "—")} · NIF ${esc(m.fatura.nif)} · IVA ${eur(m.fatura.iva)}</p>` : ""}
+    <div class="row"><label style="grid-column:span 2">Loja ou fornecedor<input id="v-loja" value="${esc(m.loja || "")}"></label><label>Valor (€)<input type="number" id="v-valor" step="0.01" value="${esc(m.valor)}"></label></div>
+    <label>O que comprou<input id="v-desc" value="${esc(m.desc || "")}"></label>
+    <div class="row"><label>Categoria<select id="v-cat">${opts([...new Set([...CATS, m.cat].filter(Boolean))].map(c => [c, c]), m.cat)}</select></label><label>Obra<select id="v-obra">${opts(FIN.obras.map(o => [o.id, o.nome]), m.obra, "Sem obra")}</select></label><label>Dia<input type="date" id="v-dia" value="${esc(m.data)}"></label></div>
+    <div class="acts"><button class="pri" data-vsave="${esc(m.id)}">Guardar alterações</button><button class="ghost" data-vdel="${esc(m.id)}">Apagar fatura</button><button id="v-close" style="margin-left:auto">Fechar</button></div></div>`;
+}
+function tsv(){
+  const c = v => String(v ?? "").replace(/[\t\n\r]+/g, " "), n = v => String(num(v)).replace(".", ",");
+  return [["Dia","Loja","NIF","N.º fatura","O que comprou","Categoria","Obra","IVA","Valor"].join("\t"), ...rows().map(m => [m.data, lojaOf(m), m.fatura?.nif, m.fatura?.num, m.desc, m.cat, obraNome(m.obra), m.fatura ? n(m.fatura.iva) : "", (m.tipo === "entrada" ? "-" : "") + n(m.valor)].map(c).join("\t"))].join("\n");
+}
+async function finOp(body){ const j = await api("POST", "fin", body); FIN = j.fin; return j; }
+const arm = (b, label, fn) => { if (b.dataset.armed) fn(); else { b.dataset.armed = 1; const t = b.textContent; b.textContent = label; b.style.color = "var(--red)"; setTimeout(() => { if (b.isConnected) { delete b.dataset.armed; b.textContent = t; b.style.color = ""; } }, 3000); } };
+
+document.addEventListener("click", async e => {
+  const b = e.target.closest("button"); if (!b || !FIN) return; const d = b.dataset;
+  if (b.id === "cam-btn") openCam();
+  else if (b.id === "cam-close") closeCam();
+  else if (b.id === "fat-btn") $("fat-file").click();
+  else if (b.id === "n-cancel") { if (FAT?.url) URL.revokeObjectURL(FAT.url); FAT = null; renderNova(); }
+  else if (b.id === "n-save") {
+    const f = FAT, v = { loja:$("n-loja").value.trim(), valor:Number($("n-valor").value), desc:$("n-desc").value.trim(), cat:$("n-cat").value, obra:$("n-obra").value, dia:$("n-dia").value, carro:$("n-carro")?.value || "" };
+    if (!(v.valor > 0)) { $("n-valor").focus(); toast("Escreva o valor"); return; }
+    if (!v.dia) { $("n-dia").focus(); toast("Escolha o dia"); return; }
+    b.disabled = true; b.textContent = "A guardar…";
+    try {
+      if (f.up) await f.up;
+      const ok = f.estado === "ok", nc = ok && f.doc === "NC";
+      const m = { id: uid("m"), tipo: nc ? "entrada" : "saida", cat: nc ? "Outras entradas" : v.cat, valor:v.valor, data:v.dia, obra:v.obra, carro:v.carro, desc:v.desc, loja:v.loja, criado:new Date().toISOString() };
+      if (f.foto) m.foto = f.foto;
+      if (ok) m.fatura = { nif:f.nif, num:f.num, atcud:f.atcud, doc:f.doc, iva:f.iva, cliente:f.cliente };
+      if (ok && v.loja) { const fo = fornecedor(f.nif); if (!fo || fo.nome !== v.loja || fo.cat !== v.cat) await finOp({ op:"upsert", key:"fornecedores", item:{ id:f.nif, nome:v.loja, cat:v.cat } }); }
+      await finOp({ op:"upsert", key:"movs", item:m });
+      if (f.url) URL.revokeObjectURL(f.url); FAT = null; render(); toast(f.foto ? "Fatura guardada" : "Fatura guardada (sem foto: " + (f.fotoErro || "falhou o envio") + ")");
+    } catch (err) { toast(err.message); b.disabled = false; b.textContent = "Guardar fatura"; }
+  }
+  else if (d.ver) { const m = FIN.movs.find(x => x.id === d.ver); if (!m) return; $("ver").innerHTML = verHtml(m); try { $("dlg-ver").showModal(); } catch (_) {} }
+  else if (b.id === "v-close") $("dlg-ver").close();
+  else if (d.vsave) {
+    const m = FIN.movs.find(x => x.id === d.vsave); if (!m) return;
+    const v = { ...m, loja:$("v-loja").value.trim(), valor:Number($("v-valor").value) || m.valor, desc:$("v-desc").value.trim(), cat:$("v-cat").value, obra:$("v-obra").value, data:$("v-dia").value || m.data };
+    b.disabled = true;
+    try { await finOp({ op:"upsert", key:"movs", item:v }); if (v.fatura?.nif && v.loja) { const fo = fornecedor(v.fatura.nif); if (!fo || fo.nome !== v.loja) await finOp({ op:"upsert", key:"fornecedores", item:{ id:v.fatura.nif, nome:v.loja, cat:v.cat } }); } $("dlg-ver").close(); render(); toast("Guardado"); }
+    catch (err) { toast(err.message); b.disabled = false; }
+  }
+  else if (d.vdel) arm(b, "Apagar de vez?", async () => { try { await finOp({ op:"remove", key:"movs", id:d.vdel }); $("dlg-ver").close(); render(); toast("Fatura apagada"); } catch (err) { toast(err.message); } });
+  else if (d.loja) { F.loja = d.loja; renderProcura(); renderLista(); $("lista").scrollIntoView(); }
+  else if (b.id === "p-limpar") { Object.assign(F, { q:"", mes:"", obra:"", cat:"", loja:"" }); renderProcura(); renderLista(); }
+  else if (b.id === "p-copy") { try { await navigator.clipboard.writeText(tsv()); toast("Tabela copiada: cole no Excel"); } catch (_) { toast("Não foi possível copiar"); } }
+});
+document.addEventListener("input", e => { const t = e.target; if (t.id === "p-q") { F.q = t.value; renderLista(); } });
+document.addEventListener("change", e => {
+  const t = e.target;
+  if (t.id === "fat-file" && t.files?.[0]) { const fl = t.files[0]; t.value = ""; readInvoice(fl); }
+  else if (t.id?.startsWith("p-") && t.id !== "p-q") { F[t.id.slice(2)] = t.value; renderLista(); }
+  else if (FAT && t.id?.startsWith("n-")) FAT[t.id.slice(2)] = t.type === "number" ? t.value : t.value; // keep what was typed if the page redraws
+});
+document.addEventListener("input", e => { const t = e.target; if (FAT && t.id?.startsWith("n-")) FAT[t.id.slice(2)] = t.value; });
+$("dlg-cam").addEventListener("close", () => { if (CAM) closeCam(); }); // Esc or back button also turns the camera off
+addEventListener("hashchange", () => { if (/k=/.test(location.hash)) location.reload(); });
+
+if (!K) { $("status").textContent = " "; document.querySelector("main").innerHTML = `<section class="card lock"><h2>Link necessário</h2><p>Abra esta página pelo seu link de responsável.</p></section>`; }
+else { load(); setInterval(() => { if (document.visibilityState === "visible" && !FAT && !$("dlg-ver").open && !document.activeElement?.closest?.("input,textarea,select")) load(); }, 90000); }
+})();
