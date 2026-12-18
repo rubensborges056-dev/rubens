@@ -115,6 +115,106 @@ function parseATCUD(t){
   return { nif:f.A, cliente:f.B || "", doc:f.D || "", data:`${f.F.slice(0, 4)}-${f.F.slice(4, 6)}-${f.F.slice(6, 8)}`, num:f.G || "", atcud:f.H || "", iva:num(f.N), total:num(f.O) };
 }
 
+
+/* ---------- reading the printed product lines (OCR on the phone, Tesseract) ---------- */
+let OCRW = null;
+const OCR = location.origin + "/ocr";
+function loadOCR(){
+  return OCRW || (OCRW = (async () => {
+    if (!window.Tesseract) await new Promise((ok, no) => { const s = document.createElement("script"); s.src = OCR + "/tesseract.min.js"; s.onload = ok; s.onerror = () => no(new Error("Não foi possível carregar o leitor de texto. Verifique a internet.")); document.head.appendChild(s); });
+    const w = await Tesseract.createWorker("por", 1, { workerPath: OCR + "/worker.min.js", corePath: OCR, langPath: OCR, gzip: true, workerBlobURL: false, logger: ocrLog });
+    await w.setParameters({ tessedit_pageseg_mode: "6", preserve_interword_spaces: "1" });
+    return w;
+  })().catch(e => { OCRW = null; throw e; }));
+}
+function ocrLog(m){
+  const el = $("ocr-msg"); if (!el) return;
+  const t = { "loading tesseract core":"A preparar o leitor de texto", "loading language traineddata":"A preparar o português", "initializing api":"A preparar", "recognizing text":"A ler o texto" }[m.status];
+  if (t) el.textContent = `${t}… ${Math.round((m.progress || 0) * 100)}%` + (m.status === "recognizing text" ? "" : " (só demora da primeira vez)");
+}
+/* grey, contrast-stretched copy: helps with thermal paper and shadows */
+function ocrCanvas(img){
+  const c = canvasOf(img, 2200), g = c.getContext("2d", { willReadFrequently:true }), d = g.getImageData(0, 0, c.width, c.height), p = d.data, h = new Uint32Array(256);
+  for (let k = 0; k < p.length; k += 4) { const v = (p[k] * 299 + p[k+1] * 587 + p[k+2] * 114) / 1000 | 0; p[k] = v; h[v]++; }
+  const n = p.length / 4; let lo = 0, hi = 255, a = 0;
+  while (lo < 255 && (a += h[lo]) < n * .01) lo++; a = 0; while (hi > 0 && (a += h[hi]) < n * .01) hi--;
+  const r = Math.max(1, hi - lo);
+  for (let k = 0; k < p.length; k += 4) { const v = Math.max(0, Math.min(255, (p[k] - lo) * 255 / r)); p[k] = p[k+1] = p[k+2] = v; }
+  g.putImageData(d, 0, 0); return c;
+}
+const SKIP = /\b(sub-?total|total|iva|nif|n\.?\s?i\.?\s?f|contribuinte|contrib|multibanco|mbway|mb way|troco|pagamento|pago|numer[aá]rio|dinheiro|visa|mastercard|maestro|cart[aã]o|atcud|fatura|factura|recibo|data|hora|operador|caixa|obrigad[oa]|taxa|incid[eê]ncia|base|a pagar|desconto|poupan[cç]a|saldo|processado|programa|certificad[oa]|original|duplicado|telefone|tlf|tel|morada|www|cliente|consumidor|documento|isento|regime|artigo \d|capital social|conserv|matr[ií]cula|c[oó]d\.? postal|vendedor|entregue|via)\b|@|https?:/i;
+/* "2 UN x 6,20", "3 x 3,10", "2UNx 6,20": quantity times unit price (a size like 5X50 is not one) */
+const QTD = /(\d+(?:[.,]\d+)?)\s*(?:un\.?|und\.?|uni\.?|unid\.?|pc\.?|kg|m2?|lt?)?\s*[x×*]\s*\d{1,6}[.,]\d{2,3}(?!\d)/i;
+const MONEY = /-?\d{1,6}[.,]\d{2}(?![\d%])/g;
+const tidy = t => { t = t.replace(/\s+/g, " ").trim(); return /[a-zà-ú]/.test(t) ? t : t.toLowerCase().replace(/^\p{L}/u, x => x.toUpperCase()); };
+const cleanName = l => l.replace(QTD, " ").replace(MONEY, " ").replace(/\b\d{6,}\b/g, " ")
+      .replace(/\d{1,2}(?:[.,]\d+)?\s*%/g, " ").replace(/\(\s*\p{L}\s*\)|€|\beur\b/giu, " ").replace(/\s\p{L}\s*$/u, "").replace(/^[\s\d.,:;*#-]{1,6}(?=\p{L})/u, "").replace(/[\s.,:;*#-]+$/, "");
+function parseItens(text){
+  const out = []; let pend = "";
+  const colQtd = /\b([q0o]td|qt\.|quant|qde)\b/i.test(text); // a "Qtd" column: the number just before the price is the quantity
+  for (const raw of String(text || "").split(/\n/)) {
+    const l = raw.replace(/[|«»_~`"]/g, " ").replace(/\s+/g, " ").trim();
+    if (l.length < 3) continue;
+    if (SKIP.test(l)) { pend = ""; continue; }
+    const mon = l.match(MONEY);
+    if (!mon) { pend = (/\p{L}{3}/u.test(l) && !/^\d+$/.test(l)) ? l : ""; continue; }
+    const valor = Number(mon[mon.length - 1].replace(",", "."));
+    const q = l.match(QTD);
+    let nome = cleanName(l);
+    if (!/\p{L}{3}/u.test(nome)) { if (!pend) continue; nome = cleanName(pend); }
+    pend = "";
+    if (!(valor > 0)) continue;
+    let qtd = q ? Number(q[1].replace(",", ".")) || 1 : 1;
+    const c = !q && colQtd && nome.match(/\s(\d{1,4}(?:[.,]\d{1,3})?)$/);
+    if (c) { qtd = Number(c[1].replace(",", ".")) || 1; nome = nome.slice(0, c.index); }
+    out.push({ nome: tidy(nome).slice(0, 120), qtd, valor, on: true });
+  }
+  return out.slice(0, 60);
+}
+const itemTxt = x => x.nome + (x.qtd && x.qtd !== 1 ? ` (${String(x.qtd).replace(".", ",")})` : "");
+function descFromOCR(f){
+  if (f.descManual) return; // the owner already wrote it by hand
+  const L = (f.ocr?.itens || []).filter(x => x.on && x.nome.trim()).map(itemTxt);
+  f.desc = [f.descBase, L.join("; ")].filter(Boolean).join(" · ").slice(0, 3000);
+  const el = $("n-desc"); if (el) el.value = f.desc;
+}
+async function readDesc(src){ // src: a File, or "mesma" for the invoice photo already taken
+  const f = FAT; if (!f) return;
+  if (!f.ocr) f.descBase = f.desc || "";
+  f.descManual = false;
+  f.ocr = { estado:"lendo" }; renderNova();
+  try {
+    let img;
+    if (src === "mesma") img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error("Não consegui abrir a fotografia.")); i.src = f.url; });
+    else {
+      const o = await openImg(src); img = o.i; f.descUrl && URL.revokeObjectURL(f.descUrl); f.descUrl = o.u;
+      const blob = await new Promise((ok, no) => canvasOf(img, 1600).toBlob(b => b ? ok(b) : no(new Error("img")), "image/jpeg", .82));
+      f.fotoDesc = ""; f.upDesc = fetch(`/api/foto?k=${encodeURIComponent(K)}&key=faturas&date=${f.dia || today()}`, { method:"POST", headers:{ "Content-Type":"image/jpeg" }, body:blob })
+        .then(r => r.json().then(j => { if (!r.ok) throw new Error(j.erro); f.fotoDesc = j.id; })).catch(() => {});
+    }
+    const w = await loadOCR(), { data } = await w.recognize(ocrCanvas(img));
+    const itens = parseItens(data.text);
+    f.ocr = { estado:"ok", texto: data.text.trim(), itens };
+    if (itens.length) descFromOCR(f);
+  } catch (e) { f.ocr = { estado:"erro", erro: e.message || "Falhou a leitura do texto." }; }
+  if (FAT === f) renderNova();
+}
+function ocrHtml(f){
+  const o = f.ocr, pick = `<input type="file" id="ocr-file" accept="image/*" hidden>`;
+  if (!o) return `<div class="ocrbox">${pick}<p class="ocrh">Produtos da fatura</p><p class="mut" style="margin:0 0 10px;font-size:14px">Tire uma fotografia às linhas dos produtos: eu leio o texto e escrevo em "O que comprou".</p>
+    <div class="fatbar" style="margin:0"><button class="pri" id="ocr-btn" type="button">Fotografar a descrição</button>${f.url ? `<button id="ocr-same" type="button">Ler da mesma fotografia</button>` : ""}</div></div>`;
+  if (o.estado === "lendo") return `<div class="ocrbox"><p class="fatmsg" id="ocr-msg" style="margin:0">A abrir a fotografia…</p></div>`;
+  const again = `<div class="fatbar" style="margin:10px 0 0">${pick}<button id="ocr-btn" type="button">Tirar outra fotografia</button>${o.itens?.length ? `<button class="ghost" id="ocr-off" type="button">Não usar os produtos</button>` : ""}</div>`;
+  if (o.estado === "erro") return `<div class="ocrbox"><p class="need" style="margin:0">${esc(o.erro)}</p>${again}</div>`;
+  const tot = sum(o.itens.filter(x => x.on), x => x.valor), ref = num(f.total || f.valor);
+  return `<div class="ocrbox">${f.descUrl ? `<img class="ocrthumb" src="${esc(f.descUrl)}" alt="">` : ""}<p class="ocrh">Produtos lidos · ${o.itens.length}</p>
+    ${o.itens.length ? `<p class="mut" style="margin:0 0 8px;font-size:14px">Já estão em "O que comprou". Corrija o nome se a leitura falhou, ou tire o visto ao que não interessa.</p>
+    <div class="ocrlist">${o.itens.map((x, i) => `<div class="ocrit"><input type="checkbox" data-oi="${i}"${x.on ? " checked" : ""} aria-label="Usar"><input data-on="${i}" value="${esc(x.nome)}" aria-label="Produto"><span class="mut">${x.qtd !== 1 ? esc(String(x.qtd).replace(".", ",")) + " ×" : ""}</span><b>${eur(x.valor)}</b></div>`).join("")}</div>
+    <p style="margin:8px 0 0;font-size:14px">Soma dos produtos: <b id="ocr-sum">${eur(tot)}</b>${ref ? ` · total da fatura ${eur(ref)}${Math.abs(tot - ref) > .05 ? ` <span class="mut">(pode faltar ou sobrar alguma linha)</span>` : " ✓"}` : ""}</p>`
+    : `<p class="need" style="margin:0 0 8px">Não encontrei linhas de produtos com preço. Pode corrigir o texto lido e usá-lo.</p>`}
+    <details${o.itens.length ? "" : " open"}><summary>Ver o texto lido</summary><textarea id="ocr-txt" rows="7">${esc(o.texto)}</textarea><button id="ocr-use" type="button" style="margin-top:8px">Usar este texto em "O que comprou"</button></details>${again}</div>`;
+}
+
 async function readInvoice(file){
   if (FAT?.url) URL.revokeObjectURL(FAT.url);
   FAT = { estado:"lendo" }; renderNova();
@@ -126,6 +226,7 @@ async function readInvoice(file){
 }
 function useInvoice(q, raw, blob, url){
   if (FAT?.url && FAT.url !== url) URL.revokeObjectURL(FAT.url);
+  if (FAT?.descUrl) URL.revokeObjectURL(FAT.descUrl);
   FAT = { url, estado: q ? "ok" : raw ? "outroqr" : "semqr", ...(q || {}) };
   const fo = q && fornecedor(q.nif);
   Object.assign(FAT, { loja: fo?.nome || "", cat: fo?.cat || "Material", valor: q ? q.total : "", dia: q ? q.data : today(), obra:"", carro:"", desc:"" });
@@ -168,6 +269,7 @@ function renderNova(){
     ${semNif ? `<p class="paynote" style="margin:0 0 6px">${f.cliente && f.cliente !== "999999990" ? `Tem o NIF ${esc(f.cliente)}, que não é o da empresa (${NIF_EMPRESA}).` : `Não tem o NIF da empresa (${NIF_EMPRESA}): o IVA não pode ser deduzido.`}</p>` : ""}</div></div>
     <div id="n-form"><div class="row"><label style="grid-column:span 2">Loja ou fornecedor<input id="n-loja" value="${esc(f.loja)}" placeholder="${ok && !f.loja ? "Primeira fatura deste NIF: escreva o nome" : "Ex.: Leroy Merlin"}"></label><label>Valor (€)<input type="number" id="n-valor" min="0" step="0.01" value="${esc(f.valor)}"></label></div>
     <label>O que comprou<input id="n-desc" value="${esc(f.desc)}" placeholder="Ex.: cimento, 10 sacos de cola, tinta branca"></label>
+    ${ocrHtml(f)}
     <div class="row"><label>Categoria<select id="n-cat">${opts(CATS.map(c => [c, c]), f.cat)}</select></label><label>Obra<select id="n-obra">${opts(FIN.obras.filter(o => o.estado !== "perdida").map(o => [o.id, o.nome]), f.obra, "Sem obra")}</select></label><label>Dia<input type="date" id="n-dia" value="${esc(f.dia)}"></label></div>
     ${FIN.carros.length ? `<label>Carro<select id="n-carro">${opts(FIN.carros.map(c => [c.id, c.nome]), f.carro, "Nenhum")}</select></label>` : ""}
     <div class="acts"><button class="pri" id="n-save">Guardar fatura</button><button class="ghost" id="n-cancel">Cancelar</button></div></div>`;
@@ -175,7 +277,7 @@ function renderNova(){
 function rows(){
   const q = norm(F.q).split(/\s+/).filter(Boolean);
   const L = all().filter(m => (!F.mes || m.data.slice(0, 7) === F.mes) && (!F.obra || m.obra === F.obra) && (!F.cat || m.cat === F.cat) && (!F.loja || lojaOf(m) === F.loja)
-    && q.every(w => norm([lojaOf(m), m.desc, m.cat, obraNome(m.obra), carroNome(m.carro), m.fatura?.nif, m.fatura?.num, m.valor, m.data].join(" ")).includes(w)));
+    && q.every(w => norm([lojaOf(m), m.desc, (m.itens || []).map(x => x.nome).join(" "), m.cat, obraNome(m.obra), carroNome(m.carro), m.fatura?.nif, m.fatura?.num, m.valor, m.data].join(" ")).includes(w)));
   const ORD = { recente:(a, b) => b.data.localeCompare(a.data) || (b.criado || "").localeCompare(a.criado || ""), antigo:(a, b) => a.data.localeCompare(b.data), maior:(a, b) => num(b.valor) - num(a.valor), menor:(a, b) => num(a.valor) - num(b.valor), loja:(a, b) => lojaOf(a).localeCompare(lojaOf(b)) || b.data.localeCompare(a.data) };
   return L.sort(ORD[F.ord] || ORD.recente);
 }
@@ -203,6 +305,8 @@ function verHtml(m){
   return `${m.foto ? `<a href="${esc(fotoUrl(m.foto))}" target="_blank" rel="noopener"><img class="verimg" src="${esc(fotoUrl(m.foto))}" alt="Fotografia da fatura"></a>` : ""}
     <div class="verinfo"><p class="fattot">${eur(num(m.valor))} <small class="mut">${esc(fmtD(m.data))}</small></p>
     ${m.fatura ? `<p class="mut" style="margin:0 0 10px;font-size:14px">${esc(DOCS[m.fatura.doc] || "Documento")} n.º ${esc(m.fatura.num || "—")} · NIF ${esc(m.fatura.nif)} · IVA ${eur(m.fatura.iva)}</p>` : ""}
+    ${m.itens?.length ? `<table class="mini" style="margin:0 0 12px"><thead><tr><th>Produto</th><th class="n">Qtd</th><th class="n">Valor</th></tr></thead><tbody>${m.itens.map(x => `<tr><td>${esc(x.nome)}</td><td class="n">${esc(String(x.qtd).replace(".", ","))}</td><td class="n">${eur(num(x.valor))}</td></tr>`).join("")}</tbody></table>` : ""}
+    ${m.fotoDesc ? `<p style="margin:0 0 12px"><a class="link" href="${esc(fotoUrl(m.fotoDesc))}" target="_blank" rel="noopener">Ver a fotografia dos produtos</a></p>` : ""}
     <div class="row"><label style="grid-column:span 2">Loja ou fornecedor<input id="v-loja" value="${esc(m.loja || "")}"></label><label>Valor (€)<input type="number" id="v-valor" step="0.01" value="${esc(m.valor)}"></label></div>
     <label>O que comprou<input id="v-desc" value="${esc(m.desc || "")}"></label>
     <div class="row"><label>Categoria<select id="v-cat">${opts([...new Set([...CATS, m.cat].filter(Boolean))].map(c => [c, c]), m.cat)}</select></label><label>Obra<select id="v-obra">${opts(FIN.obras.map(o => [o.id, o.nome]), m.obra, "Sem obra")}</select></label><label>Dia<input type="date" id="v-dia" value="${esc(m.data)}"></label></div>
@@ -220,6 +324,10 @@ document.addEventListener("click", async e => {
   if (b.id === "cam-btn") openCam();
   else if (b.id === "cam-close") closeCam();
   else if (b.id === "fat-btn") $("fat-file").click();
+  else if (b.id === "ocr-btn") $("ocr-file").click();
+  else if (b.id === "ocr-same") readDesc("mesma");
+  else if (b.id === "ocr-off") { FAT.ocr.itens.forEach(x => x.on = false); descFromOCR(FAT); renderNova(); }
+  else if (b.id === "ocr-use") { FAT.ocr.itens = []; FAT.descManual = false; FAT.desc = [FAT.descBase, $("ocr-txt").value.replace(/\s*\n\s*/g, "; ").trim()].filter(Boolean).join(" · ").slice(0, 3000); $("n-desc").value = FAT.desc; toast("Texto posto em \"O que comprou\""); }
   else if (b.id === "n-cancel") { if (FAT?.url) URL.revokeObjectURL(FAT.url); FAT = null; renderNova(); }
   else if (b.id === "n-save") {
     const f = FAT, v = { loja:$("n-loja").value.trim(), valor:Number($("n-valor").value), desc:$("n-desc").value.trim(), cat:$("n-cat").value, obra:$("n-obra").value, dia:$("n-dia").value, carro:$("n-carro")?.value || "" };
@@ -228,9 +336,13 @@ document.addEventListener("click", async e => {
     b.disabled = true; b.textContent = "A guardar…";
     try {
       if (f.up) await f.up;
+      if (f.upDesc) await f.upDesc;
       const ok = f.estado === "ok", nc = ok && f.doc === "NC";
       const m = { id: uid("m"), tipo: nc ? "entrada" : "saida", cat: nc ? "Outras entradas" : v.cat, valor:v.valor, data:v.dia, obra:v.obra, carro:v.carro, desc:v.desc, loja:v.loja, criado:new Date().toISOString() };
       if (f.foto) m.foto = f.foto;
+      if (f.fotoDesc) m.fotoDesc = f.fotoDesc;
+      const its = (f.ocr?.itens || []).filter(x => x.on && x.nome.trim()).map(x => ({ nome:x.nome.trim(), qtd:x.qtd, valor:x.valor }));
+      if (its.length) m.itens = its;
       if (ok) m.fatura = { nif:f.nif, num:f.num, atcud:f.atcud, doc:f.doc, iva:f.iva, cliente:f.cliente };
       if (ok && v.loja) { const fo = fornecedor(f.nif); if (!fo || fo.nome !== v.loja || fo.cat !== v.cat) await finOp({ op:"upsert", key:"fornecedores", item:{ id:f.nif, nome:v.loja, cat:v.cat } }); }
       await finOp({ op:"upsert", key:"movs", item:m });
@@ -255,10 +367,16 @@ document.addEventListener("input", e => { const t = e.target; if (t.id === "p-q"
 document.addEventListener("change", e => {
   const t = e.target;
   if (t.id === "fat-file" && t.files?.[0]) { const fl = t.files[0]; t.value = ""; readInvoice(fl); }
+  else if (t.id === "ocr-file" && t.files?.[0]) { const fl = t.files[0]; t.value = ""; readDesc(fl); }
+  else if (t.dataset?.oi && FAT?.ocr) { FAT.ocr.itens[t.dataset.oi].on = t.checked; descFromOCR(FAT); const s = $("ocr-sum"); if (s) s.textContent = eur(sum(FAT.ocr.itens.filter(x => x.on), x => x.valor)); }
   else if (t.id?.startsWith("p-") && t.id !== "p-q") { F[t.id.slice(2)] = t.value; renderLista(); }
   else if (FAT && t.id?.startsWith("n-")) FAT[t.id.slice(2)] = t.type === "number" ? t.value : t.value; // keep what was typed if the page redraws
 });
-document.addEventListener("input", e => { const t = e.target; if (FAT && t.id?.startsWith("n-")) FAT[t.id.slice(2)] = t.value; });
+document.addEventListener("input", e => {
+  const t = e.target; if (!FAT) return;
+  if (t.id?.startsWith("n-")) { FAT[t.id.slice(2)] = t.value; if (t.id === "n-desc" && FAT.ocr?.estado === "ok") FAT.descManual = true; } // typed by hand: keep as is
+  else if (t.dataset?.on && FAT.ocr) { FAT.ocr.itens[t.dataset.on].nome = t.value; descFromOCR(FAT); }
+});
 $("dlg-cam").addEventListener("close", () => { if (CAM) closeCam(); }); // Esc or back button also turns the camera off
 addEventListener("hashchange", () => { if (/k=/.test(location.hash)) location.reload(); });
 

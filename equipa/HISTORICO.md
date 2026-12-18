@@ -95,3 +95,9 @@ Página `/financas` (só responsável, mesma chave do `/`). Ficheiros: `financas
 - Procurar: pesquisa livre (loja, o que comprou, NIF, n.º, valor), filtros por mês, loja, obra e categoria; ordenar por data, valor ou loja.
 - Cartões com a foto de cada fatura; abrir para ver em grande, corrigir ou apagar. "Onde compro mais" por loja. Copiar para Excel.
 - Guardam-se nos mesmos movimentos das Finanças (contam lá também). Nas Finanças fica só o botão "Ver fatura" e um link para esta página.
+
+## Faturas: ler os produtos da fotografia (texto)
+- Depois do QR, botão "Fotografar a descrição" (ou "Ler da mesma fotografia"): o telemóvel lê o texto impresso (Tesseract, em português, sem serviços pagos) e tira as linhas de produtos com preço e quantidade.
+- Os produtos vão logo para "O que comprou"; dá para corrigir nomes, tirar o visto, ou usar o texto todo. Mostra a soma dos produtos ao lado do total da fatura.
+- Guarda-se a lista de produtos e a foto da descrição; a pesquisa encontra a fatura pelo nome de um produto.
+- Os ficheiros do leitor (equipa/ocr/) não estão no repositório: o build.sh copia-os de node_modules na construção.

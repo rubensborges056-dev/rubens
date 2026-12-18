@@ -164,3 +164,13 @@ dialog.ver{width:min(96vw,900px)}#ver{display:grid;grid-template-columns:minmax(
 @media(max-width:700px){#ver{grid-template-columns:1fr}.verimg{max-height:45vh}}
 .fatlink{margin:0 0 14px}
 #forn button.link{border:0;padding:0;min-height:0;background:none;color:var(--blue);text-decoration:underline;font-weight:600;text-align:left}
+/* product lines read from a photo */
+.ocrbox{border:2px dashed var(--line);border-radius:6px;padding:12px 14px;margin:0 0 14px}
+.ocrh{font-weight:800;margin:0 0 4px}
+.ocrthumb{float:right;width:64px;height:64px;object-fit:cover;border-radius:4px;margin:0 0 6px 10px}
+.ocrlist{display:grid;gap:6px;clear:both}
+.ocrit{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:8px;align-items:center}
+.ocrit input[type=checkbox]{width:22px;height:22px;min-height:0}
+.ocrit input:not([type]){min-height:38px;padding:6px 10px;font-size:15px}
+.ocrit b{font-size:15px;white-space:nowrap}
+.ocrbox details{margin-top:10px}.ocrbox summary{cursor:pointer;color:var(--blue);font-weight:600}.ocrbox textarea{margin-top:8px;font-size:14px}
