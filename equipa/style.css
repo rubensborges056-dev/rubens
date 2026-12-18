@@ -152,3 +152,5 @@ td.n,th.n{text-align:right;white-space:nowrap}table.mini{width:100%;border-colla
 .fatbox{display:flex;gap:14px;align-items:flex-start;border:2px solid var(--blue);border-radius:6px;padding:12px;margin-bottom:14px}.fatbox.warn{border-color:var(--red)}
 .fatthumb{width:90px;max-height:140px;object-fit:cover;border-radius:4px;flex:none}.fatinfo{flex:1;min-width:0}.fattot{margin:0;font-size:26px;font-weight:800;letter-spacing:-.02em}.fattot small{font-size:14px;font-weight:600}
 .tabs button{flex:none}
+dialog.cam{padding:12px;width:min(96vw,640px)}.camwrap{position:relative;background:#000;border-radius:6px;overflow:hidden}.camwrap video{display:block;width:100%;max-height:70vh;object-fit:cover}
+.camframe{position:absolute;left:50%;top:50%;width:min(60vw,300px);aspect-ratio:1;transform:translate(-50%,-50%);border:3px solid #fff;border-radius:10px;box-shadow:0 0 0 2000px rgba(0,0,0,.35)}.cammsg{margin:10px 0 0;font-weight:600}

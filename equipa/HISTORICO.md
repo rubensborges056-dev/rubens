@@ -86,3 +86,5 @@ Página `/financas` (só responsável, mesma chave do `/`). Ficheiros: `financas
 - Nome da loja: escrito à mão na primeira vez, guardado em `fin.fornecedores` [{id:NIF, nome, cat}] e reconhecido depois.
 - A foto vai para `fotos/faturas/...` (api/foto com key=faturas, só o responsável vê); o movimento guarda `foto`, `loja`, `fatura:{nif,num,atcud,doc,iva,cliente}`. "Ver fatura" na tabela; Excel inclui Loja, NIF, N.º e IVA.
 - Não lê os artigos comprados (o QR não os tem): escreve-se em "O que comprou".
+
+- 18/12: o dono disse que não lia. Melhorias: (1) modo "Apontar a câmara ao QR" (getUserMedia, lê continuamente; guarda o fotograma como foto da fatura); (2) na fotografia, procura também em pedaços sobrepostos (2x2, 3x3, 5x5 ampliados até 2x). Fotos muito desfocadas continuam ilegíveis: usar o modo câmara.

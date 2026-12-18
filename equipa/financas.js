@@ -359,15 +359,65 @@ const fotoUrl = id => `/api/foto?k=${encodeURIComponent(K || "")}&p=${encodeURIC
 const loadQR = () => window.jsQR ? Promise.resolve() : new Promise((ok, no) => { const sc = document.createElement("script"); sc.src = "jsqr.js"; sc.onload = ok; sc.onerror = () => no(new Error("Não foi possível carregar o leitor de QR.")); document.head.append(sc); });
 const openImg = file => new Promise((ok, no) => { const u = URL.createObjectURL(file), i = new Image(); i.onload = () => ok({ i, u }); i.onerror = () => no(new Error("Não consegui abrir a fotografia.")); i.src = u; });
 const canvasOf = (img, max) => { const s = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement("canvas"); c.width = Math.round(img.naturalWidth * s); c.height = Math.round(img.naturalHeight * s); c.getContext("2d", { willReadFrequently:true }).drawImage(img, 0, 0, c.width, c.height); return c; };
+const tick = () => new Promise(r => setTimeout(r)); // let the page breathe between scans
+const scanBox = (src, x, y, w, h, max) => { // jsQR on one region, scaled to `max` px (small pieces enlarged up to 2x)
+  const s = Math.min(2, max / Math.max(w, h)), c = document.createElement("canvas"); c.width = Math.max(1, Math.round(w * s)); c.height = Math.max(1, Math.round(h * s));
+  const g = c.getContext("2d", { willReadFrequently:true }); g.drawImage(src, x, y, w, h, 0, 0, c.width, c.height);
+  const d = g.getImageData(0, 0, c.width, c.height), r = jsQR(d.data, d.width, d.height, { inversionAttempts:"attemptBoth" }); return r?.data || null;
+};
+const isFat = t => /(^|\*)A:\d{9}\*/.test(t || "") || /^A:\d{9}/.test(t || "");
 async function findQR(img){
-  if ("BarcodeDetector" in window) { try { const r = await new BarcodeDetector({ formats:["qr_code"] }).detect(img); const hit = r.find(x => /A:\d+\*/.test(x.rawValue || "")) || r[0]; if (hit?.rawValue) return hit.rawValue; } catch (_) {} }
+  if ("BarcodeDetector" in window) { try { const r = await new BarcodeDetector({ formats:["qr_code"] }).detect(img); const hit = r.find(x => isFat(x.rawValue)) || r[0]; if (hit?.rawValue) return hit.rawValue; } catch (_) {} }
   await loadQR();
-  for (const max of [1400, 900, 2200, 650]) { // a photo of a whole invoice: try a few sizes
-    const c = canvasOf(img, max), d = c.getContext("2d").getImageData(0, 0, c.width, c.height), r = jsQR(d.data, d.width, d.height, { inversionAttempts:"attemptBoth" });
-    if (r?.data) return r.data;
+  const W = img.naturalWidth, H = img.naturalHeight; let any = null;
+  const tryIt = async (x, y, w, h, max) => { await tick(); const t = scanBox(img, x, y, w, h, max); if (t) { if (isFat(t)) return t; any = any || t; } return null; };
+  for (const max of [1200, 2000]) { const t = await tryIt(0, 0, W, H, Math.min(max, Math.max(W, H))); if (t) return t; }
+  // the code is often a small part of the photo: look at overlapping pieces at full detail
+  for (const [n, mx] of [[2, 1400], [3, 1400], [5, 2200]]) {
+    const tw = Math.round(W / n * 1.5), th = Math.round(H / n * 1.5);
+    for (let iy = 0; iy < n; iy++) for (let ix = 0; ix < n; ix++) {
+      const x = Math.max(0, Math.min(W - tw, Math.round(ix * W / n - (tw - W / n) / 2))), y = Math.max(0, Math.min(H - th, Math.round(iy * H / n - (th - H / n) / 2)));
+      const t = await tryIt(x, y, Math.min(tw, W), Math.min(th, H), mx); if (t) return t;
+    }
   }
-  return null;
+  return any;
 }
+/* live camera: point at the code, it reads continuously */
+let CAM = null;
+async function openCam(){
+  const dlg = $("dlg-cam"), v = $("cam-video"), msg = $("cam-msg");
+  msg.textContent = "A abrir a câmara…";
+  try { dlg.showModal(); } catch (_) {}
+  try {
+    await loadQR();
+    const stream = await navigator.mediaDevices.getUserMedia({ video:{ facingMode:{ ideal:"environment" }, width:{ ideal:1920 }, height:{ ideal:1080 } }, audio:false });
+    CAM = { stream, on:true }; v.srcObject = stream; await v.play();
+    msg.textContent = "Aponte ao código QR da fatura e aproxime até ficar nítido.";
+    const bd = "BarcodeDetector" in window ? new BarcodeDetector({ formats:["qr_code"] }) : null;
+    let n = 0;
+    const loop = async () => {
+      if (!CAM?.on) return;
+      if (v.videoWidth) {
+        let t = null; n++;
+        if (bd) { try { const r = await bd.detect(v); t = (r.find(x => isFat(x.rawValue)) || r[0])?.rawValue || null; } catch (_) {} }
+        if (!t) { const W = v.videoWidth, H = v.videoHeight, side = Math.min(W, H) * (n % 2 ? 0.75 : 1); t = scanBox(v, (W - side) / 2, (H - side) / 2, side, side, 900); }
+        if (t) {
+          const q = parseATCUD(t);
+          if (!q) msg.textContent = "Este código QR não é de uma fatura portuguesa. Procure o QR junto ao ATCUD.";
+          else {
+            const c = document.createElement("canvas"); c.width = v.videoWidth; c.height = v.videoHeight; c.getContext("2d").drawImage(v, 0, 0);
+            closeCam(); const blob = await new Promise(r => c.toBlob(r, "image/jpeg", .85)); useInvoice(q, t, blob, URL.createObjectURL(blob)); return;
+          }
+        }
+      }
+      setTimeout(loop, 120);
+    };
+    loop();
+  } catch (e) {
+    msg.textContent = e?.name === "NotAllowedError" ? "Sem autorização para usar a câmara. Permita o acesso à câmara nas definições do navegador, ou use \"Fotografar fatura\"." : "Não foi possível abrir a câmara neste aparelho. Use \"Fotografar fatura\".";
+  }
+}
+function closeCam(){ if (CAM) { CAM.on = false; CAM.stream?.getTracks().forEach(t => t.stop()); CAM = null; } $("cam-video").srcObject = null; try { $("dlg-cam").close(); } catch (_) {} }
 function parseATCUD(t){
   const f = {}; String(t || "").split("*").forEach(x => { const i = x.indexOf(":"); if (i > 0) f[x.slice(0, i).trim()] = x.slice(i + 1).trim(); });
   if (!/^\d{9}$/.test(f.A || "") || !/^\d{8}$/.test(f.F || "") || !f.O) return null;
@@ -381,26 +431,30 @@ async function readInvoice(file){
   try {
     const { i, u } = await openImg(file), raw = await findQR(i).catch(() => null), q = parseATCUD(raw);
     const blob = await new Promise((ok, no) => canvasOf(i, 1600).toBlob(b => b ? ok(b) : no(new Error("img")), "image/jpeg", .82));
-    const date = q?.data || today();
-    FAT = { url:u, estado: q ? "ok" : raw ? "outroqr" : "semqr", ...(q || {}) };
-    if (q) { const fo = fornecedor(q.nif); FAT.loja = fo?.nome || ""; FAT.cat = fo?.cat || "Material"; FAT.tipo = q.doc === "NC" ? "entrada" : "saida"; if (q.doc === "NC") FAT.cat = "Outras entradas"; }
-    const cur = FAT;
-    cur.up = fetch(`/api/foto?k=${encodeURIComponent(K)}&key=faturas&date=${date}`, { method:"POST", headers:{ "Content-Type":"image/jpeg" }, body:blob })
-      .then(r => r.json().then(j => { if (!r.ok) throw new Error(j.erro || "Foto não guardada"); cur.foto = j.id; return j.id; }))
-      .catch(e => { cur.fotoErro = e.message; return ""; });
-    renderMovs();
-    const box = document.querySelector("#t-movimentos [data-movform]");
-    (q ? box?.querySelector("[name=desc]") : box?.querySelector("[name=valor]"))?.focus();
+    useInvoice(q, raw, blob, u);
   } catch (e) { FAT = { estado:"erro", erro:e.message }; renderMovs(); }
+}
+function useInvoice(q, raw, blob, url){
+  if (FAT?.url && FAT.url !== url) URL.revokeObjectURL(FAT.url);
+  const date = q?.data || today();
+  FAT = { url, estado: q ? "ok" : raw ? "outroqr" : "semqr", ...(q || {}) };
+  if (q) { const fo = fornecedor(q.nif); FAT.loja = fo?.nome || ""; FAT.cat = fo?.cat || "Material"; FAT.tipo = q.doc === "NC" ? "entrada" : "saida"; if (q.doc === "NC") FAT.cat = "Outras entradas"; }
+  const cur = FAT;
+  cur.up = fetch(`/api/foto?k=${encodeURIComponent(K)}&key=faturas&date=${date}`, { method:"POST", headers:{ "Content-Type":"image/jpeg" }, body:blob })
+    .then(r => r.json().then(j => { if (!r.ok) throw new Error(j.erro || "Foto não guardada"); cur.foto = j.id; return j.id; }))
+    .catch(e => { cur.fotoErro = e.message; return ""; });
+  renderMovs();
+  const box = document.querySelector("#t-movimentos [data-movform]");
+  (q ? box?.querySelector("[name=desc]") : box?.querySelector("[name=valor]"))?.focus();
 }
 function fatHtml(){
   const f = FAT;
-  const head = `<div class="fatbar"><button class="pri" id="fat-btn" type="button">Fotografar fatura</button><input type="file" id="fat-file" accept="image/*" capture="environment" hidden><span class="mut">Com o código QR da fatura visível e com boa luz.</span></div>`;
+  const head = `<div class="fatbar"><button class="pri" id="cam-btn" type="button">Apontar a câmara ao QR</button><button id="fat-btn" type="button">Fotografar fatura</button><input type="file" id="fat-file" accept="image/*" hidden></div><p class="mut" style="margin:-4px 0 12px;font-size:14px">Mais fiável: "Apontar a câmara ao QR" e aproximar até ler. Para faturas já fotografadas, use "Fotografar fatura" e escolha a foto da galeria.</p>`;
   if (!f) return head;
-  if (f.estado === "lendo") return head + `<p class="fatmsg">A ler a fatura…</p>`;
+  if (f.estado === "lendo") return head + `<p class="fatmsg">A procurar o código QR na fotografia… (pode demorar uns segundos)</p>`;
   if (f.estado === "erro") return head + `<p class="fatmsg need">${esc(f.erro)}</p>`;
   const thumb = f.url ? `<img class="fatthumb" src="${esc(f.url)}" alt="Fotografia da fatura">` : "";
-  if (f.estado !== "ok") return head + `<div class="fatbox warn">${thumb}<div><p class="need" style="margin:0 0 6px">${f.estado === "outroqr" ? "Li um código QR, mas não é o de uma fatura portuguesa." : "Não encontrei o código QR nesta fotografia."}</p><p style="margin:0 0 6px">Tire outra foto mais perto do código QR, direita e com boa luz. Ou preencha o gasto à mão em baixo: a fotografia fica guardada com ele.</p><button class="ghost" id="fat-clear" type="button">Retirar fotografia</button></div></div>`;
+  if (f.estado !== "ok") return head + `<div class="fatbox warn">${thumb}<div><p class="need" style="margin:0 0 6px">${f.estado === "outroqr" ? "Li um código QR, mas não é o de uma fatura portuguesa." : "Não encontrei o código QR nesta fotografia."}</p><p style="margin:0 0 6px">Experimente "Apontar a câmara ao QR", ou tire outra foto só do código QR, de perto e com boa luz. Também pode preencher o gasto à mão em baixo: a fotografia fica guardada com ele.</p><button class="ghost" id="fat-clear" type="button">Retirar fotografia</button></div></div>`;
   const dup = fatDup(f), semNif = f.cliente !== NIF_EMPRESA;
   return head + `<div class="fatbox">${thumb}<div class="fatinfo">
     <p class="fattot">${eur(f.total)} <small class="mut">${esc(DOCS[f.doc] || "Documento")} · ${esc(fmtD(f.data, { day:"numeric", month:"short", year:"numeric" }))}</small></p>
@@ -536,6 +590,8 @@ document.addEventListener("click", async e => {
     b.disabled = false;
   }
   else if (b.id === "fat-btn") $("fat-file").click();
+  else if (b.id === "cam-btn") openCam();
+  else if (b.id === "cam-close") closeCam();
   else if (b.id === "fat-clear") { if (FAT?.url) URL.revokeObjectURL(FAT.url); FAT = null; renderMovs(); }
   else if (d.verfat) { $("fat-big").src = fotoUrl(d.verfat); try { $("dlg-fat").showModal(); } catch (_) { open(fotoUrl(d.verfat)); } }
   else if (b.id === "fat-close") $("dlg-fat").close();
@@ -587,4 +643,5 @@ if (!K) lock(); else {
   load();
   setInterval(() => { if (document.visibilityState === "visible" && !document.activeElement?.closest?.("input,textarea,select")) load(); }, 90000);
 }
+document.getElementById("dlg-cam")?.addEventListener("close", () => { if (CAM) closeCam(); }); // Esc or back button also turns the camera off
 })();
