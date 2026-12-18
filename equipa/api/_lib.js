@@ -86,7 +86,8 @@ export function send(res, code, obj) { res.statusCode = code; res.setHeader("Con
 /* ---------- finances (fin.json) ---------- */
 export const FIN0 = () => ({
   inicio: "2026-12-17", saldoInicial: 0, metas: { mensal: 0, anual: 0 },
-  obras: [], movs: [], fixos: [], carros: [],
+  obras: [], movs: [], fixos: [], carros: [], creditos: [],
+  carro: { gasoleoMes: 0, manutModo: "fixo", manutValor: 250, manutPct: 3 },
   colabs: [
     { id: "welton", nome: "Welton", funcao: "", mensal: 2000, quinzena: 1000, equipa: "" },
     { id: "almir", nome: "Almir", funcao: "Pedreiro", mensal: 1800, quinzena: 900, equipa: "almir" },

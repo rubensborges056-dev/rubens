@@ -71,3 +71,10 @@ Página `/financas` (só responsável, mesma chave do `/`). Ficheiros: `financas
 - Página da Equipa → clicar num dia → "Plano do dia": para cada trabalhador, obra + "o que vai fazer", e uma nota para toda a equipa. Botão "Copiar do dia anterior".
 - Guardado em `config.plano.<data>` = `{texto, semObra, por:{<id>:{obra, obraNome, texto}}}`. O servidor só envia a cada trabalhador a parte dele (`por` filtrado).
 - Na página do trabalhador aparece o cartão "O meu trabalho" (hoje e próximo dia de trabalho). O registo desse dia já vem com a obra planeada escolhida.
+
+## Avisos, créditos, cartões, gasóleo e manutenção (18/12/2026)
+
+- Custos fixos por mês = salários + outros fixos + gasóleo previsto + reserva de manutenção + parcelas de créditos do mês + custo (juros/comissões) dos cartões. Seguro, IUC e inspeção já não contam aqui: ficam nos avisos e no calendário.
+- `fin.carro` = {gasoleoMes, manutModo "fixo"|"pct", manutValor (250 por defeito), manutPct}. Fundo de manutenção = soma da reserva mensal desde o início − gastos "Carro – manutenção".
+- `fin.creditos` = [{id, tipo "credito"|"cartao", nome, dia, divida, atualizado, meses:{"AAAA-MM":{valor, custo}}}]. O dono insere o valor de cada mês. Pago = movimento com ref `cr:<id>:<AAAA-MM>`.
+- Novo separador "Créditos e cartões"; no Resumo, cartão "Avisos" (atrasado / esta semana / próximos 30 dias, valores por inserir, gasóleo acima do previsto, fundo de manutenção negativo), cartão de créditos e cartão de carros.

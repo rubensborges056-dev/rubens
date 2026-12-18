@@ -1,7 +1,7 @@
 // Finances: only the owner (admin key). GET: everything. POST: set settings, or add/change/remove one item of a list.
 import { who, update, send, fin, FIN0, DATE } from "./_lib.js";
 
-const LISTS = ["obras", "movs", "fixos", "carros", "colabs"];
+const LISTS = ["obras", "movs", "fixos", "carros", "colabs", "creditos"];
 const ITEM_ID = /^[\w-]{1,40}$/;
 
 export default async function handler(req, res) {
@@ -19,11 +19,12 @@ async function run(req, res) {
   let change;
   if (b.op === "set") {
     const s = b.set && typeof b.set === "object" ? b.set : {};
-    for (const k of Object.keys(s)) if (!["inicio", "saldoInicial", "metas"].includes(k)) return send(res, 400, { erro: "Campo inválido: " + k });
+    for (const k of Object.keys(s)) if (!["inicio", "saldoInicial", "metas", "carro"].includes(k)) return send(res, 400, { erro: "Campo inválido: " + k });
     if ("inicio" in s && !DATE.test(s.inicio || "")) return send(res, 400, { erro: "Data de início inválida." });
     if ("saldoInicial" in s && !Number.isFinite(Number(s.saldoInicial))) return send(res, 400, { erro: "Saldo inválido." });
     if ("metas" in s) s.metas = { mensal: Number(s.metas?.mensal) || 0, anual: Number(s.metas?.anual) || 0 };
     if ("saldoInicial" in s) s.saldoInicial = Number(s.saldoInicial);
+    if ("carro" in s) { const c = s.carro || {}; s.carro = { gasoleoMes: Number(c.gasoleoMes) || 0, manutModo: c.manutModo === "pct" ? "pct" : "fixo", manutValor: Number(c.manutValor) || 0, manutPct: Math.min(100, Number(c.manutPct) || 0) }; }
     change = d => ({ ...d, ...s });
   } else if (b.op === "upsert" || b.op === "remove") {
     if (!LISTS.includes(b.key)) return send(res, 400, { erro: "Lista desconhecida." });

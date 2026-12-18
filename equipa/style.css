@@ -142,3 +142,8 @@ td.n,th.n{text-align:right;white-space:nowrap}table.mini{width:100%;border-colla
 .plw{border-top:1px solid var(--line);padding:8px 0 2px}.plw:first-of-type{border-top:0}.plw .row{margin:4px 0 0}
 #c-plano{border-left:6px solid var(--blue)}.plday+.plday{border-top:1px solid var(--line);margin-top:12px;padding-top:12px}.plday h4{margin:0 0 6px;font-size:15px;color:var(--mut)}
 .plobra{margin:0 0 4px;font-size:22px;font-weight:800;letter-spacing:-.02em}.pltxt{margin:0 0 6px;font-size:17px;white-space:pre-wrap}.plnota{margin:0;font-size:15px;background:var(--soft);padding:8px 10px;border-radius:4px;white-space:pre-wrap}
+/* warnings and credits */
+.ev-cr{background:#8B4FD1}
+.avcard{border-left:6px solid var(--red)}.avh{margin:12px 0 2px;font-size:14px;text-transform:uppercase;letter-spacing:.04em}.avh:first-of-type{margin-top:0}.avh.atr{color:var(--red)}.avh.sem{color:#B87400}.avh.mes{color:var(--mut)}
+.items.av.atr li>span:first-child{color:var(--red);font-weight:600}
+.crm{align-items:end}.crst{align-self:center;padding-top:18px}
