@@ -101,3 +101,4 @@ Página `/financas` (só responsável, mesma chave do `/`). Ficheiros: `financas
 - Os produtos vão logo para "O que comprou"; dá para corrigir nomes, tirar o visto, ou usar o texto todo. Mostra a soma dos produtos ao lado do total da fatura.
 - Guarda-se a lista de produtos e a foto da descrição; a pesquisa encontra a fatura pelo nome de um produto.
 - Os ficheiros do leitor (equipa/ocr/) não estão no repositório: o build.sh copia-os de node_modules na construção.
+- Ajuste: a leitura passa a apanhar também a descrição em texto sem preço por linha (faturas de serviço: "Pintura da sala…", "Mão de obra…"), junta frases partidas em várias linhas, e começa no cabeçalho "Descrição/Artigo" e acaba no "Total". O campo passou a "Descrição (o que comprou ou o que foi feito)", em caixa grande, e a caixa da foto da descrição aparece logo a seguir ao QR.

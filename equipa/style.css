@@ -174,3 +174,4 @@ dialog.ver{width:min(96vw,900px)}#ver{display:grid;grid-template-columns:minmax(
 .ocrit input:not([type]){min-height:38px;padding:6px 10px;font-size:15px}
 .ocrit b{font-size:15px;white-space:nowrap}
 .ocrbox details{margin-top:10px}.ocrbox summary{cursor:pointer;color:var(--blue);font-weight:600}.ocrbox textarea{margin-top:8px;font-size:14px}
+.fc .fd{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}

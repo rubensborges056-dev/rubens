@@ -142,33 +142,53 @@ function ocrCanvas(img){
   for (let k = 0; k < p.length; k += 4) { const v = Math.max(0, Math.min(255, (p[k] - lo) * 255 / r)); p[k] = p[k+1] = p[k+2] = v; }
   g.putImageData(d, 0, 0); return c;
 }
-const SKIP = /\b(sub-?total|total|iva|nif|n\.?\s?i\.?\s?f|contribuinte|contrib|multibanco|mbway|mb way|troco|pagamento|pago|numer[aá]rio|dinheiro|visa|mastercard|maestro|cart[aã]o|atcud|fatura|factura|recibo|data|hora|operador|caixa|obrigad[oa]|taxa|incid[eê]ncia|base|a pagar|desconto|poupan[cç]a|saldo|processado|programa|certificad[oa]|original|duplicado|telefone|tlf|tel|morada|www|cliente|consumidor|documento|isento|regime|artigo \d|capital social|conserv|matr[ií]cula|c[oó]d\.? postal|vendedor|entregue|via)\b|@|https?:/i;
+/* lines that are never part of the description */
+const SKIP = /\b(sub-?total|total|iva|nif|n\.?\s?i\.?\s?f|contribuinte|contrib|multibanco|mbway|mb way|troco|pagamento|pago|numer[aá]rio|dinheiro|visa|mastercard|maestro|cart[aã]o|atcud|fatura|factura|recibo|data|hora|operador|obrigad[oa]|incid[eê]ncia|base tribut|a pagar|poupan[cç]a|saldo|processado|programa|certificad[oa]|original|duplicado|telefone|telem[oó]vel|tlf|tel|fax|morada|www|cliente|consumidor|documento|isento|regime|capital social|conserv|matr[ií]cula|c[oó]d\.? postal|vendedor|vencimento|p[aá]gina|iban|exmo?s?)\b|@|https?:|\b\d{4}-\d{3}\b/i;
+const ADDR = /\b(rua|r\.|avenida|av\.|travessa|estrada|lote|lda|unipessoal|s\.a\.)(\s|$)/i;
+const HEAD = /^(descri[cç][aã]o|designa[cç][aã]o|artigos?|produtos?|servi[cç]os?( prestados)?|trabalhos?( realizados)?|refer[eê]ncia|c[oó]d(igo|\.)?)\b/i;
+const FOOT = /\b(sub-?total|total|incid[eê]ncia|resumo|valor a pagar|base tribut|quadro resumo)/i;
 /* "2 UN x 6,20", "3 x 3,10", "2UNx 6,20": quantity times unit price (a size like 5X50 is not one) */
 const QTD = /(\d+(?:[.,]\d+)?)\s*(?:un\.?|und\.?|uni\.?|unid\.?|pc\.?|kg|m2?|lt?)?\s*[x×*]\s*\d{1,6}[.,]\d{2,3}(?!\d)/i;
 const MONEY = /-?\d{1,6}[.,]\d{2}(?![\d%])/g;
 const tidy = t => { t = t.replace(/\s+/g, " ").trim(); return /[a-zà-ú]/.test(t) ? t : t.toLowerCase().replace(/^\p{L}/u, x => x.toUpperCase()); };
 const cleanName = l => l.replace(QTD, " ").replace(MONEY, " ").replace(/\b\d{6,}\b/g, " ")
-      .replace(/\d{1,2}(?:[.,]\d+)?\s*%/g, " ").replace(/\(\s*\p{L}\s*\)|€|\beur\b/giu, " ").replace(/\s\p{L}\s*$/u, "").replace(/^[\s\d.,:;*#-]{1,6}(?=\p{L})/u, "").replace(/[\s.,:;*#-]+$/, "");
+      .replace(/\d{1,2}(?:[.,]\d+)?\s*%/g, " ").replace(/\(\s*\p{L}\s*\)|€|\beur\b/giu, " ").replace(/\s\p{L}\s*$/u, "").replace(/^[\s\d.,:;*#-]{1,6}(?=\p{L})/u, "").replace(/[\s.,:;*#'’-]+$/, "").replace(/^['’\s]+/, "");
+/* Reads the description part of the invoice: product lines with a price, and also plain text
+   lines (a service: "Pintura da sala, incluindo preparação") that have no price of their own. */
 function parseItens(text){
-  const out = []; let pend = "";
+  const out = [];
   const colQtd = /\b([q0o]td|qt\.|quant|qde)\b/i.test(text); // a "Qtd" column: the number just before the price is the quantity
-  for (const raw of String(text || "").split(/\n/)) {
-    const l = raw.replace(/[|«»_~`"]/g, " ").replace(/\s+/g, " ").trim();
-    if (l.length < 3) continue;
-    if (SKIP.test(l)) { pend = ""; continue; }
+  let L = String(text || "").split(/\n/).map(r => r.replace(/[|«»_~`"]/g, " ").replace(/\s+/g, " ").trim()).filter(l => l.length >= 3);
+  const h = L.findIndex(l => HEAD.test(l) && !l.match(MONEY));
+  if (h >= 0) { const rest = L[h].match(/^[^:]{3,30}:\s*(.{3,})$/); L = (rest && !/^([q0o]td|pre[cç]o|valor|total|iva)\b/i.test(rest[1]) ? [rest[1]] : []).concat(L.slice(h + 1)); }
+  const e = L.findIndex(l => FOOT.test(l)); if (e >= 0) L = L.slice(0, e);
+  let pend = null; // a text line waiting: the name of the next price line, or a line of its own
+  const flush = () => {
+    if (!pend) return;
+    const t = tidy(cleanName(pend)); pend = null;
+    if (!/\p{L}{3}/u.test(t)) return;
+    const last = out[out.length - 1];
+    if (last && !/[.;:!?]$/.test(last.nome) && /^\p{Ll}/u.test(t)) last.nome = (last.nome + " " + t).slice(0, 300); // a sentence that wraps onto the next line
+    else out.push({ nome: t.slice(0, 300), qtd: 1, valor: null, on: true });
+  };
+  for (const l of L) {
     const mon = l.match(MONEY);
-    if (!mon) { pend = (/\p{L}{3}/u.test(l) && !/^\d+$/.test(l)) ? l : ""; continue; }
+    if (!mon) {
+      if (SKIP.test(l) || ADDR.test(l) || !/\p{L}{3}/u.test(l)) { flush(); continue; }
+      flush(); pend = l; continue;
+    }
+    if (SKIP.test(l)) { flush(); continue; }
     const valor = Number(mon[mon.length - 1].replace(",", "."));
     const q = l.match(QTD);
     let nome = cleanName(l);
-    if (!/\p{L}{3}/u.test(nome)) { if (!pend) continue; nome = cleanName(pend); }
-    pend = "";
+    if (!/\p{L}{3}/u.test(nome)) { if (!pend) continue; nome = cleanName(pend); pend = null; } else flush();
     if (!(valor > 0)) continue;
     let qtd = q ? Number(q[1].replace(",", ".")) || 1 : 1;
     const c = !q && colQtd && nome.match(/\s(\d{1,4}(?:[.,]\d{1,3})?)$/);
     if (c) { qtd = Number(c[1].replace(",", ".")) || 1; nome = nome.slice(0, c.index); }
-    out.push({ nome: tidy(nome).slice(0, 120), qtd, valor, on: true });
+    out.push({ nome: tidy(nome).slice(0, 300), qtd, valor, on: true });
   }
+  flush();
   return out.slice(0, 60);
 }
 const itemTxt = x => x.nome + (x.qtd && x.qtd !== 1 ? ` (${String(x.qtd).replace(".", ",")})` : "");
@@ -201,18 +221,18 @@ async function readDesc(src){ // src: a File, or "mesma" for the invoice photo a
 }
 function ocrHtml(f){
   const o = f.ocr, pick = `<input type="file" id="ocr-file" accept="image/*" hidden>`;
-  if (!o) return `<div class="ocrbox">${pick}<p class="ocrh">Produtos da fatura</p><p class="mut" style="margin:0 0 10px;font-size:14px">Tire uma fotografia às linhas dos produtos: eu leio o texto e escrevo em "O que comprou".</p>
+  if (!o) return `<div class="ocrbox">${pick}<p class="ocrh">Descrição da fatura</p><p class="mut" style="margin:0 0 10px;font-size:14px">Agora tire uma fotografia à descrição (os produtos ou o trabalho que foi feito): eu leio o texto e escrevo-o na Descrição.</p>
     <div class="fatbar" style="margin:0"><button class="pri" id="ocr-btn" type="button">Fotografar a descrição</button>${f.url ? `<button id="ocr-same" type="button">Ler da mesma fotografia</button>` : ""}</div></div>`;
   if (o.estado === "lendo") return `<div class="ocrbox"><p class="fatmsg" id="ocr-msg" style="margin:0">A abrir a fotografia…</p></div>`;
-  const again = `<div class="fatbar" style="margin:10px 0 0">${pick}<button id="ocr-btn" type="button">Tirar outra fotografia</button>${o.itens?.length ? `<button class="ghost" id="ocr-off" type="button">Não usar os produtos</button>` : ""}</div>`;
+  const again = `<div class="fatbar" style="margin:10px 0 0">${pick}<button id="ocr-btn" type="button">Tirar outra fotografia</button>${o.itens?.length ? `<button class="ghost" id="ocr-off" type="button">Não usar esta leitura</button>` : ""}</div>`;
   if (o.estado === "erro") return `<div class="ocrbox"><p class="need" style="margin:0">${esc(o.erro)}</p>${again}</div>`;
-  const tot = sum(o.itens.filter(x => x.on), x => x.valor), ref = num(f.total || f.valor);
-  return `<div class="ocrbox">${f.descUrl ? `<img class="ocrthumb" src="${esc(f.descUrl)}" alt="">` : ""}<p class="ocrh">Produtos lidos · ${o.itens.length}</p>
-    ${o.itens.length ? `<p class="mut" style="margin:0 0 8px;font-size:14px">Já estão em "O que comprou". Corrija o nome se a leitura falhou, ou tire o visto ao que não interessa.</p>
-    <div class="ocrlist">${o.itens.map((x, i) => `<div class="ocrit"><input type="checkbox" data-oi="${i}"${x.on ? " checked" : ""} aria-label="Usar"><input data-on="${i}" value="${esc(x.nome)}" aria-label="Produto"><span class="mut">${x.qtd !== 1 ? esc(String(x.qtd).replace(".", ",")) + " ×" : ""}</span><b>${eur(x.valor)}</b></div>`).join("")}</div>
-    <p style="margin:8px 0 0;font-size:14px">Soma dos produtos: <b id="ocr-sum">${eur(tot)}</b>${ref ? ` · total da fatura ${eur(ref)}${Math.abs(tot - ref) > .05 ? ` <span class="mut">(pode faltar ou sobrar alguma linha)</span>` : " ✓"}` : ""}</p>`
-    : `<p class="need" style="margin:0 0 8px">Não encontrei linhas de produtos com preço. Pode corrigir o texto lido e usá-lo.</p>`}
-    <details${o.itens.length ? "" : " open"}><summary>Ver o texto lido</summary><textarea id="ocr-txt" rows="7">${esc(o.texto)}</textarea><button id="ocr-use" type="button" style="margin-top:8px">Usar este texto em "O que comprou"</button></details>${again}</div>`;
+  const tot = sum(o.itens.filter(x => x.on && x.valor != null), x => x.valor), ref = num(f.total || f.valor);
+  return `<div class="ocrbox">${f.descUrl ? `<img class="ocrthumb" src="${esc(f.descUrl)}" alt="">` : ""}<p class="ocrh">Descrição lida · ${o.itens.length} ${o.itens.length === 1 ? "linha" : "linhas"}</p>
+    ${o.itens.length ? `<p class="mut" style="margin:0 0 8px;font-size:14px">Já está escrito na Descrição. Corrija o texto se a leitura falhou, ou tire o visto ao que não interessa.</p>
+    <div class="ocrlist">${o.itens.map((x, i) => `<div class="ocrit"><input type="checkbox" data-oi="${i}"${x.on ? " checked" : ""} aria-label="Usar"><input data-on="${i}" value="${esc(x.nome)}" aria-label="Linha da descrição"><span class="mut">${x.qtd !== 1 ? esc(String(x.qtd).replace(".", ",")) + " ×" : ""}</span><b>${x.valor != null ? eur(x.valor) : ""}</b></div>`).join("")}</div>
+    ${o.itens.some(x => x.valor != null) ? `<p style="margin:8px 0 0;font-size:14px">Soma dos produtos: <b id="ocr-sum">${eur(tot)}</b>${ref ? ` · total da fatura ${eur(ref)}${Math.abs(tot - ref) > .05 ? ` <span class="mut">(pode faltar ou sobrar alguma linha)</span>` : " ✓"}` : ""}</p>` : ""}`
+    : `<p class="need" style="margin:0 0 8px">Não consegui separar a descrição. Corrija o texto lido abaixo e carregue no botão para o usar.</p>`}
+    <details${o.itens.length ? "" : " open"}><summary>Ver o texto lido</summary><textarea id="ocr-txt" rows="7">${esc(o.texto)}</textarea><button id="ocr-use" type="button" style="margin-top:8px">Usar este texto na Descrição</button></details>${again}</div>`;
 }
 
 async function readInvoice(file){
@@ -267,9 +287,9 @@ function renderNova(){
   el.innerHTML = head + `<div class="fatbox${ok ? "" : " warn"}">${f.url ? `<img class="fatthumb" src="${esc(f.url)}" alt="Fotografia da fatura">` : ""}<div class="fatinfo">${info}
     ${dup ? `<p class="need" style="margin:0 0 6px">Esta fatura já foi guardada a ${esc(fmtD(dup.data))} (${eur(num(dup.valor))}).</p>` : ""}
     ${semNif ? `<p class="paynote" style="margin:0 0 6px">${f.cliente && f.cliente !== "999999990" ? `Tem o NIF ${esc(f.cliente)}, que não é o da empresa (${NIF_EMPRESA}).` : `Não tem o NIF da empresa (${NIF_EMPRESA}): o IVA não pode ser deduzido.`}</p>` : ""}</div></div>
-    <div id="n-form"><div class="row"><label style="grid-column:span 2">Loja ou fornecedor<input id="n-loja" value="${esc(f.loja)}" placeholder="${ok && !f.loja ? "Primeira fatura deste NIF: escreva o nome" : "Ex.: Leroy Merlin"}"></label><label>Valor (€)<input type="number" id="n-valor" min="0" step="0.01" value="${esc(f.valor)}"></label></div>
-    <label>O que comprou<input id="n-desc" value="${esc(f.desc)}" placeholder="Ex.: cimento, 10 sacos de cola, tinta branca"></label>
     ${ocrHtml(f)}
+    <div id="n-form"><div class="row"><label style="grid-column:span 2">Loja ou fornecedor<input id="n-loja" value="${esc(f.loja)}" placeholder="${ok && !f.loja ? "Primeira fatura deste NIF: escreva o nome" : "Ex.: Leroy Merlin"}"></label><label>Valor (€)<input type="number" id="n-valor" min="0" step="0.01" value="${esc(f.valor)}"></label></div>
+    <label>Descrição (o que comprou ou o que foi feito)<textarea id="n-desc" rows="4" placeholder="Ex.: cimento, 10 sacos de cola, tinta branca">${esc(f.desc)}</textarea></label>
     <div class="row"><label>Categoria<select id="n-cat">${opts(CATS.map(c => [c, c]), f.cat)}</select></label><label>Obra<select id="n-obra">${opts(FIN.obras.filter(o => o.estado !== "perdida").map(o => [o.id, o.nome]), f.obra, "Sem obra")}</select></label><label>Dia<input type="date" id="n-dia" value="${esc(f.dia)}"></label></div>
     ${FIN.carros.length ? `<label>Carro<select id="n-carro">${opts(FIN.carros.map(c => [c.id, c.nome]), f.carro, "Nenhum")}</select></label>` : ""}
     <div class="acts"><button class="pri" id="n-save">Guardar fatura</button><button class="ghost" id="n-cancel">Cancelar</button></div></div>`;
@@ -305,16 +325,16 @@ function verHtml(m){
   return `${m.foto ? `<a href="${esc(fotoUrl(m.foto))}" target="_blank" rel="noopener"><img class="verimg" src="${esc(fotoUrl(m.foto))}" alt="Fotografia da fatura"></a>` : ""}
     <div class="verinfo"><p class="fattot">${eur(num(m.valor))} <small class="mut">${esc(fmtD(m.data))}</small></p>
     ${m.fatura ? `<p class="mut" style="margin:0 0 10px;font-size:14px">${esc(DOCS[m.fatura.doc] || "Documento")} n.º ${esc(m.fatura.num || "—")} · NIF ${esc(m.fatura.nif)} · IVA ${eur(m.fatura.iva)}</p>` : ""}
-    ${m.itens?.length ? `<table class="mini" style="margin:0 0 12px"><thead><tr><th>Produto</th><th class="n">Qtd</th><th class="n">Valor</th></tr></thead><tbody>${m.itens.map(x => `<tr><td>${esc(x.nome)}</td><td class="n">${esc(String(x.qtd).replace(".", ","))}</td><td class="n">${eur(num(x.valor))}</td></tr>`).join("")}</tbody></table>` : ""}
+    ${m.itens?.length ? `<table class="mini" style="margin:0 0 12px"><thead><tr><th>Descrição</th><th class="n">Qtd</th><th class="n">Valor</th></tr></thead><tbody>${m.itens.map(x => `<tr><td>${esc(x.nome)}</td><td class="n">${esc(String(x.qtd).replace(".", ","))}</td><td class="n">${x.valor != null ? eur(num(x.valor)) : ""}</td></tr>`).join("")}</tbody></table>` : ""}
     ${m.fotoDesc ? `<p style="margin:0 0 12px"><a class="link" href="${esc(fotoUrl(m.fotoDesc))}" target="_blank" rel="noopener">Ver a fotografia dos produtos</a></p>` : ""}
     <div class="row"><label style="grid-column:span 2">Loja ou fornecedor<input id="v-loja" value="${esc(m.loja || "")}"></label><label>Valor (€)<input type="number" id="v-valor" step="0.01" value="${esc(m.valor)}"></label></div>
-    <label>O que comprou<input id="v-desc" value="${esc(m.desc || "")}"></label>
+    <label>Descrição<textarea id="v-desc" rows="4">${esc(m.desc || "")}</textarea></label>
     <div class="row"><label>Categoria<select id="v-cat">${opts([...new Set([...CATS, m.cat].filter(Boolean))].map(c => [c, c]), m.cat)}</select></label><label>Obra<select id="v-obra">${opts(FIN.obras.map(o => [o.id, o.nome]), m.obra, "Sem obra")}</select></label><label>Dia<input type="date" id="v-dia" value="${esc(m.data)}"></label></div>
     <div class="acts"><button class="pri" data-vsave="${esc(m.id)}">Guardar alterações</button><button class="ghost" data-vdel="${esc(m.id)}">Apagar fatura</button><button id="v-close" style="margin-left:auto">Fechar</button></div></div>`;
 }
 function tsv(){
   const c = v => String(v ?? "").replace(/[\t\n\r]+/g, " "), n = v => String(num(v)).replace(".", ",");
-  return [["Dia","Loja","NIF","N.º fatura","O que comprou","Categoria","Obra","IVA","Valor"].join("\t"), ...rows().map(m => [m.data, lojaOf(m), m.fatura?.nif, m.fatura?.num, m.desc, m.cat, obraNome(m.obra), m.fatura ? n(m.fatura.iva) : "", (m.tipo === "entrada" ? "-" : "") + n(m.valor)].map(c).join("\t"))].join("\n");
+  return [["Dia","Loja","NIF","N.º fatura","Descrição","Categoria","Obra","IVA","Valor"].join("\t"), ...rows().map(m => [m.data, lojaOf(m), m.fatura?.nif, m.fatura?.num, m.desc, m.cat, obraNome(m.obra), m.fatura ? n(m.fatura.iva) : "", (m.tipo === "entrada" ? "-" : "") + n(m.valor)].map(c).join("\t"))].join("\n");
 }
 async function finOp(body){ const j = await api("POST", "fin", body); FIN = j.fin; return j; }
 const arm = (b, label, fn) => { if (b.dataset.armed) fn(); else { b.dataset.armed = 1; const t = b.textContent; b.textContent = label; b.style.color = "var(--red)"; setTimeout(() => { if (b.isConnected) { delete b.dataset.armed; b.textContent = t; b.style.color = ""; } }, 3000); } };
@@ -327,7 +347,7 @@ document.addEventListener("click", async e => {
   else if (b.id === "ocr-btn") $("ocr-file").click();
   else if (b.id === "ocr-same") readDesc("mesma");
   else if (b.id === "ocr-off") { FAT.ocr.itens.forEach(x => x.on = false); descFromOCR(FAT); renderNova(); }
-  else if (b.id === "ocr-use") { FAT.ocr.itens = []; FAT.descManual = false; FAT.desc = [FAT.descBase, $("ocr-txt").value.replace(/\s*\n\s*/g, "; ").trim()].filter(Boolean).join(" · ").slice(0, 3000); $("n-desc").value = FAT.desc; toast("Texto posto em \"O que comprou\""); }
+  else if (b.id === "ocr-use") { FAT.ocr.itens = []; FAT.descManual = false; FAT.desc = [FAT.descBase, $("ocr-txt").value.replace(/\s*\n\s*/g, "; ").trim()].filter(Boolean).join(" · ").slice(0, 3000); $("n-desc").value = FAT.desc; toast("Texto posto na Descrição"); }
   else if (b.id === "n-cancel") { if (FAT?.url) URL.revokeObjectURL(FAT.url); FAT = null; renderNova(); }
   else if (b.id === "n-save") {
     const f = FAT, v = { loja:$("n-loja").value.trim(), valor:Number($("n-valor").value), desc:$("n-desc").value.trim(), cat:$("n-cat").value, obra:$("n-obra").value, dia:$("n-dia").value, carro:$("n-carro")?.value || "" };
@@ -368,7 +388,7 @@ document.addEventListener("change", e => {
   const t = e.target;
   if (t.id === "fat-file" && t.files?.[0]) { const fl = t.files[0]; t.value = ""; readInvoice(fl); }
   else if (t.id === "ocr-file" && t.files?.[0]) { const fl = t.files[0]; t.value = ""; readDesc(fl); }
-  else if (t.dataset?.oi && FAT?.ocr) { FAT.ocr.itens[t.dataset.oi].on = t.checked; descFromOCR(FAT); const s = $("ocr-sum"); if (s) s.textContent = eur(sum(FAT.ocr.itens.filter(x => x.on), x => x.valor)); }
+  else if (t.dataset?.oi && FAT?.ocr) { FAT.ocr.itens[t.dataset.oi].on = t.checked; descFromOCR(FAT); const s = $("ocr-sum"); if (s) s.textContent = eur(sum(FAT.ocr.itens.filter(x => x.on && x.valor != null), x => x.valor)); }
   else if (t.id?.startsWith("p-") && t.id !== "p-q") { F[t.id.slice(2)] = t.value; renderLista(); }
   else if (FAT && t.id?.startsWith("n-")) FAT[t.id.slice(2)] = t.type === "number" ? t.value : t.value; // keep what was typed if the page redraws
 });
