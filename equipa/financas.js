@@ -293,7 +293,7 @@ function schedLi(s){
   return `<li><span>${esc(s.desc)}${det}</span><b>${eur(s.valor)}</b>${s.paid ? `<span class="paid">pago</span><button class="link" data-unpay="${esc(s.key)}">Desfazer</button>` : `<button class="link" data-pay="${esc(s.key)}">Marcar como pago</button>`}</li>`;
 }
 function movLi(m){
-  const extra = [m.cat, m.obra && obraNome(m.obra), m.carro && carroNome(m.carro), m.desc].filter(Boolean).map(esc).join(" · ");
+  const extra = [m.cat, m.loja, m.obra && obraNome(m.obra), m.carro && carroNome(m.carro), m.desc].filter(Boolean).map(esc).join(" · ");
   return `<li><span>${m.tipo === "entrada" ? "Entrada" : "Gasto"}<small>${extra}</small></span><b class="${m.tipo === "entrada" ? "pos" : "neg"}">${m.tipo === "entrada" ? "+" : "−"}${eur(num(m.valor))}</b><button class="ghost" data-delmov="${esc(m.id)}" aria-label="Apagar movimento">×</button></li>`;
 }
 function catOpts(tipo, cur){ return (tipo === "entrada" ? CAT_IN : CAT_OUT).map(c => `<option${c === cur ? " selected" : ""}>${esc(c)}</option>`).join(""); }
@@ -302,11 +302,11 @@ function movForm(o = {}){
   return `<div class="movform" data-movform><div class="row">
     <label>Tipo<select name="tipo"><option value="saida"${tipo === "saida" ? " selected" : ""}>Gasto</option><option value="entrada"${tipo === "entrada" ? " selected" : ""}>Entrada de dinheiro</option></select></label>
     <label>Categoria<select name="cat">${catOpts(tipo, o.cat)}</select></label>
-    <label>Valor (€)<input type="number" name="valor" min="0" step="0.01" inputmode="decimal"></label>
+    <label>Valor (€)<input type="number" name="valor" min="0" step="0.01" inputmode="decimal" value="${esc(o.valor ?? "")}"></label>
     <label>Dia<input type="date" name="data" value="${esc(o.data || today())}"></label></div>
     <div class="row"><label>Obra<select name="obra"><option value="">Sem obra</option>${FIN.obras.filter(x => x.estado !== "perdida").map(x => `<option value="${esc(x.id)}"${x.id === o.obra ? " selected" : ""}>${esc(x.nome)}</option>`).join("")}</select></label>
     ${FIN.carros.length ? `<label>Carro<select name="carro"><option value="">Nenhum</option>${FIN.carros.map(c => `<option value="${esc(c.id)}">${esc(c.nome)}</option>`).join("")}</select></label>` : ""}
-    <label style="grid-column:span 2">Descrição<input type="text" name="desc" placeholder="Ex.: Gasóleo, Leroy Merlin, sinal do cliente"></label></div>
+    <label style="grid-column:span 2">${o.fat ? "O que comprou" : "Descrição"}<input type="text" name="desc" placeholder="${o.fat ? "Ex.: cimento, 10 sacos de cola, tinta branca" : "Ex.: Gasóleo, Leroy Merlin, sinal do cliente"}"></label></div>
     <button class="pri" data-addmov>Guardar movimento</button></div>`;
 }
 
@@ -351,6 +351,67 @@ function obraHtml(o){
       <p class="mut" style="font-size:14px;margin:8px 0 0">Só as obras "Em curso" aparecem na página dos trabalhadores. A faturação conta as obras fechadas, em curso e concluídas, na data em que fecharam.</p></div>`;
 }
 
+/* ---------- invoices: read the QR code that every Portuguese invoice has (ATCUD) ---------- */
+const NIF_EMPRESA = "518526739";
+const DOCS = { FT:"Fatura", FS:"Fatura simplificada", FR:"Fatura-recibo", NC:"Nota de crédito", ND:"Nota de débito", GT:"Guia de transporte", VD:"Venda a dinheiro" };
+let FAT = null; // the invoice just read, waiting to be saved as a movement
+const fotoUrl = id => `/api/foto?k=${encodeURIComponent(K || "")}&p=${encodeURIComponent(id)}`;
+const loadQR = () => window.jsQR ? Promise.resolve() : new Promise((ok, no) => { const sc = document.createElement("script"); sc.src = "jsqr.js"; sc.onload = ok; sc.onerror = () => no(new Error("Não foi possível carregar o leitor de QR.")); document.head.append(sc); });
+const openImg = file => new Promise((ok, no) => { const u = URL.createObjectURL(file), i = new Image(); i.onload = () => ok({ i, u }); i.onerror = () => no(new Error("Não consegui abrir a fotografia.")); i.src = u; });
+const canvasOf = (img, max) => { const s = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement("canvas"); c.width = Math.round(img.naturalWidth * s); c.height = Math.round(img.naturalHeight * s); c.getContext("2d", { willReadFrequently:true }).drawImage(img, 0, 0, c.width, c.height); return c; };
+async function findQR(img){
+  if ("BarcodeDetector" in window) { try { const r = await new BarcodeDetector({ formats:["qr_code"] }).detect(img); const hit = r.find(x => /A:\d+\*/.test(x.rawValue || "")) || r[0]; if (hit?.rawValue) return hit.rawValue; } catch (_) {} }
+  await loadQR();
+  for (const max of [1400, 900, 2200, 650]) { // a photo of a whole invoice: try a few sizes
+    const c = canvasOf(img, max), d = c.getContext("2d").getImageData(0, 0, c.width, c.height), r = jsQR(d.data, d.width, d.height, { inversionAttempts:"attemptBoth" });
+    if (r?.data) return r.data;
+  }
+  return null;
+}
+function parseATCUD(t){
+  const f = {}; String(t || "").split("*").forEach(x => { const i = x.indexOf(":"); if (i > 0) f[x.slice(0, i).trim()] = x.slice(i + 1).trim(); });
+  if (!/^\d{9}$/.test(f.A || "") || !/^\d{8}$/.test(f.F || "") || !f.O) return null;
+  return { nif:f.A, cliente:f.B || "", doc:f.D || "", data:`${f.F.slice(0, 4)}-${f.F.slice(4, 6)}-${f.F.slice(6, 8)}`, num:f.G || "", atcud:f.H || "", iva:num(f.N), total:num(f.O) };
+}
+const fornecedor = nif => (FIN.fornecedores || []).find(x => x.id === nif);
+const fatDup = q => FIN.movs.find(m => m.fatura && ((q.atcud && q.atcud !== "0" && m.fatura.atcud === q.atcud && m.fatura.nif === q.nif) || (m.fatura.nif === q.nif && m.fatura.num === q.num)));
+async function readInvoice(file){
+  if (FAT?.url) URL.revokeObjectURL(FAT.url);
+  FAT = { estado:"lendo" }; renderMovs();
+  try {
+    const { i, u } = await openImg(file), raw = await findQR(i).catch(() => null), q = parseATCUD(raw);
+    const blob = await new Promise((ok, no) => canvasOf(i, 1600).toBlob(b => b ? ok(b) : no(new Error("img")), "image/jpeg", .82));
+    const date = q?.data || today();
+    FAT = { url:u, estado: q ? "ok" : raw ? "outroqr" : "semqr", ...(q || {}) };
+    if (q) { const fo = fornecedor(q.nif); FAT.loja = fo?.nome || ""; FAT.cat = fo?.cat || "Material"; FAT.tipo = q.doc === "NC" ? "entrada" : "saida"; if (q.doc === "NC") FAT.cat = "Outras entradas"; }
+    const cur = FAT;
+    cur.up = fetch(`/api/foto?k=${encodeURIComponent(K)}&key=faturas&date=${date}`, { method:"POST", headers:{ "Content-Type":"image/jpeg" }, body:blob })
+      .then(r => r.json().then(j => { if (!r.ok) throw new Error(j.erro || "Foto não guardada"); cur.foto = j.id; return j.id; }))
+      .catch(e => { cur.fotoErro = e.message; return ""; });
+    renderMovs();
+    const box = document.querySelector("#t-movimentos [data-movform]");
+    (q ? box?.querySelector("[name=desc]") : box?.querySelector("[name=valor]"))?.focus();
+  } catch (e) { FAT = { estado:"erro", erro:e.message }; renderMovs(); }
+}
+function fatHtml(){
+  const f = FAT;
+  const head = `<div class="fatbar"><button class="pri" id="fat-btn" type="button">Fotografar fatura</button><input type="file" id="fat-file" accept="image/*" capture="environment" hidden><span class="mut">Com o código QR da fatura visível e com boa luz.</span></div>`;
+  if (!f) return head;
+  if (f.estado === "lendo") return head + `<p class="fatmsg">A ler a fatura…</p>`;
+  if (f.estado === "erro") return head + `<p class="fatmsg need">${esc(f.erro)}</p>`;
+  const thumb = f.url ? `<img class="fatthumb" src="${esc(f.url)}" alt="Fotografia da fatura">` : "";
+  if (f.estado !== "ok") return head + `<div class="fatbox warn">${thumb}<div><p class="need" style="margin:0 0 6px">${f.estado === "outroqr" ? "Li um código QR, mas não é o de uma fatura portuguesa." : "Não encontrei o código QR nesta fotografia."}</p><p style="margin:0 0 6px">Tire outra foto mais perto do código QR, direita e com boa luz. Ou preencha o gasto à mão em baixo: a fotografia fica guardada com ele.</p><button class="ghost" id="fat-clear" type="button">Retirar fotografia</button></div></div>`;
+  const dup = fatDup(f), semNif = f.cliente !== NIF_EMPRESA;
+  return head + `<div class="fatbox">${thumb}<div class="fatinfo">
+    <p class="fattot">${eur(f.total)} <small class="mut">${esc(DOCS[f.doc] || "Documento")} · ${esc(fmtD(f.data, { day:"numeric", month:"short", year:"numeric" }))}</small></p>
+    <p class="mut" style="margin:0 0 8px;font-size:14px">N.º ${esc(f.num || "—")} · NIF do fornecedor ${esc(f.nif)} · IVA ${eur(f.iva)}</p>
+    <label style="margin:0 0 6px">Loja ou fornecedor<input id="fat-loja" value="${esc(f.loja || "")}" placeholder="Primeira fatura deste NIF: escreva o nome (ex.: Leroy Merlin)"></label>
+    ${dup ? `<p class="need" style="margin:0 0 6px">Esta fatura já foi registada a ${esc(short(dup.data))} (${eur(num(dup.valor))}).</p>` : ""}
+    ${semNif ? `<p class="paynote" style="margin:0 0 6px">${f.cliente && f.cliente !== "999999990" ? `Esta fatura tem o NIF ${esc(f.cliente)}, que não é o da empresa (${NIF_EMPRESA}).` : `Esta fatura não tem o NIF da empresa (${NIF_EMPRESA}): o IVA não pode ser deduzido.`}</p>` : ""}
+    <p class="mut" style="margin:0;font-size:14px">Valor, dia e categoria já estão preenchidos em baixo. Escreva o que comprou e escolha a obra, se for o caso, e carregue em Guardar movimento.</p>
+    <button class="ghost" id="fat-clear" type="button">Cancelar</button></div></div>`;
+}
+
 /* ---------- movements (database) ---------- */
 const MF = { mes: today().slice(0, 7), tipo: "", cat: "", obra: "", ord: "maior" };
 const ORD = { maior: (a, b) => num(b.valor) - num(a.valor) || b.data.localeCompare(a.data), menor: (a, b) => num(a.valor) - num(b.valor) || b.data.localeCompare(a.data), recente: (a, b) => b.data.localeCompare(a.data) || num(b.valor) - num(a.valor), antigo: (a, b) => a.data.localeCompare(b.data) || num(b.valor) - num(a.valor) };
@@ -364,7 +425,7 @@ function movRows(){
 function renderMovs(){
   const R = movRows(), ins = sum(R.filter(m => m.tipo === "entrada"), m => m.valor), outs = sum(R.filter(m => m.tipo === "saida" && !m.sal), m => m.valor), sal = R.filter(m => m.sal).map(m => ({ total:m.valor }));
   $("t-movimentos").innerHTML = `<div class="grid2">
-    <section class="card"><h2>Registar movimento</h2>${movForm({})}<p class="mut" style="font-size:14px;margin:10px 0 0">Os salários não precisam de ser registados aqui: entram sozinhos quando marca a quinzena como paga.</p></section>
+    <section class="card"><h2>Registar movimento</h2><div id="fat">${fatHtml()}</div>${movForm(FAT?.estado === "ok" ? { tipo:FAT.tipo, cat:FAT.cat, data:FAT.data, valor:FAT.total, fat:true } : {})}<p class="mut" style="font-size:14px;margin:10px 0 0">Os salários não precisam de ser registados aqui: entram sozinhos quando marca a quinzena como paga.</p></section>
     <section class="card"><h2>Filtros</h2><div class="row">
       <label>Mês<input type="month" id="mf-mes" value="${esc(MF.mes)}"></label>
       <label>Tipo<select id="mf-tipo"><option value="">Todos</option><option value="entrada"${MF.tipo === "entrada" ? " selected" : ""}>Entradas</option><option value="saida"${MF.tipo === "saida" ? " selected" : ""}>Gastos</option></select></label>
@@ -375,12 +436,12 @@ function renderMovs(){
     </section></div>
     <section class="card" style="margin-top:22px"><div class="calh"><h2>Base de dados de movimentos</h2><button id="mov-copy">Copiar para Excel</button></div>
     <div class="scroll">${R.length ? `<table class="db"><thead><tr><th>Dia</th><th>Tipo</th><th>Categoria</th><th>Descrição</th><th>Obra</th><th>Carro</th><th class="n">Valor</th><th></th></tr></thead><tbody>
-      ${R.map(m => `<tr><td>${esc(short(m.data))}</td><td>${m.tipo === "entrada" ? "Entrada" : "Gasto"}</td><td>${esc(m.cat)}</td><td>${esc(m.desc)}</td><td>${esc(obraNome(m.obra))}</td><td>${esc(carroNome(m.carro))}</td><td class="n ${m.tipo === "entrada" ? "pos" : "neg"}">${m.tipo === "entrada" ? "+" : "−"}${eur(num(m.valor))}</td><td>${m.sal ? '<span class="mut">da equipa</span>' : `<button class="ghost" data-delmov="${esc(m.id)}" aria-label="Apagar">×</button>`}</td></tr>`).join("")}
+      ${R.map(m => `<tr><td>${esc(short(m.data))}</td><td>${m.tipo === "entrada" ? "Entrada" : "Gasto"}</td><td>${esc(m.cat)}</td><td>${m.loja ? `<b>${esc(m.loja)}</b>${m.desc ? " · " : ""}` : ""}${esc(m.desc)}${m.foto ? ` <button class="link" data-verfat="${esc(m.foto)}">Ver fatura</button>` : ""}</td><td>${esc(obraNome(m.obra))}</td><td>${esc(carroNome(m.carro))}</td><td class="n ${m.tipo === "entrada" ? "pos" : "neg"}">${m.tipo === "entrada" ? "+" : "−"}${eur(num(m.valor))}</td><td>${m.sal ? '<span class="mut">da equipa</span>' : `<button class="ghost" data-delmov="${esc(m.id)}" aria-label="Apagar">×</button>`}</td></tr>`).join("")}
     </tbody></table>` : `<p class="empty">Sem movimentos com estes filtros.</p>`}</div></section>`;
 }
 function movTSV(){
   const c = v => String(v ?? "").replace(/[\t\n\r]+/g, " "), n = v => String(num(v)).replace(".", ",");
-  return [["Dia","Tipo","Categoria","Descrição","Obra","Carro","Valor"].join("\t"), ...movRows().map(m => [m.data, m.tipo === "entrada" ? "Entrada" : "Gasto", m.cat, m.desc, obraNome(m.obra), carroNome(m.carro), (m.tipo === "entrada" ? "" : "-") + n(m.valor)].map(c).join("\t"))].join("\n");
+  return [["Dia","Tipo","Categoria","Loja","NIF","N.º fatura","Descrição","Obra","Carro","IVA","Valor"].join("\t"), ...movRows().map(m => [m.data, m.tipo === "entrada" ? "Entrada" : "Gasto", m.cat, m.loja, m.fatura?.nif, m.fatura?.num, m.desc, obraNome(m.obra), carroNome(m.carro), m.fatura ? n(m.fatura.iva) : "", (m.tipo === "entrada" ? "" : "-") + n(m.valor)].map(c).join("\t"))].join("\n");
 }
 
 /* ---------- credits and credit cards: the owner types each month's amounts ---------- */
@@ -458,10 +519,26 @@ document.addEventListener("click", async e => {
     const box = b.closest("[data-movform]"), m = collect(box);
     if (!(m.valor > 0)) { box.querySelector("[name=valor]").focus(); toast("Escreva o valor"); return; }
     if (!m.data) { toast("Escolha o dia"); return; }
+    const f = FAT && box.closest("#t-movimentos") ? FAT : null;
     b.disabled = true;
-    await upsert("movs", { id: uid("m"), ...m, criado: new Date().toISOString() }, m.tipo === "entrada" ? "Entrada guardada" : "Gasto guardado");
+    if (f) {
+      if (f.up) { b.textContent = "A guardar a foto…"; await f.up; }
+      if (f.foto) m.foto = f.foto;
+      if (f.estado === "ok") {
+        m.loja = ($("fat-loja")?.value || f.loja || "").trim();
+        m.fatura = { nif:f.nif, num:f.num, atcud:f.atcud, doc:f.doc, iva:f.iva, cliente:f.cliente };
+        const fo = fornecedor(f.nif);
+        if (m.loja && (!fo || fo.nome !== m.loja || fo.cat !== m.cat)) await finOp({ op:"upsert", key:"fornecedores", item:{ id:f.nif, nome:m.loja, cat:m.cat } });
+      }
+    }
+    const ok = await upsert("movs", { id: uid("m"), ...m, criado: new Date().toISOString() }, m.tipo === "entrada" ? "Entrada guardada" : "Gasto guardado");
+    if (ok && f) { if (f.url) URL.revokeObjectURL(f.url); FAT = null; renderMovs(); }
     b.disabled = false;
   }
+  else if (b.id === "fat-btn") $("fat-file").click();
+  else if (b.id === "fat-clear") { if (FAT?.url) URL.revokeObjectURL(FAT.url); FAT = null; renderMovs(); }
+  else if (d.verfat) { $("fat-big").src = fotoUrl(d.verfat); try { $("dlg-fat").showModal(); } catch (_) { open(fotoUrl(d.verfat)); } }
+  else if (b.id === "fat-close") $("dlg-fat").close();
   else if (d.delmov) arm(b, "Apagar?", () => remove("movs", d.delmov, "Movimento apagado"));
   else if (d.pay || d.unpay) {
     const key = d.pay || d.unpay, [kind, ...rest] = key.split(":");
@@ -497,6 +574,8 @@ document.addEventListener("change", async e => {
   if (t.id === "per") { per = t.value; renderResumo(); }
   else if (t.name === "tipo" && t.closest("[data-movform]")) { const c = t.closest("[data-movform]").querySelector("[name=cat]"); c.innerHTML = catOpts(t.value); }
   else if (t.dataset.etapa) { const o = FIN.obras.find(x => x.id === obraSel), i = +t.dataset.etapa; await upsert("obras", { ...o, etapas:(o.etapas || []).map((x, j) => j === i ? { ...x, feito:t.checked, data:t.checked ? today() : "" } : x) }); }
+  else if (t.id === "fat-file" && t.files?.[0]) { const fl = t.files[0]; t.value = ""; readInvoice(fl); }
+  else if (t.id === "fat-loja" && FAT) FAT.loja = t.value;
   else if (t.id === "cr-mes" && t.value) { crMes = t.value; renderCreditos(); }
   else if (t.id && t.id.startsWith("mf-")) { MF[t.id.slice(3)] = t.value; renderMovs(); }
 });

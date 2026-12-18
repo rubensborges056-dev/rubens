@@ -78,3 +78,11 @@ Página `/financas` (só responsável, mesma chave do `/`). Ficheiros: `financas
 - `fin.carro` = {gasoleoMes, manutModo "fixo"|"pct", manutValor (250 por defeito), manutPct}. Fundo de manutenção = soma da reserva mensal desde o início − gastos "Carro – manutenção".
 - `fin.creditos` = [{id, tipo "credito"|"cartao", nome, dia, divida, atualizado, meses:{"AAAA-MM":{valor, custo}}}]. O dono insere o valor de cada mês. Pago = movimento com ref `cr:<id>:<AAAA-MM>`.
 - Novo separador "Créditos e cartões"; no Resumo, cartão "Avisos" (atrasado / esta semana / próximos 30 dias, valores por inserir, gasóleo acima do previsto, fundo de manutenção negativo), cartão de créditos e cartão de carros.
+
+## Ler faturas pelo código QR (18/12/2026)
+
+- Finanças → Movimentos → "Fotografar fatura". Lê o QR (ATCUD) da fatura no próprio telemóvel: BarcodeDetector se existir, senão `jsqr.js` (jsQR 1.4.0, Apache-2.0, servido pelo site).
+- Preenche valor (O), dia (F), categoria; mostra n.º (G), NIF fornecedor (A), IVA (N). Avisa se a fatura já foi registada e se não tem o NIF da empresa (518526739). Nota de crédito → entrada.
+- Nome da loja: escrito à mão na primeira vez, guardado em `fin.fornecedores` [{id:NIF, nome, cat}] e reconhecido depois.
+- A foto vai para `fotos/faturas/...` (api/foto com key=faturas, só o responsável vê); o movimento guarda `foto`, `loja`, `fatura:{nif,num,atcud,doc,iva,cliente}`. "Ver fatura" na tabela; Excel inclui Loja, NIF, N.º e IVA.
+- Não lê os artigos comprados (o QR não os tem): escreve-se em "O que comprou".

@@ -1,7 +1,7 @@
 // Finances: only the owner (admin key). GET: everything. POST: set settings, or add/change/remove one item of a list.
 import { who, update, send, fin, FIN0, DATE } from "./_lib.js";
 
-const LISTS = ["obras", "movs", "fixos", "carros", "colabs", "creditos"];
+const LISTS = ["obras", "movs", "fixos", "carros", "colabs", "creditos", "fornecedores"];
 const ITEM_ID = /^[\w-]{1,40}$/;
 
 export default async function handler(req, res) {

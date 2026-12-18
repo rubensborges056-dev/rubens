@@ -147,3 +147,8 @@ td.n,th.n{text-align:right;white-space:nowrap}table.mini{width:100%;border-colla
 .avcard{border-left:6px solid var(--red)}.avh{margin:12px 0 2px;font-size:14px;text-transform:uppercase;letter-spacing:.04em}.avh:first-of-type{margin-top:0}.avh.atr{color:var(--red)}.avh.sem{color:#B87400}.avh.mes{color:var(--mut)}
 .items.av.atr li>span:first-child{color:var(--red);font-weight:600}
 .crm{align-items:end}.crst{align-self:center;padding-top:18px}
+/* invoice reader */
+.fatbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px}.fatmsg{margin:0 0 12px;font-weight:600}
+.fatbox{display:flex;gap:14px;align-items:flex-start;border:2px solid var(--blue);border-radius:6px;padding:12px;margin-bottom:14px}.fatbox.warn{border-color:var(--red)}
+.fatthumb{width:90px;max-height:140px;object-fit:cover;border-radius:4px;flex:none}.fatinfo{flex:1;min-width:0}.fattot{margin:0;font-size:26px;font-weight:800;letter-spacing:-.02em}.fattot small{font-size:14px;font-weight:600}
+.tabs button{flex:none}
