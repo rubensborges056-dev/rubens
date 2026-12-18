@@ -134,7 +134,7 @@ function ocrLog(m){
 }
 /* grey, contrast-stretched copy: helps with thermal paper and shadows */
 function ocrCanvas(img){
-  const c = canvasOf(img, 2200), g = c.getContext("2d", { willReadFrequently:true }), d = g.getImageData(0, 0, c.width, c.height), p = d.data, h = new Uint32Array(256);
+  const c = canvasOf(img, 3000), g = c.getContext("2d", { willReadFrequently:true }), d = g.getImageData(0, 0, c.width, c.height), p = d.data, h = new Uint32Array(256);
   for (let k = 0; k < p.length; k += 4) { const v = (p[k] * 299 + p[k+1] * 587 + p[k+2] * 114) / 1000 | 0; p[k] = v; h[v]++; }
   const n = p.length / 4; let lo = 0, hi = 255, a = 0;
   while (lo < 255 && (a += h[lo]) < n * .01) lo++; a = 0; while (hi > 0 && (a += h[hi]) < n * .01) hi--;
@@ -145,7 +145,7 @@ function ocrCanvas(img){
 /* lines that are never part of the description */
 const SKIP = /\b(sub-?total|total|iva|nif|n\.?\s?i\.?\s?f|contribuinte|contrib|multibanco|mbway|mb way|troco|pagamento|pago|numer[aá]rio|dinheiro|visa|mastercard|maestro|cart[aã]o|atcud|fatura|factura|recibo|data|hora|operador|obrigad[oa]|incid[eê]ncia|base tribut|a pagar|poupan[cç]a|saldo|processado|programa|certificad[oa]|original|duplicado|telefone|telem[oó]vel|tlf|tel|fax|morada|www|cliente|consumidor|documento|isento|regime|capital social|conserv|matr[ií]cula|c[oó]d\.? postal|vendedor|vencimento|p[aá]gina|iban|exmo?s?)\b|@|https?:|\b\d{4}-\d{3}\b/i;
 const ADDR = /\b(rua|r\.|avenida|av\.|travessa|estrada|lote|lda|unipessoal|s\.a\.)(\s|$)/i;
-const HEAD = /^(descri[cç][aã]o|designa[cç][aã]o|artigos?|produtos?|servi[cç]os?( prestados)?|trabalhos?( realizados)?|refer[eê]ncia|c[oó]d(igo|\.)?)\b/i;
+const HEAD = /descri[cç]|designa[cç]|^(artigos?|produtos?|servi[cç]os?( prestados)?|trabalhos?( realizados)?)\b/i; // the table header or a "Descrição:" title
 const FOOT = /\b(sub-?total|total|incid[eê]ncia|resumo|valor a pagar|base tribut|quadro resumo)/i;
 /* "2 UN x 6,20", "3 x 3,10", "2UNx 6,20": quantity times unit price (a size like 5X50 is not one) */
 const QTD = /(\d+(?:[.,]\d+)?)\s*(?:un\.?|und\.?|uni\.?|unid\.?|pc\.?|kg|m2?|lt?)?\s*[x×*]\s*\d{1,6}[.,]\d{2,3}(?!\d)/i;
@@ -153,15 +153,16 @@ const MONEY = /-?\d{1,6}[.,]\d{2}(?![\d%])/g;
 const tidy = t => { t = t.replace(/\s+/g, " ").trim(); return /[a-zà-ú]/.test(t) ? t : t.toLowerCase().replace(/^\p{L}/u, x => x.toUpperCase()); };
 const cleanName = l => l.replace(QTD, " ").replace(MONEY, " ").replace(/\b\d{6,}\b/g, " ")
       .replace(/\d{1,2}(?:[.,]\d+)?\s*%/g, " ").replace(/\(\s*\p{L}\s*\)|€|\beur\b/giu, " ").replace(/\s\p{L}\s*$/u, "").replace(/^[\s\d.,:;*#-]{1,6}(?=\p{L})/u, "").replace(/[\s.,:;*#'’-]+$/, "").replace(/^['’\s]+/, "");
+const NUM = /^\d+(?:[.,]\d+)?$/, UNIT = /^(un|und|uni|unid|uns|sv|srv|kg|kgs|m|m2|m3|ml|l|lt|cx|pc|pç|vg|h|hr|hrs|ton|t|saco|sacos)\.?$/i;
 /* Reads the description part of the invoice: product lines with a price, and also plain text
    lines (a service: "Pintura da sala, incluindo preparação") that have no price of their own. */
 function parseItens(text){
   const out = [];
   const colQtd = /\b([q0o]td|qt\.|quant|qde)\b/i.test(text); // a "Qtd" column: the number just before the price is the quantity
   let L = String(text || "").split(/\n/).map(r => r.replace(/[|«»_~`"]/g, " ").replace(/\s+/g, " ").trim()).filter(l => l.length >= 3);
-  const h = L.findIndex(l => HEAD.test(l) && !l.match(MONEY));
+  const h = L.findIndex(l => HEAD.test(l) && !l.match(MONEY) && l.length < 160);
   if (h >= 0) { const rest = L[h].match(/^[^:]{3,30}:\s*(.{3,})$/); L = (rest && !/^([q0o]td|pre[cç]o|valor|total|iva)\b/i.test(rest[1]) ? [rest[1]] : []).concat(L.slice(h + 1)); }
-  const e = L.findIndex(l => FOOT.test(l)); if (e >= 0) L = L.slice(0, e);
+  const e = L.findIndex(l => FOOT.test(l) && l.match(MONEY)); if (e >= 0) L = L.slice(0, e); // totals have an amount; a header "Total" column has none
   let pend = null; // a text line waiting: the name of the next price line, or a line of its own
   const flush = () => {
     if (!pend) return;
@@ -184,12 +185,21 @@ function parseItens(text){
     if (!/\p{L}{3}/u.test(nome)) { if (!pend) continue; nome = cleanName(pend); pend = null; } else flush();
     if (!(valor > 0)) continue;
     let qtd = q ? Number(q[1].replace(",", ".")) || 1 : 1;
-    const c = !q && colQtd && nome.match(/\s(\d{1,4}(?:[.,]\d{1,3})?)$/);
-    if (c) { qtd = Number(c[1].replace(",", ".")) || 1; nome = nome.slice(0, c.index); }
+    nome = nome.replace(/^(?=\S*\d)(?=(?:\S*[A-Z]){2})[A-Za-z0-9./-]{4,}\s+(?=\p{L})/u, ""); // article code: CM0025
+    const t = nome.split(" "); let u = -1;
+    for (let k = t.length - 1; k > 0; k--) { if (!NUM.test(t[k])) { if (UNIT.test(t[k]) && NUM.test(t[k - 1])) u = k; break; } }
+    if (u > 1) { if (!q) qtd = Number(t[u - 1].replace(",", ".")) || 1; nome = t.slice(0, u - 1).join(" "); } // "... 20 UN 4,95"
+    else {
+      const c = !q && colQtd && nome.match(/\s(\d{1,4}(?:[.,]\d{1,3})?)$/);
+      if (c) { qtd = Number(c[1].replace(",", ".")) || 1; nome = nome.slice(0, c.index); }
+    }
     out.push({ nome: tidy(nome).slice(0, 300), qtd, valor, on: true });
   }
   flush();
-  return out.slice(0, 60);
+  if (!out.length) // nothing recognised as a description: take every readable line instead of nothing
+    for (const l of String(text || "").split(/\n/).map(r => r.replace(/[|«»_~`"]/g, " ").replace(/\s+/g, " ").trim()))
+      if (l.length >= 4 && /\p{L}{3}/u.test(l) && !SKIP.test(l) && !ADDR.test(l)) out.push({ nome: tidy(cleanName(l)).slice(0, 300), qtd: 1, valor: null, on: true });
+  return out.filter(x => /\p{L}{3}/u.test(x.nome)).slice(0, 60);
 }
 const itemTxt = x => x.nome + (x.qtd && x.qtd !== 1 ? ` (${String(x.qtd).replace(".", ",")})` : "");
 function descFromOCR(f){
