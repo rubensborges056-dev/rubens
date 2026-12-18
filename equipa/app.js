@@ -99,7 +99,7 @@ async function cfgSet(set){
 }
 
 /* ---------- rendering ---------- */
-function renderAll(){ renderHead(); renderCal(); renderDetail(); renderNeeds(); renderTeam(); renderComb(); renderWho(); renderSum(); renderBase(); bonusHint(); }
+function renderAll(){ renderHead(); renderCal(); renderDetail(); renderNeeds(); renderTeam(); renderComb(); renderWho(); renderSum(); renderPlano(); renderBase(); bonusHint(); }
 
 function renderHead(){
   const known = me && C.equipa.some(w => w.id === me);
@@ -156,11 +156,15 @@ function repHtml(w, r){
 function renderDetail(){
   const el = $("detail"); if (!el || !owner) return;
   const D = sel, p = period(D);
-  if (document.activeElement?.id === "d-plano") return;
+  if (document.activeElement?.closest?.("#d-plan")) return;
   let h = `<div class="dh"><h3>${esc(fmtD(D))}</h3>${D !== today() ? `<button class="ghost" id="d-hoje">Ir para hoje</button>` : ""}</div>`;
   if (p && D === p.S && toN(D) > toN(C.config.inicio)) h += `<div class="paynote">Dia de pagamento: trabalho de ${esc(short(fromN(p.s-14)))} a ${esc(short(fromN(p.s-1)))}</div>`;
-  const pl = C.plano[D]?.texto || "", so = !!C.plano[D]?.semObra;
-  h += `<div class="sec"><h4>Planeado para este dia</h4>${so ? `<p class="paynote" style="margin:0 0 8px">Dia sem obra: não conta para o bónus.</p>` : ""}<textarea id="d-plano" placeholder="O que a equipa deve fazer neste dia">${esc(pl)}</textarea><div class="acts" style="margin-top:6px"><button id="d-plano-save">Guardar plano</button><button id="d-semobra">${so ? "Afinal há obra neste dia" : "Marcar dia sem obra"}</button></div></div>`;
+  const pl = C.plano[D]?.texto || "", so = !!C.plano[D]?.semObra, por = C.plano[D]?.por || {};
+  const obOpts = cur => { const L = C.obras.filter(o => o.estado === "curso" || o.estado === "fechada" || o.id === cur); return `<option value="">Sem obra marcada</option>` + L.map(o => `<option value="${esc(o.id)}"${o.id === cur ? " selected" : ""}>${esc(o.nome)}</option>`).join(""); };
+  h += `<div class="sec" id="d-plan"><h4>Plano do dia: o que cada um vai fazer</h4><p class="miss" style="margin:0 0 8px;font-size:14px">Cada trabalhador vê o seu plano na própria página, para hoje e para o dia seguinte.</p>${so ? `<p class="paynote" style="margin:0 0 8px">Dia sem obra: não conta para o bónus.</p>` : ""}
+    ${C.equipa.map(w => `<div class="plw"><b>${esc(w.nome)}</b><div class="row"><label>Obra<select data-plo="${esc(w.id)}">${obOpts(por[w.id]?.obra || "")}</select></label><label style="grid-column:span 2">O que vai fazer<textarea data-plt="${esc(w.id)}" rows="2" placeholder="Ex.: Acabar o reboco da sala e começar a cozinha">${esc(por[w.id]?.texto || "")}</textarea></label></div></div>`).join("")}
+    <label>Nota para toda a equipa<textarea id="d-plano" rows="2" placeholder="Ex.: Levar a betoneira; entrar pela garagem">${esc(pl)}</textarea></label>
+    <div class="acts" style="margin-top:6px"><button class="pri" id="d-plano-save">Guardar plano</button><button id="d-plano-copy">Copiar do dia anterior</button><button id="d-semobra">${so ? "Afinal há obra neste dia" : "Marcar dia sem obra"}</button></div></div>`;
   h += `<div class="sec"><h4>Registos da equipa</h4>${C.equipa.length ? C.equipa.map(w => repHtml(w, reg(D, w.id))).join("") : `<div class="miss">Junte a equipa em Obra e equipa.</div>`}</div>`;
   if (p) {
     const paid = C.pag[p.P]?.pago;
@@ -180,6 +184,22 @@ function renderDetail(){
     h += `<div class="sec"><h4>Bónus de ${esc(mesNome(m))}: ${eur(BONUS())} com ${PCT()}% dos dias respondidos</h4>${C.equipa.length ? `<ul class="needs">${C.equipa.map(w => { const b = bonusOf(w.id, m); return `<li><span>${esc(w.nome)}<small>${b.ok.length} de ${b.soFar} dias respondidos até hoje${b.bad.length ? " · sem resposta: " + b.bad.map(x => short(x.d)).join(", ") : ""}</small></span><span>${bonusTxt(b)}</span></li>`; }).join("")}</ul>` : ""}</div>`;
   } else h += `<div class="sec miss">Indique o início do 1.º período de pagamento em Obra e equipa.</div>`;
   el.innerHTML = h;
+}
+
+function renderPlano(){
+  const el = $("c-plano"); if (!el) return;
+  if (owner || !me) { el.hidden = true; return; }
+  const t = today(); let nx = null;
+  for (let n = toN(t) + 1; n <= toN(t) + 7; n++) { const d = fromN(n), p = C.plano[d]; if (p?.por?.[me] || p?.texto || (isWork(d) && !p?.semObra)) { nx = d; break; } }
+  const days = [[t, "Hoje"], ...(nx ? [[nx, toN(nx) === toN(t) + 1 ? "Amanhã" : "Próximo dia de trabalho"]] : [])];
+  if (sel !== t && sel !== nx && C.plano[sel]) days.push([sel, "Dia escolhido"]);
+  const one = ([d, lab]) => { const p = C.plano[d] || {}, a = p.por?.[me];
+    const body = p.semObra && !a ? `<p class="miss" style="margin:0">Dia sem obra.</p>`
+      : a || p.texto ? `${a?.obraNome ? `<p class="plobra">${esc(a.obraNome)}</p>` : ""}${a?.texto ? `<p class="pltxt">${esc(a.texto)}</p>` : ""}${p.texto ? `<p class="plnota"><b>Nota para a equipa:</b> ${esc(p.texto)}</p>` : ""}`
+      : `<p class="miss" style="margin:0">Ainda sem plano. Pergunte ao responsável.</p>`;
+    return `<div class="plday"><h4>${esc(lab)} · ${esc(fmtD(d))}</h4>${body}</div>`; };
+  el.hidden = false;
+  el.innerHTML = `<h2>O meu trabalho</h2>${days.map(one).join("")}`;
 }
 
 function renderSum(){
@@ -266,6 +286,8 @@ function loadForm(){
   const last = r || C.registos.filter(x => x.key === k && x.onde && x.date <= d).sort((a, b) => b.date.localeCompare(a.date))[0];
   let obra = last?.obra || "", onde = last?.onde || "";
   if (!r && obra && !openObras().some(o => o.id === obra)) { obra = ""; onde = ""; } // that job has ended
+  const pa = C.plano[d]?.por?.[k];
+  if (!r && pa?.obra) { obra = pa.obra; onde = pa.obraNome || onde; } // the job the owner planned for this day
   F = { key:k, date:d, presenca: r ? String(r.presenca) : "1", obra, onde, feito:r?.feito || "", estado:r?.estado || "", falta:r?.falta || "", precisa:r?.precisa || "", fotos:(r?.fotos || []).map(f => ({id:f.id})), exists: !!r };
   paintForm();
 }
@@ -333,17 +355,26 @@ const fail = err => toast(err?.message || "Não foi possível guardar");
 const arm = (b, label, fn) => { if (b.dataset.armed) { fn(); } else { b.dataset.armed = 1; const t = b.textContent; b.textContent = label; b.style.color = "var(--red)"; setTimeout(() => { if (b.isConnected) { delete b.dataset.armed; b.textContent = t; b.style.color = ""; } }, 3000); } };
 document.addEventListener("click", async e => {
   const b = e.target.closest("button,img"); if (!b) return; const d = b.dataset;
-  if (d.d) { sel = d.d; view = sel.slice(0, 7); renderCal(); renderDetail(); renderSum(); $("r-date").value = sel; loadForm();
+  if (d.d) { sel = d.d; view = sel.slice(0, 7); renderCal(); renderDetail(); renderSum(); renderPlano(); $("r-date").value = sel; loadForm();
     if (!owner) { if (matchMedia("(max-width:900px)").matches) $("c-form").scrollIntoView({behavior:"auto"}); }
     else if (b.closest("#base-wrap") || matchMedia("(max-width:900px)").matches) $("detail").scrollIntoView({behavior:"auto"}); }
   else if (d.big) openBig(d.big);
-  else if (b.id === "d-hoje" || b.id === "hoje") { sel = today(); view = sel.slice(0, 7); renderCal(); renderDetail(); renderSum(); $("r-date").value = sel; loadForm(); }
+  else if (b.id === "d-hoje" || b.id === "hoje") { sel = today(); view = sel.slice(0, 7); renderCal(); renderDetail(); renderSum(); renderPlano(); $("r-date").value = sel; loadForm(); }
   else if (b.id === "prev" || b.id === "next") { const [y, m] = view.split("-").map(Number), t = new Date(y, m - 1 + (b.id === "next" ? 1 : -1), 1); view = `${t.getFullYear()}-${pad(t.getMonth() + 1)}`; renderCal(); renderSum(); }
   else if (!owner) return;
   else if (d.res) { const r = C.registos.find(x => x.id === d.res); if (r) { try { await api("POST", "dados", { op:"resolver", key:r.key, date:r.date }); r.resolvido = !r.resolvido; renderAll(); toast(r.resolvido ? "Pedido resolvido" : "Pedido reaberto"); } catch (err) { fail(err); } } }
   else if (d.pay) { try { await cfgSet({ ["pag." + d.pay]: C.pag[d.pay]?.pago ? null : { pago:true, quando:new Date().toISOString() } }); toast("Pagamento atualizado"); } catch (err) { fail(err); } }
-  else if (b.id === "d-plano-save") { const t = $("d-plano").value.trim(), so = !!C.plano[sel]?.semObra; try { await cfgSet({ ["plano." + sel]: t || so ? { texto:t, semObra:so } : null }); toast("Plano guardado"); } catch (err) { fail(err); } }
-  else if (b.id === "d-semobra") { const cur = C.plano[sel] || {}, so = !cur.semObra, t = cur.texto || ""; try { await cfgSet({ ["plano." + sel]: !so && !t ? null : { texto:t, semObra:so } }); toast(so ? "Dia marcado sem obra" : "Dia de obra"); } catch (err) { fail(err); } }
+  else if (b.id === "d-plano-save") {
+    const so = !!C.plano[sel]?.semObra, t = $("d-plano").value.trim(), por = {};
+    C.equipa.forEach(w => { const o = document.querySelector(`[data-plo="${w.id}"]`)?.value || "", x = document.querySelector(`[data-plt="${w.id}"]`)?.value.trim() || ""; if (o || x) por[w.id] = { obra:o, obraNome: C.obras.find(z => z.id === o)?.nome || "", texto:x }; });
+    const empty = !t && !so && !Object.keys(por).length;
+    try { await cfgSet({ ["plano." + sel]: empty ? null : { texto:t, semObra:so, por } }); toast("Plano guardado: a equipa já o vê"); } catch (err) { fail(err); } }
+  else if (b.id === "d-plano-copy") {
+    let n = toN(sel) - 1, src = null; for (let i = 0; i < 14 && !src; i++, n--) { const p = C.plano[fromN(n)]; if (p && (p.texto || Object.keys(p.por || {}).length)) src = p; }
+    if (!src) { toast("Não há plano nos dias anteriores"); return; }
+    C.equipa.forEach(w => { const a = src.por?.[w.id], o = document.querySelector(`[data-plo="${w.id}"]`), x = document.querySelector(`[data-plt="${w.id}"]`); if (o && a?.obra && [...o.options].some(op => op.value === a.obra)) o.value = a.obra; if (x && a?.texto) x.value = a.texto; });
+    if (src.texto) $("d-plano").value = src.texto; toast("Copiado. Ajuste e carregue em Guardar plano"); }
+  else if (b.id === "d-semobra") { const cur = C.plano[sel] || {}, so = !cur.semObra, t = cur.texto || "", por = cur.por || {}; try { await cfgSet({ ["plano." + sel]: !so && !t && !Object.keys(por).length ? null : { texto:t, semObra:so, por } }); toast(so ? "Dia marcado sem obra" : "Dia de obra"); } catch (err) { fail(err); } }
   else if (b.id === "s-save") { const bv = $("s-bonus").value, pv = $("s-pct").value; try { await cfgSet({ obra:$("s-obra").value.trim(), inicio:$("s-ini").value, bonus: bv === "" ? 50 : Number(bv), pct: pv === "" ? 90 : Number(pv), sabado:$("s-sab").checked }); toast("Obra guardada"); } catch (err) { fail(err); } }
   else if (b.id === "n-add") { const n = $("n-nome").value.trim(); if (!n) { $("n-nome").focus(); return; }
     let id = slug(n); if (C.equipa.some(w => w.id === id)) id += "-" + Date.now().toString(36).slice(-3);

@@ -28,7 +28,9 @@ async function run(req, res) {
     const w = cfg.equipa.find(x => x.id === me.key);
     return send(res, 200, {
       admin: false,
-      config: { obra: cfg.obra, inicio: cfg.inicio, bonus: cfg.bonus, pct: cfg.pct, sabado: cfg.sabado, plano: cfg.plano, pag: cfg.pag },
+      // each worker sees only their own part of the day plans
+      config: { obra: cfg.obra, inicio: cfg.inicio, bonus: cfg.bonus, pct: cfg.pct, sabado: cfg.sabado, pag: cfg.pag,
+        plano: Object.fromEntries(Object.entries(cfg.plano || {}).map(([dt, p]) => { const { por, ...rest } = p || {}; return [dt, por?.[w.id] ? { ...rest, por: { [w.id]: por[w.id] } } : rest]; })) },
       eu: { id: w.id, nome: w.nome, funcao: w.funcao || "", inicio: w.inicio || "", diaria: Number(cfg.taxas[w.id]) || 0, combinados: cfg.comb.filter(c => c.key === w.id) },
       registos: await regsOf(w.id),
       obras: obras.filter(o => o.estado === "curso").map(o => ({ id: o.id, nome: o.nome }))

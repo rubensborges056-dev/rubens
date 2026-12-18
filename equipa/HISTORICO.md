@@ -65,3 +65,9 @@ Página `/financas` (só responsável, mesma chave do `/`). Ficheiros: `financas
 - Ligação à equipa: salário de cada quinzena dos colaboradores ligados = dias registados × diária + combinados + bónus; marcar quinzena paga é o mesmo `pag.<data>` da página da equipa. Trabalhadores escolhem a obra (só obras "Em curso") no registo; os dias contam como mão de obra da obra.
 - Colaboradores iniciais: Welton 1000/quinzena, Almir 900, Enus 600, Ibrahima 600. Faltam 3 (o dono só nomeou 4).
 - Começa a contar a 17/12/2026.
+
+## Plano do dia por trabalhador (18/12/2026)
+
+- Página da Equipa → clicar num dia → "Plano do dia": para cada trabalhador, obra + "o que vai fazer", e uma nota para toda a equipa. Botão "Copiar do dia anterior".
+- Guardado em `config.plano.<data>` = `{texto, semObra, por:{<id>:{obra, obraNome, texto}}}`. O servidor só envia a cada trabalhador a parte dele (`por` filtrado).
+- Na página do trabalhador aparece o cartão "O meu trabalho" (hoje e próximo dia de trabalho). O registo desse dia já vem com a obra planeada escolhida.
