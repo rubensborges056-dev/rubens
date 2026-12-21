@@ -132,25 +132,53 @@ function ocrLog(m){
   const t = { "loading tesseract core":"A preparar o leitor de texto", "loading language traineddata":"A preparar o português", "initializing api":"A preparar", "recognizing text":"A ler o texto" }[m.status];
   if (t) el.textContent = `${t}… ${Math.round((m.progress || 0) * 100)}%` + (m.status === "recognizing text" ? "" : " (só demora da primeira vez)");
 }
-/* grey, contrast-stretched copy: helps with thermal paper and shadows */
-function ocrCanvas(img){
-  const c = canvasOf(img, 3000), g = c.getContext("2d", { willReadFrequently:true }), d = g.getImageData(0, 0, c.width, c.height), p = d.data, h = new Uint32Array(256);
-  for (let k = 0; k < p.length; k += 4) { const v = (p[k] * 299 + p[k+1] * 587 + p[k+2] * 114) / 1000 | 0; p[k] = v; h[v]++; }
-  const n = p.length / 4; let lo = 0, hi = 255, a = 0;
-  while (lo < 255 && (a += h[lo]) < n * .01) lo++; a = 0; while (hi > 0 && (a += h[hi]) < n * .01) hi--;
-  const r = Math.max(1, hi - lo);
-  for (let k = 0; k < p.length; k += 4) { const v = Math.max(0, Math.min(255, (p[k] - lo) * 255 / r)); p[k] = p[k+1] = p[k+2] = v; }
+/* Clean copy for reading: enlarged so small print is readable (up to 2x, at most 3600 px),
+   grey, and each pixel compared with the average around it, so grey table rows, shadows and
+   text showing through from the back of the paper turn white and only the print stays black. */
+function ocrCanvas(img, limpar){
+  const W0 = img.naturalWidth || img.width, H0 = img.naturalHeight || img.height;
+  const s = Math.min(2, 3600 / Math.max(W0, H0)), W = Math.round(W0 * s), H = Math.round(H0 * s);
+  const c = document.createElement("canvas"); c.width = W; c.height = H;
+  const g = c.getContext("2d", { willReadFrequently:true }); g.imageSmoothingQuality = "high"; g.drawImage(img, 0, 0, W, H);
+  if (!limpar) return c;
+  const d = g.getImageData(0, 0, W, H), p = d.data, n = W * H, v = new Uint8Array(n);
+  for (let k = 0, q = 0; q < n; k += 4, q++) v[q] = (p[k] * 299 + p[k+1] * 587 + p[k+2] * 114) / 1000;
+  const r = Math.max(8, Math.round(Math.max(W, H) / 180)), hs = new Uint16Array(n); // horizontal sums over 2r+1 pixels
+  for (let y = 0; y < H; y++) {
+    const o = y * W; let a = 0;
+    for (let x = -r; x <= r; x++) a += v[o + Math.min(W - 1, Math.max(0, x))];
+    for (let x = 0; x < W; x++) { hs[o + x] = a; a += v[o + Math.min(W - 1, x + r + 1)] - v[o + Math.max(0, x - r)]; }
+  }
+  const area = (2 * r + 1) * (2 * r + 1);
+  for (let x = 0; x < W; x++) {
+    let a = 0;
+    for (let y = -r; y <= r; y++) a += hs[Math.min(H - 1, Math.max(0, y)) * W + x];
+    for (let y = 0; y < H; y++) {
+      const q = y * W + x, out = v[q] < a / area * .75 ? 0 : 255;
+      p[q * 4] = p[q * 4 + 1] = p[q * 4 + 2] = out; p[q * 4 + 3] = 255;
+      a += hs[Math.min(H - 1, y + r + 1) * W + x] - hs[Math.max(0, y - r) * W + x];
+    }
+  }
   g.putImageData(d, 0, 0); return c;
 }
-/* lines that are never part of the description */
 const SKIP = /\b(sub-?total|total|iva|nif|n\.?\s?i\.?\s?f|contribuinte|contrib|multibanco|mbway|mb way|troco|pagamento|pago|numer[aá]rio|dinheiro|visa|mastercard|maestro|cart[aã]o|atcud|fatura|factura|recibo|data|hora|operador|obrigad[oa]|incid[eê]ncia|base tribut|a pagar|poupan[cç]a|saldo|processado|programa|certificad[oa]|original|duplicado|telefone|telem[oó]vel|tlf|tel|fax|morada|www|cliente|consumidor|documento|isento|regime|capital social|conserv|matr[ií]cula|c[oó]d\.? postal|vendedor|vencimento|p[aá]gina|iban|exmo?s?)\b|@|https?:|\b\d{4}-\d{3}\b/i;
 const ADDR = /\b(rua|r\.|avenida|av\.|travessa|estrada|lote|lda|unipessoal|s\.a\.)(\s|$)/i;
 const HEAD = /descri[cç]|designa[cç]|^(artigos?|produtos?|servi[cç]os?( prestados)?|trabalhos?( realizados)?)\b/i; // the table header or a "Descrição:" title
 const FOOT = /\b(sub-?total|total|incid[eê]ncia|resumo|valor a pagar|base tribut|quadro resumo)/i;
+const END = /(pagamentos? efetuados|total detalhado|m[eé]todo de pagamento|emitida por|resumo d[oe] iva|quadro resumo|meios? de pagamento)/i; // the end of the description, with or without an amount
+/* a text line that is real words, not noise from a stain, a logo or print showing through */
+const wordy = l => {
+  const w = l.match(/\p{L}{3,}/gu) || [], ch = l.replace(/[\s\d]/g, "").length, short = (l.match(/(^|\s)\p{L}{1,2}(?=\s|$)/gu) || []).length;
+  return w.length >= 2 && w.some(x => x.length >= 4) && w.join("").length >= ch * .6 && short <= w.length;
+};
 /* "2 UN x 6,20", "3 x 3,10", "2UNx 6,20": quantity times unit price (a size like 5X50 is not one) */
 const QTD = /(\d+(?:[.,]\d+)?)\s*(?:un\.?|und\.?|uni\.?|unid\.?|pc\.?|kg|m2?|lt?)?\s*[x×*]\s*\d{1,6}[.,]\d{2,3}(?!\d)/i;
 const MONEY = /-?\d{1,6}[.,]\d{2}(?![\d%])/g;
-const tidy = t => { t = t.replace(/\s+/g, " ").trim(); return /[a-zà-ú]/.test(t) ? t : t.toLowerCase().replace(/^\p{L}/u, x => x.toUpperCase()); };
+const tidy = t => {
+  t = t.replace(/\s+/g, " ").replace(/(\s+(?:[^\p{L}\d\s]+|[a-fh-kn-su-z]))+$/u, "").trim(); // stray marks at the end: "a !"
+  const up = (t.match(/\p{Lu}/gu) || []).length, lo = (t.match(/\p{Ll}/gu) || []).length;
+  return up > lo ? t.toLowerCase().replace(/^\p{L}/u, x => x.toUpperCase()) : t; // ALL CAPS -> Sentence case
+};
 const cleanName = l => l.replace(QTD, " ").replace(MONEY, " ").replace(/\b\d{6,}\b/g, " ")
       .replace(/\d{1,2}(?:[.,]\d+)?\s*%/g, " ").replace(/\(\s*\p{L}\s*\)|€|\beur\b/giu, " ").replace(/\s\p{L}\s*$/u, "").replace(/^[\s\d.,:;*#-]{1,6}(?=\p{L})/u, "").replace(/[\s.,:;*#'’-]+$/, "").replace(/^['’\s]+/, "");
 const NUM = /^\d+(?:[.,]\d+)?$/, UNIT = /^(un|und|uni|unid|uns|sv|srv|kg|kgs|m|m2|m3|ml|l|lt|cx|pc|pç|vg|h|hr|hrs|ton|t|saco|sacos)\.?$/i;
@@ -162,7 +190,7 @@ function parseItens(text){
   let L = String(text || "").split(/\n/).map(r => r.replace(/[|«»_~`"]/g, " ").replace(/\s+/g, " ").trim()).filter(l => l.length >= 3);
   const h = L.findIndex(l => HEAD.test(l) && !l.match(MONEY) && l.length < 160);
   if (h >= 0) { const rest = L[h].match(/^[^:]{3,30}:\s*(.{3,})$/); L = (rest && !/^([q0o]td|pre[cç]o|valor|total|iva)\b/i.test(rest[1]) ? [rest[1]] : []).concat(L.slice(h + 1)); }
-  const e = L.findIndex(l => FOOT.test(l) && l.match(MONEY)); if (e >= 0) L = L.slice(0, e); // totals have an amount; a header "Total" column has none
+  const e = L.findIndex(l => END.test(l) || (FOOT.test(l) && l.match(MONEY))); if (e >= 0) L = L.slice(0, e); // totals have an amount; a header "Total" column has none
   let pend = null; // a text line waiting: the name of the next price line, or a line of its own
   const flush = () => {
     if (!pend) return;
@@ -175,7 +203,7 @@ function parseItens(text){
   for (const l of L) {
     const mon = l.match(MONEY);
     if (!mon) {
-      if (SKIP.test(l) || ADDR.test(l) || !/\p{L}{3}/u.test(l)) { flush(); continue; }
+      if (SKIP.test(l) || ADDR.test(l) || !wordy(l)) { flush(); continue; }
       flush(); pend = l; continue;
     }
     if (SKIP.test(l)) { flush(); continue; }
@@ -190,15 +218,18 @@ function parseItens(text){
     for (let k = t.length - 1; k > 0; k--) { if (!NUM.test(t[k])) { if (UNIT.test(t[k]) && NUM.test(t[k - 1])) u = k; break; } }
     if (u > 1) { if (!q) qtd = Number(t[u - 1].replace(",", ".")) || 1; nome = t.slice(0, u - 1).join(" "); } // "... 20 UN 4,95"
     else {
+      const lost = nome.match(/\s(\d{1,4}(?:[.,]\d{1,3})?)\s(\d{3,5})$/); // "2 1400": a unit price that lost its decimal point
+      if (lost && Number(lost[2]) >= 100) nome = nome.slice(0, lost.index) + " " + lost[1];
       const c = !q && colQtd && nome.match(/\s(\d{1,4}(?:[.,]\d{1,3})?)$/);
       if (c) { qtd = Number(c[1].replace(",", ".")) || 1; nome = nome.slice(0, c.index); }
     }
+    nome = nome.replace(/(\s+\S{1,2})?\s+(un|und|uni|unid|sv|srv|pc|cx|vg)\.?$/i, "");
     out.push({ nome: tidy(nome).slice(0, 300), qtd, valor, on: true });
   }
   flush();
   if (!out.length) // nothing recognised as a description: take every readable line instead of nothing
     for (const l of String(text || "").split(/\n/).map(r => r.replace(/[|«»_~`"]/g, " ").replace(/\s+/g, " ").trim()))
-      if (l.length >= 4 && /\p{L}{3}/u.test(l) && !SKIP.test(l) && !ADDR.test(l)) out.push({ nome: tidy(cleanName(l)).slice(0, 300), qtd: 1, valor: null, on: true });
+      if (l.length >= 4 && wordy(l) && !SKIP.test(l) && !ADDR.test(l)) out.push({ nome: tidy(cleanName(l)).slice(0, 300), qtd: 1, valor: null, on: true });
   return out.filter(x => /\p{L}{3}/u.test(x.nome)).slice(0, 60);
 }
 const itemTxt = x => x.nome + (x.qtd && x.qtd !== 1 ? ` (${String(x.qtd).replace(".", ",")})` : "");
@@ -222,9 +253,16 @@ async function readDesc(src){ // src: a File, or "mesma" for the invoice photo a
       f.fotoDesc = ""; f.upDesc = fetch(`/api/foto?k=${encodeURIComponent(K)}&key=faturas&date=${f.dia || today()}`, { method:"POST", headers:{ "Content-Type":"image/jpeg" }, body:blob })
         .then(r => r.json().then(j => { if (!r.ok) throw new Error(j.erro); f.fotoDesc = j.id; })).catch(() => {});
     }
-    const w = await loadOCR(), { data } = await w.recognize(ocrCanvas(img));
-    const itens = parseItens(data.text);
-    f.ocr = { estado:"ok", texto: data.text.trim(), itens };
+    /* read twice, cleaned and as is, and keep the reading that found more of the description */
+    const w = await loadOCR(), best = [];
+    for (const limpar of [true, false]) {
+      const { data } = await w.recognize(ocrCanvas(img, limpar)), itens = parseItens(data.text);
+      best.push({ texto: data.text.trim(), itens, nota: sum(itens, x => x.valor != null ? 2 : 1) + (data.confidence || 0) / 100 });
+      const m = $("ocr-msg"); if (m && limpar) m.textContent = "A confirmar a leitura…";
+    }
+    best.sort((a, b) => b.nota - a.nota);
+    const { texto, itens } = best[0];
+    f.ocr = { estado:"ok", texto, itens };
     if (itens.length) descFromOCR(f);
   } catch (e) { f.ocr = { estado:"erro", erro: e.message || "Falhou a leitura do texto." }; }
   if (FAT === f) renderNova();
