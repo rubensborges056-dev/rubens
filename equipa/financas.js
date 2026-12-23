@@ -43,7 +43,7 @@ let FIN = null;
 const EQ = { config:{}, equipa:[], taxas:{}, plano:{}, registos:[], comb:[], pag:{} };
 const calc = makeCalc(EQ, { rate: k => num(EQ.taxas[k]), combs: k => EQ.comb.filter(c => c.key === k) });
 const { toN, fromN, today, ym, lastDay, pad } = calc;
-let tab = "resumo", sel = today(), view = sel.slice(0, 7), obraSel = null, per = "mes", ready = false;
+let tab = "resumo", sel = today(), view = sel.slice(0, 7), obraSel = null, per = "mes", ready = false, animNext = true;
 try { tab = localStorage.getItem("fin-tab") || "resumo"; } catch (_) {}
 const fmtD = (s, o = {weekday:"long", day:"numeric", month:"long"}) => { const [y,m,d] = s.split("-").map(Number); return new Date(y,m-1,d).toLocaleDateString("pt-PT", o); };
 const short = s => fmtD(s, {day:"numeric", month:"short"});
@@ -87,9 +87,55 @@ const movRef = key => FIN.movs.find(m => m.ref === key);
 const SCH = new Map(); // key -> last computed due item, for "mark as paid"
 const CR = () => FIN.creditos || [];
 const crLab = c => c.tipo === "cartao" ? "Fatura" : "Parcela";
+/* taxes and payments to the State, and VAT by period */
+const NIF = "518526739";
+const IMP_TIPOS = ["Segurança Social","IRS (retenções)","IRC","IVA","IUC","IMI","Contabilista","Seguros","Taxas e licenças","Outro"];
+const REPETIR = { mensal:"Todos os meses", meses:"Em meses certos (escreva os meses)", unico:"Uma só vez" };
+const IMP0 = [
+  { nome:"Segurança Social (TSU)", tipo:"Segurança Social", repetir:"mensal", dia:20, notas:"Contribuições dos salários do mês anterior: 23,75% pela empresa + 11% descontados aos trabalhadores. Pague entre os dias 10 e 20." },
+  { nome:"Retenções na fonte de IRS", tipo:"IRS (retenções)", repetir:"mensal", dia:20, notas:"IRS retido nos salários do mês anterior." },
+  { nome:"Avença do contabilista", tipo:"Contabilista", repetir:"mensal", dia:8, notas:"" },
+  { nome:"IRC: pagamentos por conta", tipo:"IRC", repetir:"meses", meses:"7, 9, 12", dia:15, notas:"Adiantamentos do IRC do ano. O contabilista diz o valor." },
+  { nome:"IRC: declaração Modelo 22 e pagamento", tipo:"IRC", repetir:"meses", meses:"5", dia:31, notas:"IRC do ano anterior." },
+  { nome:"IES (declaração anual)", tipo:"IRC", repetir:"meses", meses:"7", dia:15, notas:"Feita pelo contabilista. Normalmente não tem pagamento." },
+  { nome:"Seguro de acidentes de trabalho", tipo:"Seguros", repetir:"meses", meses:"1", dia:1, notas:"Obrigatório para os trabalhadores." }
+];
+const IMP = () => FIN.impostos || [];
+const isTax = s => s.kind === "imp" || s.kind === "iva" || s.cat === "Carro – IUC";
+function impOcc(t, a, b){
+  const out = [];
+  if (t.repetir === "unico") { if (t.data && t.data >= a && t.data <= b) out.push(t.data); return out; }
+  const ms = t.repetir === "meses" ? String(t.meses || "").split(/[^\d]+/).map(Number).filter(x => x >= 1 && x <= 12) : null;
+  eachMonth(a, b, k => { if (ms && !ms.includes(+k.slice(5))) return; const d = clampDay(k, t.dia || 1); if (d >= a && d <= b) out.push(d); });
+  return out;
+}
+const impMes = t => t.repetir === "unico" ? 0 : t.repetir === "meses" ? num(t.valor) * String(t.meses || "").split(/[^\d]+/).filter(x => +x >= 1 && +x <= 12).length / 12 : num(t.valor);
+const REG = () => FIN.contab?.regime === "mensal" ? "mensal" : "trimestral";
+const ivaPer = k => REG() === "mensal" ? k : `${k.slice(0, 4)}-T${Math.ceil(+k.slice(5) / 3)}`;
+function perRange(id){
+  if (id.includes("T")) { const y = id.slice(0, 4), q = +id.slice(6); return [`${y}-${pad(q * 3 - 2)}-01`, lastDay(`${y}-${pad(q * 3)}`), `${y}-${pad(q * 3)}`]; }
+  return [`${id}-01`, lastDay(id), id];
+}
+const perNome = id => id.includes("T") ? `${id.slice(6)}.º trimestre de ${id.slice(0, 4)}` : `${cap(mesNome(id))} de ${id.slice(0, 4)}`;
+function ivaPeriods(k1, k2){ const L = []; for (let k = k1; k <= k2; k = addMonths(k, 1)) { const p = ivaPer(k); if (!L.includes(p)) L.push(p); } return L; }
+const movIva = m => m.iva !== undefined && m.iva !== "" && m.iva !== null ? num(m.iva) : num(m.fatura?.iva);
+const blank = v => v === undefined || v === null || v === "";
+function ivaCalc(id){
+  const [a, b, lastK] = perRange(id), M = FIN.movs.filter(m => m.data >= a && m.data <= b && !/^(iva|imp):/.test(m.ref || ""));
+  const outs = M.filter(m => m.tipo === "saida"), comNif = outs.filter(m => !m.fatura?.cliente || m.fatura.cliente === NIF);
+  const autoLiq = sum(M.filter(m => m.tipo === "entrada"), movIva), autoDed = sum(comNif, movIva), semNif = sum(outs.filter(m => !comNif.includes(m)), movIva);
+  const rec = (FIN.iva || []).find(x => x.id === id) || {};
+  const liq = blank(rec.liq) ? autoLiq : num(rec.liq), ded = blank(rec.ded) ? autoDed : num(rec.ded), final = blank(rec.final) ? Math.round((liq - ded) * 100) / 100 : num(rec.final);
+  const k2 = addMonths(lastK, 2);
+  return { id, a, b, autoLiq, autoDed, semNif, liq, ded, final, decl:clampDay(k2, 20), due:clampDay(k2, 25), rec, paid:!!movRef("iva:" + id), aberto: b >= today() };
+}
 function sched(a, b){
   a = max(a, FIN.inicio); if (a > b) return [];
   const out = [];
+  IMP().forEach(t => impOcc(t, a, b).forEach(d => { const key = `imp:${t.id}:${d}`, v = t.valores?.[d];
+    out.push({ key, date:d, kind:"imp", cat:"Impostos e contabilidade", desc:t.nome || "Imposto", tipo:t.tipo, imp:t.id, valor: blank(v) ? num(t.valor) : num(v), semValor: blank(v) && !num(t.valor), proprio: !blank(v), paid:!!movRef(key) }); }));
+  ivaPeriods(ym(FIN.inicio), ym(b)).forEach(id => { const v = ivaCalc(id); if (v.due < a || v.due > b || (v.final <= 0 && !v.paid)) return;
+    out.push({ key:"iva:" + id, date:v.due, kind:"iva", cat:"Impostos e contabilidade", desc:`IVA · ${perNome(id)}`, valor:v.final, paid:v.paid }); });
   CR().forEach(c => eachMonth(a, b, k => { const e = c.meses?.[k]; if (!e || !num(e.valor)) return; const d = clampDay(k, c.dia || 1); if (d < a || d > b) return;
     const key = `cr:${c.id}:${k}`; out.push({ key, date:d, kind:"cr", cat: c.tipo === "cartao" ? "Cartão de crédito" : "Crédito – parcela", desc:`${crLab(c)} · ${c.nome || "crédito"}`, valor:num(e.valor), paid:!!movRef(key) }); }));
   payDates(a, b).filter(P => P > FIN.inicio).forEach(P => { const s = salario(P); if (s.total || FIN.colabs.length) out.push({ key:"sal:" + P, date:P, kind:"sal", cat:"Salários", desc:"Salários da quinzena", valor:s.total, paid:s.paid, sal:s }); });
@@ -133,8 +179,8 @@ function fixosMes(){
   const k = ym(today()), car = CARRO(), cm = creditosMes(k);
   const sal = sum(FIN.colabs, c => c.mensal);
   const outros = sum(FIN.fixos, f => f.freq === "anual" ? num(f.valor) / 12 : f.freq === "quinzenal" ? num(f.valor) * 2 : num(f.valor));
-  const gasoleo = num(car.gasoleoMes), manut = manutMes(k), creditos = cm.parcelas, cartoes = cm.custoCartao;
-  return { sal, outros, gasoleo, manut, creditos, cartoes, total: sal + outros + gasoleo + manut + creditos + cartoes };
+  const gasoleo = num(car.gasoleoMes), manut = manutMes(k), creditos = cm.parcelas, cartoes = cm.custoCartao, impostos = sum(IMP(), impMes);
+  return { sal, outros, gasoleo, manut, creditos, cartoes, impostos, total: sal + outros + gasoleo + manut + creditos + cartoes + impostos };
 }
 /* warnings: overdue, due soon, missing monthly entries, diesel over budget */
 function avisos(){
@@ -155,7 +201,7 @@ function avisosHtml(A, all){
   const G = [["atr", "Atrasado"], ["sem", "Esta semana e por fazer"], ["mes", "Nos próximos 30 dias"]];
   return G.map(([n, l]) => { const L = A.filter(x => x.nivel === n); if (!L.length) return "";
     return `<h4 class="avh ${n}">${l} · ${L.length}</h4><ul class="items av ${n}">${L.slice(0, all ? 99 : 8).map(x => x.s
-      ? `<li><span>${esc(x.s.desc)}<small>${esc(x.quando)} · ${esc(fmtD(x.s.date, {weekday:"short", day:"numeric", month:"short"}))} · ${esc(x.s.cat)}</small></span><b>${eur(x.s.valor)}</b><button class="link" data-pay="${esc(x.s.key)}">Marcar como pago</button></li>`
+      ? `<li><span>${esc(x.s.desc)}<small>${esc(x.quando)} · ${esc(fmtD(x.s.date, {weekday:"short", day:"numeric", month:"short"}))} · ${esc(x.s.cat)}</small></span>${x.s.semValor ? `<b class="need">valor por inserir</b><button class="link" data-tab="contabilista">Inserir</button>` : `<b>${eur(x.s.valor)}</b><button class="link" data-pay="${esc(x.s.key)}">Marcar como pago</button>`}</li>`
       : `<li><span>${esc(x.txt)}</span>${x.go ? `<button class="link" data-tab="${x.go}">Inserir</button>` : ""}</li>`).join("")}${L.length > (all ? 99 : 8) ? `<li class="mut">e mais ${L.length - 8}…</li>` : ""}</ul>`; }).join("");
 }
 function obraFin(o){
@@ -207,7 +253,31 @@ const upsert = (key, item, msg) => finOp({ op:"upsert", key, item }, msg);
 const remove = (key, id, msg) => finOp({ op:"remove", key, id }, msg);
 
 /* ---------- rendering ---------- */
-function render(){ if (!FIN) return; renderStats(); renderTabs(); ({ resumo:renderResumo, calendario:renderCal, obras:renderObras, movimentos:renderMovs, creditos:renderCreditos, fixos:renderFixos })[tab](); }
+function render(){
+  if (!FIN) return; const A = animNext; animNext = false;
+  renderStats(); renderTabs(); ({ resumo:renderResumo, calendario:renderCal, obras:renderObras, movimentos:renderMovs, creditos:renderCreditos, contabilista:renderContab, fixos:renderFixos })[tab]();
+  animate($("t-" + tab), A);
+}
+/* animations: numbers count up and bars grow when a tab opens (not on the background refresh) */
+const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+function animate(root, on){
+  if (!root) return; root.classList.toggle("anim", !!on && !calm()); if (!on || calm()) return;
+  root.querySelectorAll("[data-cnt]").forEach(el => {
+    const v = Number(el.dataset.cnt), f = el.dataset.f === "pct" ? x => Math.round(x) + "%" : x => eur(Math.round(x * 100) / 100), t0 = performance.now(), T = 900;
+    const step = now => { const p = Math.min(1, (now - t0) / T), e = 1 - Math.pow(1 - p, 3); el.textContent = f(p < 1 ? v * e : v); if (p < 1) requestAnimationFrame(step); };
+    requestAnimationFrame(step);
+  });
+}
+const cnt = (v, f, cls = "") => `<b class="${cls}" data-cnt="${num(v)}"${f ? ` data-f="${f}"` : ""}>${f === "pct" ? Math.round(num(v)) + "%" : eur(v)}</b>`;
+const COLS = ["#1F4FD1","#0B1F3A","#E39B17","#0E8A7E","#8B4FD1","#D1453B","#5B8DEF","#7A8699"];
+function donut(rows, total){
+  if (!total) return `<p class="empty" style="margin:0">Ainda sem gastos neste período.</p>`;
+  const R = rows.slice(0, 7); if (rows.length > 7) R.push(["Outros", sum(rows.slice(7), x => x[1])]);
+  let acc = 0;
+  const segs = R.map(([, v], i) => { const p = v / total * 100, c = `<circle r="15.9155" cx="21" cy="21" pathLength="100" fill="none" stroke="${COLS[i % COLS.length]}" stroke-width="7" style="stroke-dasharray:${p.toFixed(2)} 100;stroke-dashoffset:${(-acc).toFixed(2)};--d:${i * 90}ms"></circle>`; acc += p; return c; }).join("");
+  return `<div class="donutw"><svg class="donut" viewBox="0 0 42 42" role="img" aria-label="Gastos por categoria"><circle r="15.9155" cx="21" cy="21" fill="none" stroke="var(--line)" stroke-width="7"></circle><g transform="rotate(-90 21 21)">${segs}</g><text x="21" y="20.5" text-anchor="middle" class="dt1">${esc(eur(total))}</text><text x="21" y="25.5" text-anchor="middle" class="dt2">gastos</text></svg>
+    <table class="mini"><thead><tr><th>Categoria</th><th class="n">Valor</th><th class="n">%</th></tr></thead><tbody>${R.map(([k, v], i) => `<tr><td><i class="sw" style="background:${COLS[i % COLS.length]}"></i>${esc(k)}</td><td class="n">${eur(v)}</td><td class="n">${pct(v, total)}</td></tr>`).join("")}</tbody><tfoot><tr><td>Total</td><td class="n">${eur(total)}</td><td class="n">100%</td></tr></tfoot></table></div>`;
+}
 function renderTabs(){ document.querySelectorAll("[data-tab]").forEach(b => b.setAttribute("aria-selected", b.dataset.tab === tab)); document.querySelectorAll(".tab").forEach(s => s.hidden = s.id !== "t-" + tab); }
 function renderStats(){
   const t = today(), y = t.slice(0, 4), m = ym(t), c = cash(`${m}-01`, lastDay(m)), fy = faturacao(`${y}-01-01`, `${y}-12-31`), meta = num(FIN.metas?.anual);
@@ -216,7 +286,6 @@ function renderStats(){
   const A = avisos(), at = A.filter(x => x.nivel === "atr").length, se = A.filter(x => x.nivel === "sem").length;
   status(at || se ? `Avisos: ${at ? `${at} em atraso` : ""}${at && se ? ", " : ""}${se ? `${se} para esta semana` : ""}. Veja o Resumo.` : "");
 }
-const hbars = (rows, total, fat) => rows.length ? rows.map(([k, v]) => `<div class="hbar"><span>${esc(k)}</span><div class="bar"><i style="width:${total ? Math.max(2, v / rows[0][1] * 100) : 0}%"></i></div><span>${eur(v)} <small class="mut">${pct(v, total)}${fat ? " · " + pct(v, fat) + " da fat." : ""}</small></span></div>`).join("") : `<p class="empty" style="margin:0">Ainda sem gastos neste período.</p>`;
 
 function renderResumo(){
   const [a, b, lab] = range(per), c = cash(a, b), fat = faturacao(a, b), fx = fixosMes(), t = today(), y = t.slice(0, 4), m = ym(t);
@@ -233,9 +302,34 @@ function renderResumo(){
   const prox = sched(t, fromN(toN(t) + 30)).filter(s => !s.paid);
   const cm = creditosMes(m), gg = gasoleoGasto(m), gm = num(CARRO().gasoleoMes), fm2 = fundoManut();
   const abertas = FIN.obras.filter(o => FATURA.includes(o.estado)).map(o => [o, obraFin(o)]).filter(([, f]) => f.porReceber > 0);
+  const res = c.entradas - c.saidas, base = fat || c.entradas;
+  // last 6 months, money in and out
+  const M6 = []; for (let i = 5; i >= 0; i--) { const k = addMonths(m, -i), cc = cash(`${k}-01`, lastDay(k)); M6.push({ k, e:cc.entradas, s:cc.saidas, f:faturacao(`${k}-01`, lastDay(k)) }); }
+  const top = Math.max(1, ...M6.map(x => Math.max(x.e, x.s)));
+  const P3 = [["mes", "Este mês"], ["mesant", "Mês anterior"], ["ano", "Este ano"]].map(([p, l]) => { const [a1, b1] = range(p), cc = cash(a1, b1), f1 = faturacao(a1, b1); return { l, f:f1, e:cc.entradas, s:cc.saidas, r:cc.entradas - cc.saidas }; });
+  const tx = sched(FIN.inicio, lastDay(m)).filter(s => isTax(s) && !s.paid);
+  const hero = `<section class="card rhero"><div class="calh" style="margin-bottom:10px"><h2 style="margin:0">Resultado de ${esc(lab)}</h2><span class="mut">${esc(short(a))} a ${esc(short(b > t ? t : b))}</span></div>
+    <div class="kpi big"><div class="k-f">${cnt(fat)}<small>faturação (obras fechadas)</small></div><div class="k-e">${cnt(c.entradas)}<small>recebido</small></div><div class="k-s">${cnt(c.saidas)}<small>gastos</small></div><div class="k-r">${cnt(res, "", res < 0 ? "neg" : "pos")}<small>recebido menos gastos</small></div><div class="k-m">${cnt(base ? (base - c.saidas) / base * 100 : 0, "pct")}<small>margem${fat ? " sobre a faturação" : " sobre o recebido"}</small></div><div class="k-c">${cnt(caixa(t))}<small>em caixa hoje</small></div></div>
+    <p style="margin:10px 0 0">Os gastos são <b>${pct(c.saidas, fat)}</b> da faturação${fat ? "" : " (sem faturação neste período)"}.${fat ? ` Sobra <b>${eur(fat - c.saidas)}</b> (${pct(fat - c.saidas, fat)}).` : ""}${tx.length ? ` Impostos por pagar até ao fim do mês: <b>${eur(sum(tx, s => s.valor))}</b> <button class="link" data-tab="contabilista">Ver no Contabilista</button>` : ""}</p></section>`;
+  const chart = `<section class="card"><h2>Entradas e saídas · últimos 6 meses</h2>
+    <div class="cols" role="img" aria-label="Gráfico de entradas e saídas dos últimos 6 meses">${M6.map((x, i) => `<div class="colg"><div class="colb"><i class="c-in" style="--h:${(x.e / top * 100).toFixed(1)}%;--d:${i * 70}ms" title="Entradas ${esc(eur(x.e))}"></i><i class="c-out" style="--h:${(x.s / top * 100).toFixed(1)}%;--d:${i * 70 + 35}ms" title="Saídas ${esc(eur(x.s))}"></i></div><small>${esc(mesNome(x.k).slice(0, 3))}</small></div>`).join("")}</div>
+    <div class="legend" style="margin:6px 0 10px"><span><b style="background:var(--ok)"></b>Entradas</span><span><b style="background:var(--red)"></b>Saídas</span></div>
+    <div class="scroll"><table class="mini zebra"><thead><tr><th>Mês</th><th class="n">Faturação</th><th class="n">Entradas</th><th class="n">Saídas</th><th class="n">Resultado</th><th class="n">Margem</th></tr></thead><tbody>${M6.map(x => `<tr${x.k === m ? ' class="cur"' : ""}><td>${esc(cap(mesNome(x.k)))}${x.k === m ? " (até hoje)" : ""}</td><td class="n">${eur(x.f)}</td><td class="n">${eur(x.e)}</td><td class="n">${eur(x.s)}</td><td class="n ${x.e - x.s < 0 ? "neg" : "pos"}">${eur(x.e - x.s)}</td><td class="n">${x.e ? pct(x.e - x.s, x.e) : "—"}</td></tr>`).join("")}</tbody>
+    <tfoot><tr><td>6 meses</td><td class="n">${eur(sum(M6, x => x.f))}</td><td class="n">${eur(sum(M6, x => x.e))}</td><td class="n">${eur(sum(M6, x => x.s))}</td><td class="n">${eur(sum(M6, x => x.e - x.s))}</td><td class="n">${pct(sum(M6, x => x.e - x.s), sum(M6, x => x.e))}</td></tr></tfoot></table></div></section>`;
+  const comp = `<section class="card"><h2>Comparação</h2><div class="scroll"><table class="mini zebra"><thead><tr><th></th>${P3.map(x => `<th class="n">${esc(x.l)}</th>`).join("")}</tr></thead><tbody>
+    <tr><td>Faturação</td>${P3.map(x => `<td class="n">${eur(x.f)}</td>`).join("")}</tr>
+    <tr><td>Recebido</td>${P3.map(x => `<td class="n">${eur(x.e)}</td>`).join("")}</tr>
+    <tr><td>Gastos</td>${P3.map(x => `<td class="n">${eur(x.s)}</td>`).join("")}</tr>
+    <tr><td><b>Resultado</b></td>${P3.map(x => `<td class="n ${x.r < 0 ? "neg" : "pos"}">${eur(x.r)}</td>`).join("")}</tr>
+    <tr><td>Margem</td>${P3.map(x => `<td class="n">${x.e ? pct(x.r, x.e) : "—"}</td>`).join("")}</tr>
+    <tr><td>Gastos / faturação</td>${P3.map(x => `<td class="n">${pct(x.s, x.f)}</td>`).join("")}</tr></tbody></table></div>
+    <p class="mut" style="font-size:14px;margin:8px 0 0">A margem é o resultado a dividir pelo recebido. As saídas contam os salários marcados como pagos.</p></section>`;
   $("t-resumo").innerHTML = `
-  <div class="calh" style="margin-bottom:14px"><h2 style="margin:0">Resumo</h2><label style="margin:0;min-width:170px">Período<select id="per"><option value="mes">Este mês</option><option value="mesant">Mês anterior</option><option value="ano">Este ano</option></select></label></div>
+  <div class="calh" style="margin-bottom:14px"><h2 style="margin:0">Resumo</h2><label style="margin:0;min-width:170px">Período dos números<select id="per"><option value="mes">Este mês</option><option value="mesant">Mês anterior</option><option value="ano">Este ano</option></select></label></div>
+  ${hero}
   <div class="grid2">
+    ${chart}${comp}
+    <section class="card"><h2>Onde gastei mais · ${esc(lab)}</h2>${donut(cats, c.saidas)}</section>
     <section class="card avcard"><h2>Avisos: a vencer e a pagar</h2>${avisosHtml(avisos())}</section>
     <section class="card"><h2>Créditos e cartões · ${esc(mesNome(m))}</h2>
       <div class="kpi"><div><b>${eur(cm.divida)}</b><small>total em dívida</small></div><div><b>${eur(cm.parcelas)}</b><small>parcelas de créditos este mês</small></div><div><b>${eur(cm.faturas)}</b><small>faturas dos cartões este mês</small></div><div><b class="neg">${eur(cm.juros)}</b><small>juros e comissões este mês</small></div></div>
@@ -247,14 +341,9 @@ function renderResumo(){
       <tr><td>Guardar para manutenção este mês ${CARRO().manutModo === "pct" ? `(${num(CARRO().manutPct)}% da faturação)` : "(valor fixo)"}</td><td class="n">${eur(manutMes(m))}</td></tr>
       <tr><td>Fundo de manutenção (guardado ${eur(fm2.guardado)} − gasto ${eur(fm2.gasto)})</td><td class="n ${fm2.saldo < 0 ? "neg" : "pos"}">${eur(fm2.saldo)}</td></tr></tbody></table>
       ${gm ? `<div class="bar meta" style="margin-top:10px"><i style="width:${Math.min(100, gg / gm * 100)}%;${gg > gm ? "background:var(--red)" : ""}"></i></div>` : `<p class="mut" style="font-size:14px;margin:8px 0 0">Indique o gasóleo previsto por mês em Custos fixos.</p>`}</section>
-    <section class="card"><h2>Resultado de ${esc(lab)}</h2>
-      <div class="kpi"><div><b>${eur(fat)}</b><small>faturação (obras fechadas)</small></div><div><b>${eur(c.entradas)}</b><small>recebido</small></div><div><b>${eur(c.saidas)}</b><small>gastos</small></div><div><b class="${c.entradas - c.saidas < 0 ? "neg" : "pos"}">${eur(c.entradas - c.saidas)}</b><small>recebido menos gastos</small></div></div>
-      <p style="margin:10px 0 0">Os gastos são <b>${pct(c.saidas, fat)}</b> da faturação${fat ? "" : " (sem faturação neste período)"}.${fat ? ` Sobra <b>${eur(fat - c.saidas)}</b> (${pct(fat - c.saidas, fat)}).` : ""}</p>
-    </section>
     <section class="card"><h2>Metas de faturação</h2>${meta(fm, mm, "Este mês")}${meta(fy, ma, "Este ano")}</section>
-    <section class="card"><h2>Onde gastei mais · ${esc(lab)}</h2>${hbars(cats, c.saidas, fat)}</section>
     <section class="card"><h2>Custos fixos por mês</h2>
-      <table class="mini"><tbody><tr><td>Salários (${FIN.colabs.length} colaboradores)</td><td class="n">${eur(fx.sal)}</td></tr><tr><td>Outros custos fixos</td><td class="n">${eur(fx.outros)}</td></tr><tr><td>Gasóleo</td><td class="n">${eur(fx.gasoleo)}</td></tr><tr><td>Guardado para manutenção dos carros</td><td class="n">${eur(fx.manut)}</td></tr><tr><td>Parcelas de créditos (${esc(mesNome(m))})</td><td class="n">${eur(fx.creditos)}</td></tr><tr><td>Custo dos cartões de crédito (${esc(mesNome(m))})</td><td class="n">${eur(fx.cartoes)}</td></tr></tbody><tfoot><tr><td>Total por mês</td><td class="n">${eur(fx.total)}</td></tr></tfoot></table>
+      <table class="mini"><tbody><tr><td>Salários (${FIN.colabs.length} colaboradores)</td><td class="n">${eur(fx.sal)}</td></tr><tr><td>Outros custos fixos</td><td class="n">${eur(fx.outros)}</td></tr><tr><td>Gasóleo</td><td class="n">${eur(fx.gasoleo)}</td></tr><tr><td>Guardado para manutenção dos carros</td><td class="n">${eur(fx.manut)}</td></tr><tr><td>Parcelas de créditos (${esc(mesNome(m))})</td><td class="n">${eur(fx.creditos)}</td></tr><tr><td>Custo dos cartões de crédito (${esc(mesNome(m))})</td><td class="n">${eur(fx.cartoes)}</td></tr><tr><td>Impostos e contabilista (média por mês, sem IVA)</td><td class="n">${eur(fx.impostos)}</td></tr></tbody><tfoot><tr><td>Total por mês</td><td class="n">${eur(fx.total)}</td></tr></tfoot></table>
       <p style="margin:10px 0 0">Para pagar os custos fixos precisa de receber pelo menos <b>${eur(fx.total)}</b> por mês${mm ? `: são <b>${pct(fx.total, mm)}</b> da meta mensal` : ""}. Material e outros gastos variáveis vêm por cima. Seguro, IUC e inspeção ficam nos avisos e no calendário.</p>
     </section>
     <section class="card"><h2>Fluxo de caixa</h2><div class="scroll"><table class="mini"><thead><tr><th>Mês</th><th class="n">Entradas</th><th class="n">Saídas</th><th class="n">Resultado</th><th class="n">Em caixa</th></tr></thead><tbody>${rows.join("")}</tbody></table></div><p class="mut" style="font-size:14px;margin:8px 0 0">Começa com ${eur(num(FIN.saldoInicial))} em caixa a ${esc(short(FIN.inicio))}. As linhas "previsto" contam só salários, custos fixos e carros ainda por pagar.</p></section>
@@ -271,7 +360,7 @@ function renderCal(){
   for (let i = 1; i <= n; i++) {
     const d = `${y}-${pad(m)}-${pad(i)}`, s = S.filter(x => x.date === d && x.kind !== "sal"), M = FIN.movs.filter(x => x.data === d);
     const ins = sum(M.filter(x => x.tipo === "entrada"), x => x.valor), outs = M.filter(x => x.tipo === "saida");
-    const ev = [...s.filter(x => x.kind === "car").map(() => "ev-car"), ...s.filter(x => x.kind === "fix").map(() => "ev-fix"), ...s.filter(x => x.kind === "cr").map(() => "ev-cr"), ...(ins ? ["ev-in"] : []), ...(outs.length ? ["ev-out"] : [])];
+    const ev = [...s.filter(x => x.kind === "car").map(() => "ev-car"), ...s.filter(x => x.kind === "fix").map(() => "ev-fix"), ...s.filter(x => x.kind === "cr").map(() => "ev-cr"), ...s.filter(x => x.kind === "imp" || x.kind === "iva").map(() => "ev-imp"), ...(ins ? ["ev-in"] : []), ...(outs.length ? ["ev-out"] : [])];
     const lab = [fmtD(d), pays.has(d) ? "quinzena" : "", ...s.map(x => x.desc), ins ? `recebido ${eur(ins)}` : "", outs.length ? `${outs.length} gastos` : ""].filter(Boolean).join(", ");
     h += `<button class="day ${pays.has(d) ? "pay" : ""} ${d === t ? "today" : ""} ${d === sel ? "sel" : ""}" data-d="${d}" aria-label="${esc(lab)}"${d === sel ? ' aria-current="date"' : ""}>${i}<span class="ev">${ev.slice(0, 6).map(c => `<i class="${c}"></i>`).join("")}</span>${ins ? `<span class="amt in">+${esc(eur(ins))}</span>` : ""}${pays.has(d) ? '<span class="tag">Quinzena</span>' : ""}</button>`;
   }
@@ -279,7 +368,7 @@ function renderCal(){
   $("t-calendario").innerHTML = `<div class="grid2">
     <section class="card"><div class="calh"><h2>${esc(cap(first.toLocaleDateString("pt-PT", {month:"long"})))} ${y}</h2><div><button data-cal="-1" aria-label="Mês anterior">‹</button><button data-cal="0">Hoje</button><button data-cal="1" aria-label="Mês seguinte">›</button></div></div>
       <div class="cal">${h}</div>
-      <div class="legend"><span><b style="background:#1F4FD1"></b>Quinzena (salários)</span><span><b class="ev-car" style="border-radius:50%"></b>Carro: seguro, IUC, inspeção</span><span><b class="ev-fix" style="border-radius:50%"></b>Custo fixo</span><span><b class="ev-cr" style="border-radius:50%"></b>Crédito ou cartão</span><span><b class="ev-in" style="border-radius:50%"></b>Dinheiro recebido</span><span><b class="ev-out" style="border-radius:50%"></b>Gasto registado</span></div>
+      <div class="legend"><span><b style="background:#1F4FD1"></b>Quinzena (salários)</span><span><b class="ev-car" style="border-radius:50%"></b>Carro: seguro, IUC, inspeção</span><span><b class="ev-fix" style="border-radius:50%"></b>Custo fixo</span><span><b class="ev-cr" style="border-radius:50%"></b>Crédito ou cartão</span><span><b class="ev-imp" style="border-radius:50%"></b>Impostos (IVA, Seg. Social…)</span><span><b class="ev-in" style="border-radius:50%"></b>Dinheiro recebido</span><span><b class="ev-out" style="border-radius:50%"></b>Gasto registado</span></div>
       <p class="wsum">${esc(cap(mesNome(view)))}: por pagar ${eur(sum(S.filter(s => !s.paid), s => s.valor))} · recebido ${eur(sum(FIN.movs.filter(x => ym(x.data) === view && x.tipo === "entrada"), x => x.valor))} · gasto ${eur(cash(`${view}-01`, lastDay(view)).saidas)}</p>
     </section>
     <section class="card"><div class="dh"><h3>${esc(cap(fmtD(sel)))}</h3>${sel !== t ? `<button class="ghost" data-cal="0">Ir para hoje</button>` : ""}</div>
@@ -290,7 +379,7 @@ function renderCal(){
 }
 function schedLi(s){
   const det = s.kind === "sal" ? `<small>${s.sal.L.map(x => `${esc(x.c.nome)} ${eur(x.v)}${x.linked ? (x.real ? " (dias registados)" : " (previsto)") : ""}`).join(" · ")}</small>` : `<small>${esc(s.cat)}</small>`;
-  return `<li><span>${esc(s.desc)}${det}</span><b>${eur(s.valor)}</b>${s.paid ? `<span class="paid">pago</span><button class="link" data-unpay="${esc(s.key)}">Desfazer</button>` : `<button class="link" data-pay="${esc(s.key)}">Marcar como pago</button>`}</li>`;
+  return `<li><span>${esc(s.desc)}${det}</span>${s.semValor ? `<b class="need">valor por inserir</b>` : `<b>${eur(s.valor)}</b>`}${s.paid ? `<span class="paid">pago</span><button class="link" data-unpay="${esc(s.key)}">Desfazer</button>` : `<button class="link" data-pay="${esc(s.key)}">Marcar como pago</button>`}</li>`;
 }
 function movLi(m){
   const extra = [m.cat, m.loja, m.obra && obraNome(m.obra), m.carro && carroNome(m.carro), m.desc].filter(Boolean).map(esc).join(" · ");
@@ -303,7 +392,8 @@ function movForm(o = {}){
     <label>Tipo<select name="tipo"><option value="saida"${tipo === "saida" ? " selected" : ""}>Gasto</option><option value="entrada"${tipo === "entrada" ? " selected" : ""}>Entrada de dinheiro</option></select></label>
     <label>Categoria<select name="cat">${catOpts(tipo, o.cat)}</select></label>
     <label>Valor (€)<input type="number" name="valor" min="0" step="0.01" inputmode="decimal" value="${esc(o.valor ?? "")}"></label>
-    <label>Dia<input type="date" name="data" value="${esc(o.data || today())}"></label></div>
+    <label>Dia<input type="date" name="data" value="${esc(o.data || today())}"></label>
+    <label>IVA incluído (€)<input type="number" name="iva" min="0" step="0.01" inputmode="decimal" placeholder="opcional"></label></div>
     <div class="row"><label>Obra<select name="obra"><option value="">Sem obra</option>${FIN.obras.filter(x => x.estado !== "perdida").map(x => `<option value="${esc(x.id)}"${x.id === o.obra ? " selected" : ""}>${esc(x.nome)}</option>`).join("")}</select></label>
     ${FIN.carros.length ? `<label>Carro<select name="carro"><option value="">Nenhum</option>${FIN.carros.map(c => `<option value="${esc(c.id)}">${esc(c.nome)}</option>`).join("")}</select></label>` : ""}
     <label style="grid-column:span 2">${o.fat ? "O que comprou" : "Descrição"}<input type="text" name="desc" placeholder="${o.fat ? "Ex.: cimento, 10 sacos de cola, tinta branca" : "Ex.: Gasóleo, Leroy Merlin, sinal do cliente"}"></label></div>
@@ -408,6 +498,46 @@ function renderCreditos(){
     <section class="card"><h2>Os seus créditos e cartões</h2><div class="boxes">${cm.L.map(box).join("")}${itemBox("creditos", { tipo:"credito" }, NEWF, "Juntar crédito ou cartão")}</div></section></div>`;
 }
 
+/* ---------- accountant: VAT, Social Security, IRS, IRC, IUC and other payments to the State ---------- */
+let ivaSel = null;
+function renderContab(){
+  const t = today(), k = ym(t), y = t.slice(0, 4), soon = fromN(toN(t) + 120);
+  const L = sched(FIN.inicio, soon).filter(isTax), open = L.filter(s => !s.paid);
+  const atr = open.filter(s => s.date < t), mes = open.filter(s => ym(s.date) === k && s.date >= t);
+  const pagoAno = sum(FIN.movs.filter(m => m.tipo === "saida" && (m.cat === "Impostos e contabilidade" || m.cat === "Carro – IUC") && m.data.slice(0, 4) === y), m => m.valor);
+  const pers = ivaPeriods(ym(FIN.inicio), k).reverse(), curP = ivaPer(k); if (!ivaSel || !pers.includes(ivaSel)) ivaSel = curP;
+  const ic = ivaCalc(curP), sv = ivaCalc(ivaSel);
+  const quando = s => { const dd = toN(s.date) - toN(t); return s.paid ? `<span class="paid">pago</span>` : dd < 0 ? `<span class="need">atrasado ${-dd} ${-dd === 1 ? "dia" : "dias"}</span>` : dd === 0 ? `<span class="need">hoje</span>` : `<span class="mut">daqui a ${dd} ${dd === 1 ? "dia" : "dias"}</span>`; };
+  const valCell = s => s.kind === "imp" ? `<input class="cellin" type="number" min="0" step="0.01" inputmode="decimal" data-impv="${esc(s.key)}" value="${s.proprio || num(s.valor) ? esc(s.valor) : ""}" placeholder="valor" aria-label="Valor de ${esc(s.desc)} a ${esc(short(s.date))}">` : eur(s.valor);
+  const rows = L.filter(s => !s.paid || s.date >= fromN(toN(t) - 45));
+  const IF = [["nome","Nome"],["tipo","Tipo","select",IMP_TIPOS.map(x => [x, x])],["valor","Valor habitual (€)","number"],["repetir","Quando","select",Object.entries(REPETIR)],["dia","Dia do mês","number"],["meses","Meses (ex.: 7, 9, 12)"],["data","Data (se for uma só vez)","date"],["notas","Notas"]];
+  const cars = FIN.carros.filter(c => c.iucData);
+  $("t-contabilista").innerHTML = `
+  <section class="card rhero"><div class="calh" style="margin-bottom:10px"><h2 style="margin:0">Contabilista: impostos e pagamentos ao Estado</h2><span class="mut">Parâmetro Imaginário · NIF ${NIF}</span></div>
+    <div class="kpi big"><div class="k-s">${cnt(sum(atr, s => s.valor), "", atr.length ? "neg" : "")}<small>em atraso${atr.length ? ` (${atr.length})` : ""}</small></div><div class="k-f">${cnt(sum(mes, s => s.valor))}<small>a pagar até ao fim de ${esc(mesNome(k))}</small></div><div class="k-e">${cnt(Math.abs(ic.final), "", ic.final < 0 ? "pos" : "")}<small>IVA do ${esc(perNome(curP).replace(/ de \d{4}$/, ""))}, até hoje: ${ic.final < 0 ? "a recuperar" : "a entregar"}</small></div><div class="k-c">${cnt(pagoAno)}<small>pago ao Estado e contabilista em ${y}</small></div></div></section>
+  <div class="grid2">
+    <section class="card wide"><h2>A pagar: próximos 4 meses</h2>
+      <div class="scroll"><table class="mini zebra tx"><thead><tr><th>Dia</th><th>O quê</th><th class="n">Valor (€)</th><th>Estado</th><th></th></tr></thead><tbody>${rows.map(s => `<tr class="${!s.paid && s.date < t ? "late" : ""}"><td>${esc(fmtD(s.date, {day:"numeric", month:"short", year: s.date.slice(0, 4) === y ? undefined : "numeric"}))}</td><td>${esc(s.desc)}${s.tipo ? `<small class="mut"> · ${esc(s.tipo)}</small>` : ""}</td><td class="n">${s.paid ? eur(s.valor) : valCell(s)}</td><td>${quando(s)}</td><td>${s.paid ? `<button class="link" data-unpay="${esc(s.key)}">Desfazer</button>` : `<button class="link" data-pay="${esc(s.key)}"${s.semValor ? " disabled" : ""}>Marcar como pago</button>`}</td></tr>`).join("") || `<tr><td colspan="5" class="mut">Nada para pagar. Junte os impostos em baixo (ou carregue em "Juntar os habituais").</td></tr>`}</tbody>
+      <tfoot><tr><td></td><td>Total por pagar</td><td class="n">${eur(sum(open, s => s.valor))}</td><td colspan="2"></td></tr></tfoot></table></div>
+      <p class="mut" style="font-size:14px;margin:8px 0 0">Os valores que mudam todos os meses (Segurança Social, IRS…) escrevem-se aqui, na linha de cada mês. "Marcar como pago" regista o pagamento em Movimentos, na categoria Impostos e contabilidade. Tudo isto aparece também nos avisos e no calendário.</p></section>
+    <section class="card"><div class="calh"><h2>IVA a entregar ao Estado</h2><label style="margin:0;min-width:170px">Regime<select id="iva-reg"><option value="trimestral"${REG() === "trimestral" ? " selected" : ""}>Trimestral</option><option value="mensal"${REG() === "mensal" ? " selected" : ""}>Mensal</option></select></label></div>
+      <div class="scroll"><table class="mini zebra"><thead><tr><th>Período</th><th class="n">Liquidado</th><th class="n">Dedutível</th><th class="n">Resultado</th><th>Pagar até</th></tr></thead><tbody>${pers.map(id => { const v = ivaCalc(id); return `<tr${id === ivaSel ? ' class="cur"' : ""}><td>${esc(perNome(id))}${v.aberto ? ' <small class="mut">(a decorrer)</small>' : ""}</td><td class="n">${eur(v.liq)}</td><td class="n">${eur(v.ded)}</td><td class="n ${v.final < 0 ? "pos" : v.final > 0 ? "neg" : ""}">${v.final < 0 ? `recuperar ${eur(-v.final)}` : eur(v.final)}</td><td>${esc(short(v.due))} ${v.paid ? '<span class="paid">pago</span>' : ""}</td></tr>`; }).join("")}</tbody></table></div>
+      <div class="box" data-iva="${esc(sv.id)}" style="margin-top:12px"><div class="dh"><h4>${esc(perNome(sv.id))}</h4><label style="margin:0;min-width:170px">Período<select id="iva-sel">${pers.map(id => `<option value="${esc(id)}"${id === ivaSel ? " selected" : ""}>${esc(perNome(id))}</option>`).join("")}</select></label></div>
+        <table class="mini"><tbody><tr><td>IVA liquidado: cobrado aos clientes (entradas)</td><td class="n">${eur(sv.autoLiq)}</td></tr><tr><td>IVA dedutível: pago nas compras com o NIF da empresa</td><td class="n">${eur(sv.autoDed)}</td></tr>${sv.semNif ? `<tr><td class="need">IVA de faturas sem o NIF da empresa (não se deduz)</td><td class="n">${eur(sv.semNif)}</td></tr>` : ""}<tr><td><b>${sv.final < 0 ? "A recuperar" : "A entregar"}</b>${blank(sv.rec.liq) && blank(sv.rec.ded) && blank(sv.rec.final) ? "" : ' <small class="mut">(com os valores do contabilista)</small>'}</td><td class="n"><b>${eur(Math.abs(sv.final))}</b></td></tr></tbody></table>
+        <p class="mut" style="font-size:14px;margin:8px 0">Se o contabilista lhe der outros valores, escreva-os aqui: passam a contar em vez dos calculados.</p>
+        <div class="row"><label>Liquidado (€)<input type="number" name="liq" step="0.01" value="${esc(sv.rec.liq ?? "")}" placeholder="${esc(String(sv.autoLiq))}"></label><label>Dedutível (€)<input type="number" name="ded" step="0.01" value="${esc(sv.rec.ded ?? "")}" placeholder="${esc(String(sv.autoDed))}"></label><label>Valor final da declaração (€)<input type="number" name="final" step="0.01" value="${esc(sv.rec.final ?? "")}" placeholder="negativo = a recuperar"></label></div>
+        <div class="row"><label style="grid-column:1/-1">Notas<input name="notas" value="${esc(sv.rec.notas || "")}" placeholder="Ex.: declaração entregue, referência de pagamento"></label></div>
+        <div class="acts" style="margin-top:0"><button class="pri" data-saveiva>Guardar</button>${sv.final > 0 ? (sv.paid ? `<span class="paid">pago</span><button class="link" data-unpay="iva:${esc(sv.id)}">Desfazer</button>` : `<button data-pay="iva:${esc(sv.id)}">Marcar como pago</button>`) : ""}</div></div>
+      <p class="mut" style="font-size:14px;margin:10px 0 0">O liquidado vem das entradas em que escreveu o "IVA incluído". O dedutível vem das faturas de compras lidas pelo QR (só as que têm o NIF da empresa) e dos gastos em que escreveu o IVA. Prazo habitual: declaração até dia ${esc(short(sv.decl))} e pagamento até ${esc(short(sv.due))} (2.º mês depois do período). Confirme sempre os valores e os prazos com o contabilista.</p></section>
+    <section class="card"><h2>IUC dos carros</h2>${cars.length ? `<table class="mini zebra"><thead><tr><th>Carro</th><th>Dia</th><th class="n">Valor</th></tr></thead><tbody>${cars.map(c => `<tr><td>${esc(c.nome)}${c.matricula ? ` <small class="mut">${esc(c.matricula)}</small>` : ""}</td><td>${esc(short(c.iucData))} (todos os anos)</td><td class="n">${eur(num(c.iucValor))}</td></tr>`).join("")}</tbody><tfoot><tr><td colspan="2">Total por ano</td><td class="n">${eur(sum(cars, c => c.iucValor))}</td></tr></tfoot></table>` : `<p class="empty" style="margin:0">Sem IUC registado.</p>`}
+      <p class="mut" style="font-size:14px;margin:10px 0 0">O IUC paga-se no mês da matrícula. Escreva o dia e o valor de cada carro em Custos fixos e metas (Carros). Entra na lista "A pagar" acima.</p><div class="acts"><button data-tab="fixos">Abrir os carros</button></div></section>
+    <section class="card wide"><div class="calh"><h2>Impostos e pagamentos da empresa</h2><button data-impdef>Juntar os habituais</button></div>
+      <div class="scroll"><table class="mini zebra"><thead><tr><th>Nome</th><th>Quando</th><th class="n">Valor</th><th class="n">Por mês</th></tr></thead><tbody>${IMP().map(x => `<tr><td>${esc(x.nome)}<small class="mut"> · ${esc(x.tipo || "")}</small></td><td>${esc(x.repetir === "unico" ? (x.data ? short(x.data) : "—") : x.repetir === "meses" ? `dia ${x.dia || 1} · meses ${x.meses || "—"}` : `dia ${x.dia || 1} de cada mês`)}</td><td class="n">${num(x.valor) ? eur(x.valor) : '<span class="mut">varia</span>'}</td><td class="n">${eur(impMes(x))}</td></tr>`).join("") || `<tr><td colspan="4" class="mut">Ainda sem impostos registados.</td></tr>`}</tbody><tfoot><tr><td colspan="3">Média por mês (sem IVA)</td><td class="n">${eur(sum(IMP(), impMes))}</td></tr></tfoot></table></div>
+      <div class="impg">${IMP().map(x => `<details class="impd"><summary>Alterar: ${esc(x.nome)}</summary>${itemBox("impostos", x, IF)}</details>`).join("")}<details class="impd"${IMP().length ? "" : " open"}><summary><b>+ Juntar imposto ou pagamento</b></summary>${itemBox("impostos", { repetir:"mensal", tipo:"Outro", dia:20 }, IF)}</details></div>
+      <p class="mut" style="font-size:14px;margin:10px 0 0">"Juntar os habituais" junta Segurança Social, IRS retido, contabilista, IRC (pagamentos por conta e Modelo 22), IES e seguro de acidentes de trabalho, com os prazos habituais. Os valores ficam em branco: escreva os seus. Para pagamentos com valor certo (ex.: avença), escreva o valor habitual.</p></section>
+  </div>`;
+}
+
 /* ---------- fixed costs, people, cars, goals ---------- */
 function itemBox(k, it, fields, title){
   const f = ([n, l, t = "text", opts]) => t === "select" ? `<label>${l}<select name="${n}">${opts.map(([v, x]) => `<option value="${esc(v)}"${String(it[n] ?? "") === String(v) ? " selected" : ""}>${esc(x)}</option>`).join("")}</select></label>`
@@ -452,7 +582,7 @@ function collect(box){
 const arm = (b, label, fn) => { if (b.dataset.armed) fn(); else { b.dataset.armed = 1; const t = b.textContent; b.textContent = label; b.style.color = "var(--red)"; setTimeout(() => { if (b.isConnected) { delete b.dataset.armed; b.textContent = t; b.style.color = ""; } }, 3000); } };
 document.addEventListener("click", async e => {
   const b = e.target.closest("button"); if (!b || !FIN) return; const d = b.dataset;
-  if (d.tab) { tab = d.tab; try { localStorage.setItem("fin-tab", tab); } catch (_) {} render(); window.scrollTo({ top: 0 }); }
+  if (d.tab) { tab = d.tab; animNext = true; try { localStorage.setItem("fin-tab", tab); } catch (_) {} render(); window.scrollTo({ top: 0 }); }
   else if (d.d) { sel = d.d; renderCal(); if (matchMedia("(max-width:900px)").matches) document.querySelector("#t-calendario .card:nth-child(2)").scrollIntoView(); }
   else if (d.cal) { if (d.cal === "0") { sel = today(); view = sel.slice(0, 7); } else view = addMonths(view, +d.cal); renderCal(); }
   else if (d.goto) { sel = d.goto; view = sel.slice(0, 7); tab = "calendario"; render(); }
@@ -491,6 +621,13 @@ document.addEventListener("click", async e => {
     const meses = { ...(cur.meses || {}) }; if (v.valor === "" && v.custo === "") delete meses[crMes]; else meses[crMes] = { valor:v.valor, custo:v.custo };
     const item = { ...cur, nome:v.nome, tipo:v.tipo, dia:v.dia, divida:v.divida, meses, atualizado: v.divida !== cur.divida ? today() : cur.atualizado };
     b.disabled = true; await upsert("creditos", item, "Guardado"); b.disabled = false; }
+  else if (d.impdef !== undefined) {
+    const have = new Set(IMP().map(x => x.nome)), L = IMP0.filter(x => !have.has(x.nome)); if (!L.length) { toast("Os habituais já estão todos"); return; }
+    b.disabled = true; for (const x of L) if (!await finOp({ op:"upsert", key:"impostos", item:{ id: uid("i"), valor:"", ...x, criado:new Date().toISOString() } })) break; b.disabled = false; toast(`${L.length} juntados: escreva os valores`); }
+  else if (d.saveiva !== undefined) {
+    const box = b.closest("[data-iva]"), v = {}; box.querySelectorAll("[name]").forEach(i => v[i.name] = i.type === "number" ? (i.value === "" ? "" : Number(i.value)) : i.value.trim());
+    const cur = (FIN.iva || []).find(x => x.id === box.dataset.iva) || { id: box.dataset.iva };
+    b.disabled = true; await upsert("iva", { ...cur, ...v, atualizado:new Date().toISOString() }, "IVA guardado"); b.disabled = false; }
   else if (d.delcr !== undefined) { const id = b.closest("[data-cr]").dataset.cr; arm(b, "Apagar de vez?", () => remove("creditos", id, "Apagado")); }
   else if (d.savegeral !== undefined) { const v = collect(b.closest("[data-geral]")); await finOp({ op:"set", set:{ inicio:v.inicio || FIN.inicio, saldoInicial:num(v.saldoInicial), metas:{ mensal:num(v.mensal), anual:num(v.anual) } } }, "Guardado"); }
   else if (d.etadd !== undefined) { const n = $("et-new").value.trim(); if (!n) { $("et-new").focus(); return; } const o = FIN.obras.find(x => x.id === obraSel); await upsert("obras", { ...o, etapas:[...(o.etapas || []), { nome:n, feito:false }] }, "Etapa juntada"); }
@@ -499,7 +636,10 @@ document.addEventListener("click", async e => {
 });
 document.addEventListener("change", async e => {
   const t = e.target; if (!FIN) return;
-  if (t.id === "per") { per = t.value; renderResumo(); }
+  if (t.id === "per") { per = t.value; animNext = true; render(); }
+  else if (t.id === "iva-reg") await finOp({ op:"set", set:{ contab:{ regime:t.value } } }, "Regime do IVA guardado");
+  else if (t.id === "iva-sel") { ivaSel = t.value; renderContab(); }
+  else if (t.dataset.impv) { const [, id, dt] = t.dataset.impv.split(":"), it = IMP().find(x => x.id === id); if (!it) return; const valores = { ...(it.valores || {}) }; if (t.value === "") delete valores[dt]; else valores[dt] = Number(t.value); await upsert("impostos", { ...it, valores }, "Valor guardado"); }
   else if (t.name === "tipo" && t.closest("[data-movform]")) { const c = t.closest("[data-movform]").querySelector("[name=cat]"); c.innerHTML = catOpts(t.value); }
   else if (t.dataset.etapa) { const o = FIN.obras.find(x => x.id === obraSel), i = +t.dataset.etapa; await upsert("obras", { ...o, etapas:(o.etapas || []).map((x, j) => j === i ? { ...x, feito:t.checked, data:t.checked ? today() : "" } : x) }); }
   else if (t.id === "cr-mes" && t.value) { crMes = t.value; renderCreditos(); }

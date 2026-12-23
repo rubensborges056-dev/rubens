@@ -175,3 +175,29 @@ dialog.ver{width:min(96vw,900px)}#ver{display:grid;grid-template-columns:minmax(
 .ocrit b{font-size:15px;white-space:nowrap}
 .ocrbox details{margin-top:10px}.ocrbox summary{cursor:pointer;color:var(--blue);font-weight:600}.ocrbox textarea{margin-top:8px;font-size:14px}
 .fc .fd{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+
+/* finance home: tables, charts and animations */
+.rhero{margin-bottom:22px;border-top:6px solid var(--blue)}
+.kpi.big b{font-size:30px;letter-spacing:-.02em;font-variant-numeric:tabular-nums}.kpi.big div{border-top-width:4px}
+.kpi .k-f{border-top-color:var(--blue)}.kpi .k-e{border-top-color:var(--ok)}.kpi .k-s{border-top-color:var(--red)}.kpi .k-r{border-top-color:var(--ink)}.kpi .k-m{border-top-color:#E39B17}.kpi .k-c{border-top-color:#0E8A7E}
+.cols{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;height:190px;align-items:end;border-bottom:2px solid var(--line);padding-top:8px}
+.colg{display:flex;flex-direction:column;align-items:center;gap:4px;height:100%;justify-content:flex-end}.colg small{color:var(--mut);font-weight:700;font-size:12px;text-transform:capitalize}
+.colb{flex:1;width:100%;display:flex;align-items:flex-end;justify-content:center;gap:4px}
+.colb i{display:block;width:min(22px,40%);height:var(--h);min-height:2px;border-radius:4px 4px 0 0;transform-origin:bottom}.colb .c-in{background:var(--ok)}.colb .c-out{background:var(--red)}
+table.zebra tbody tr:nth-child(even) td{background:#F4F6FA}table.zebra tr.cur td{background:var(--soft);font-weight:700}table.zebra th{font-size:13px;color:var(--mut);text-align:left;border-bottom:2px solid var(--line)}table.zebra th.n{text-align:right}
+.donutw{display:grid;grid-template-columns:minmax(140px,190px) 1fr;gap:18px;align-items:center}.donut{width:100%;height:auto}
+.donut .dt1{font-size:5px;font-weight:800;fill:var(--ink)}.donut .dt2{font-size:3.2px;fill:var(--mut);font-weight:600}
+.sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:0}
+@media(max-width:520px){.donutw{grid-template-columns:1fr}.donut{max-width:200px;margin:auto}.kpi.big b{font-size:24px}}
+.ev-imp{background:#0E8A7E}
+table.tx tr.late td{color:var(--red)}table.tx td{vertical-align:middle}.cellin{width:100px;min-height:36px;padding:4px 8px;text-align:right;font-size:14px}
+.anim .colb i{animation:growy .9s cubic-bezier(.2,.7,.2,1) both;animation-delay:var(--d,0ms)}
+.bar i{transform-origin:left}.anim .bar i{animation:growx 1s cubic-bezier(.2,.7,.2,1) .15s both}
+.anim .donut circle[pathLength]{animation:sweep 1s ease-out both;animation-delay:var(--d,0ms)}
+.anim .card{animation:rise .5s ease-out both}.anim .grid2>.card:nth-child(2){animation-delay:.06s}.anim .grid2>.card:nth-child(3){animation-delay:.12s}.anim .grid2>.card:nth-child(4){animation-delay:.18s}.anim .grid2>.card:nth-child(n+5){animation-delay:.24s}
+.anim table.zebra tbody tr{animation:fadein .5s ease-out both}.anim table.zebra tbody tr:nth-child(2){animation-delay:.05s}.anim table.zebra tbody tr:nth-child(3){animation-delay:.1s}.anim table.zebra tbody tr:nth-child(4){animation-delay:.15s}.anim table.zebra tbody tr:nth-child(5){animation-delay:.2s}.anim table.zebra tbody tr:nth-child(n+6){animation-delay:.25s}
+@keyframes growy{from{transform:scaleY(0)}}@keyframes growx{from{transform:scaleX(0)}}@keyframes sweep{from{stroke-dasharray:0 100}}@keyframes rise{from{opacity:0;transform:translateY(10px)}}@keyframes fadein{from{opacity:0}}
+@media(prefers-reduced-motion:reduce){.anim *,.anim{animation:none!important}}
+.grid2>.wide{grid-column:1/-1}
+.impg{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:10px;margin-top:14px;align-items:start}
+.impd{border:2px solid var(--line);border-radius:6px}.impd summary{cursor:pointer;padding:10px 12px;font-weight:600;min-height:44px;display:flex;align-items:center}.impd[open] summary{border-bottom:1px solid var(--line)}.impd .box{border:0}
