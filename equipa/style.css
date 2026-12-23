@@ -201,3 +201,8 @@ table.tx tr.late td{color:var(--red)}table.tx td{vertical-align:middle}.cellin{w
 .grid2>.wide{grid-column:1/-1}
 .impg{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:10px;margin-top:14px;align-items:start}
 .impd{border:2px solid var(--line);border-radius:6px}.impd summary{cursor:pointer;padding:10px 12px;font-weight:600;min-height:44px;display:flex;align-items:center}.impd[open] summary{border-bottom:1px solid var(--line)}.impd .box{border:0}
+/* install as an app */
+footer.pi .inst{background:transparent;color:#fff;border:2px solid #fff;min-height:40px;padding:6px 14px;font-size:14px}
+#dlg-inst{max-width:520px;border:0;border-radius:8px;padding:22px}#dlg-inst::backdrop{background:rgba(11,31,58,.6)}#dlg-inst p{margin:0 0 12px}
+.lock .paste{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:end;margin-top:14px}.lock .paste label{margin:0}
+@media(max-width:520px){.lock .paste{grid-template-columns:1fr}}

@@ -110,3 +110,9 @@ Página `/financas` (só responsável, mesma chave do `/`). Ficheiros: `financas
 - Novo separador Contabilista: lista do que há a pagar nos próximos 4 meses (impostos, IVA, IUC), com o valor de cada mês e "Marcar como pago"; IVA por período (trimestral ou mensal): liquidado das entradas com "IVA incluído", dedutível das faturas com o NIF da empresa, valores do contabilista por cima, prazo dia 20/25 do 2.º mês; registo de impostos e pagamentos com "Juntar os habituais" (Segurança Social, IRS retido, contabilista, IRC, IES, seguro de acidentes de trabalho).
 - Impostos entram nos avisos, no calendário, no fluxo de caixa e nos custos fixos (média por mês).
 - Servidor: listas novas `impostos` e `iva`, definição `contab.regime`.
+
+## Instalar como aplicação (telemóvel e computador)
+- Cada página pode ser instalada com ícone próprio: Equipa, Finanças, Faturas e a página de cada trabalhador ("Obra Almir"…). Abre sem a barra do navegador.
+- Botão "Instalar como aplicação" no rodapé (no iPhone mostra os passos: Partilhar → Adicionar ao ecrã principal).
+- A chave fica no endereço (#k=…) para o iPhone a guardar no atalho. Se a aplicação instalada pedir o link, basta colá-lo uma vez no campo "Cole aqui o seu link".
+- Ficheiros: app-*.webmanifest, icons/, pwa.js.

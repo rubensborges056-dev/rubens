@@ -21,8 +21,9 @@ let K = null;
 {
   const m = location.hash.match(/k=([\w-]+)/);
   try {
-    if (m) { K = m[1]; localStorage.setItem("equipa-k-admin", K); history.replaceState(null, "", location.pathname + location.search); }
-    else K = localStorage.getItem("equipa-k-admin");
+    // the key stays in the address (#k=…) so that "Add to Home Screen" on iPhone keeps it
+    if (m) { K = m[1]; localStorage.setItem("equipa-k-admin", K); }
+    else if ((K = localStorage.getItem("equipa-k-admin"))) history.replaceState(null, "", location.pathname + location.search + "#k=" + K);
   } catch (_) { if (m) K = m[1]; }
 }
 async function api(method, path, body){

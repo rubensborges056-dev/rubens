@@ -22,15 +22,21 @@ function toast(t){ const e = $("toast"); e.textContent = t; e.classList.add("on"
 
 /* ---------- who is this page for ---------- */
 const owner = document.body.hasAttribute("data-admin");
-const W = owner ? null : (document.body.dataset.worker || new URLSearchParams(location.search).get("w") || "");
+const W = owner ? null : (() => { // a worker page: the name is in the page or in ?w= (remembered for the installed app)
+  if (document.body.dataset.worker) return document.body.dataset.worker;
+  let w = new URLSearchParams(location.search).get("w") || "";
+  try { if (w) localStorage.setItem("equipa-w", w); else if ((w = localStorage.getItem("equipa-w") || "")) history.replaceState(null, "", location.pathname + "?w=" + encodeURIComponent(w)); } catch (_) {}
+  return w;
+})();
 const FIXED = ["almir", "enus", "ibrahima"]; // workers with their own page file
 const PAGE = owner ? "admin" : "w-" + W;
 let K = null;
 {
   const m = location.hash.match(/k=([\w-]+)/);
   try {
-    if (m) { K = m[1]; localStorage.setItem("equipa-k-" + PAGE, K); history.replaceState(null, "", location.pathname + location.search); }
-    else K = localStorage.getItem("equipa-k-" + PAGE);
+    // the key stays in the address (#k=…) so that "Add to Home Screen" on iPhone keeps it
+    if (m) { K = m[1]; localStorage.setItem("equipa-k-" + PAGE, K); }
+    else if ((K = localStorage.getItem("equipa-k-" + PAGE))) history.replaceState(null, "", location.pathname + location.search + "#k=" + K);
   } catch (_) { if (m) K = m[1]; }
 }
 const auth = () => "k=" + encodeURIComponent(K || "") + (W ? "&w=" + encodeURIComponent(W) : "");
