@@ -159,7 +159,9 @@ function cash(a, b){
   return { entradas: sum(ins, m => m.valor), saidas: sum(outs, m => m.valor) + salT, byCat, ins, outs, sal };
 }
 const faturacao = (a, b) => sum(FIN.obras.filter(o => FATURA.includes(o.estado) && o.fecho && o.fecho >= a && o.fecho <= b), o => o.valor);
-const caixa = upTo => num(FIN.saldoInicial) + (c => c.entradas - c.saidas)(cash(FIN.inicio, upTo));
+/* cash counts every movement entered, also those dated before the start date (the starting cash is what there was before the first one) */
+const D0 = () => FIN.movs.reduce((a, m) => m.data && m.data < a ? m.data : a, FIN.inicio);
+const caixa = upTo => num(FIN.saldoInicial) + (c => c.entradas - c.saidas)(cash(D0(), upTo));
 /* cars: a monthly diesel budget and money set aside for maintenance (a fixed amount or a % of the month's billing) */
 const CARRO = () => ({ gasoleoMes:0, manutModo:"fixo", manutValor:250, manutPct:3, ...(FIN.carro || {}) });
 const manutMes = k => { const c = CARRO(); return c.manutModo === "pct" ? num(c.manutPct) / 100 * faturacao(`${k}-01`, lastDay(k)) : num(c.manutValor); };
@@ -295,8 +297,9 @@ function renderResumo(){
   const cats = Object.entries(c.byCat).sort((x, y) => y[1] - x[1]);
   // cash flow by month, from the start month to 3 months ahead
   const rows = []; let run = num(FIN.saldoInicial);
-  for (let k = ym(FIN.inicio), end = addMonths(m, 3); k <= end && rows.length < 18; k = addMonths(k, 1)) {
-    const a1 = max(`${k}-01`, FIN.inicio), b1 = lastDay(k);
+  const d0 = D0();
+  for (let k = ym(d0), end = addMonths(m, 3); k <= end && rows.length < 18; k = addMonths(k, 1)) {
+    const a1 = max(`${k}-01`, d0), b1 = lastDay(k);
     if (k <= m) { const cc = cash(a1, b1 > t ? t : b1); run += cc.entradas - cc.saidas; rows.push(`<tr><td>${esc(cap(mesNome(k)))} ${k.slice(0, 4)}${k === m ? " (até hoje)" : ""}</td><td class="n">${eur(cc.entradas)}</td><td class="n">${eur(cc.saidas)}</td><td class="n ${cc.entradas - cc.saidas < 0 ? "neg" : "pos"}">${eur(cc.entradas - cc.saidas)}</td><td class="n"><b>${eur(run)}</b></td></tr>`); }
     if (k >= m) { const prev = sum(sched(k === m ? fromN(toN(t) + 1) : a1, b1).filter(s => !s.paid), s => s.valor); rows.push(`<tr class="fut"><td>${esc(cap(mesNome(k)))} ${k.slice(0, 4)} · previsto</td><td class="n">—</td><td class="n">${eur(prev)}</td><td class="n">${eur(-prev)}</td><td class="n">${eur(run -= prev)}</td></tr>`); }
   }
@@ -347,7 +350,7 @@ function renderResumo(){
       <table class="mini"><tbody><tr><td>Salários (${FIN.colabs.length} colaboradores)</td><td class="n">${eur(fx.sal)}</td></tr><tr><td>Outros custos fixos</td><td class="n">${eur(fx.outros)}</td></tr><tr><td>Gasóleo</td><td class="n">${eur(fx.gasoleo)}</td></tr><tr><td>Guardado para manutenção dos carros</td><td class="n">${eur(fx.manut)}</td></tr><tr><td>Parcelas de créditos (${esc(mesNome(m))})</td><td class="n">${eur(fx.creditos)}</td></tr><tr><td>Custo dos cartões de crédito (${esc(mesNome(m))})</td><td class="n">${eur(fx.cartoes)}</td></tr><tr><td>Impostos e contabilista (média por mês, sem IVA)</td><td class="n">${eur(fx.impostos)}</td></tr></tbody><tfoot><tr><td>Total por mês</td><td class="n">${eur(fx.total)}</td></tr></tfoot></table>
       <p style="margin:10px 0 0">Para pagar os custos fixos precisa de receber pelo menos <b>${eur(fx.total)}</b> por mês${mm ? `: são <b>${pct(fx.total, mm)}</b> da meta mensal` : ""}. Material e outros gastos variáveis vêm por cima. Seguro, IUC e inspeção ficam nos avisos e no calendário.</p>
     </section>
-    <section class="card"><h2>Fluxo de caixa</h2><div class="scroll"><table class="mini"><thead><tr><th>Mês</th><th class="n">Entradas</th><th class="n">Saídas</th><th class="n">Resultado</th><th class="n">Em caixa</th></tr></thead><tbody>${rows.join("")}</tbody></table></div><p class="mut" style="font-size:14px;margin:8px 0 0">Começa com ${eur(num(FIN.saldoInicial))} em caixa a ${esc(short(FIN.inicio))}. As linhas "previsto" contam só salários, custos fixos e carros ainda por pagar.</p></section>
+    <section class="card"><h2>Fluxo de caixa</h2><div class="scroll"><table class="mini"><thead><tr><th>Mês</th><th class="n">Entradas</th><th class="n">Saídas</th><th class="n">Resultado</th><th class="n">Em caixa</th></tr></thead><tbody>${rows.join("")}</tbody></table></div><p class="mut" style="font-size:14px;margin:8px 0 0">Começa com ${eur(num(FIN.saldoInicial))} em caixa antes do primeiro movimento (${esc(short(D0()))}). As linhas "previsto" contam só salários, custos fixos e carros ainda por pagar.</p></section>
     <section class="card"><h2>Por receber das obras</h2>${abertas.length ? `<ul class="items">${abertas.map(([o, f]) => `<li><span>${esc(o.nome)}<small>${esc(ESTADOS[o.estado])} · recebido ${eur(f.recebido)} de ${eur(o.valor)}</small></span><b>${eur(f.porReceber)}</b><button class="link" data-obra="${esc(o.id)}">Abrir</button></li>`).join("")}</ul><p style="margin:8px 0 0;font-weight:700">Total: ${eur(sum(abertas, x => x[1].porReceber))}</p>` : `<p class="empty" style="margin:0">Nada por receber.</p>`}</section>
   </div>`;
   $("per").value = per;
@@ -554,7 +557,7 @@ function renderFixos(){
   const fx = fixosMes(), car = CARRO();
   $("t-fixos").innerHTML = `<div class="grid2">
     <section class="card"><h2>Geral e metas</h2><div data-geral>
-      <div class="row"><label>Começar a contar a partir de<input type="date" name="inicio" value="${esc(FIN.inicio)}"></label><label>Dinheiro em caixa nesse dia (€)<input type="number" name="saldoInicial" step="0.01" value="${esc(FIN.saldoInicial ?? 0)}"></label></div>
+      <div class="row"><label>Começar a contar a partir de<input type="date" name="inicio" value="${esc(FIN.inicio)}"></label><label>Dinheiro em caixa antes do primeiro movimento registado (€)<input type="number" name="saldoInicial" step="0.01" value="${esc(FIN.saldoInicial ?? 0)}"></label></div>
       <div class="row"><label>Meta de faturação por mês (€)<input type="number" name="mensal" min="0" step="100" value="${esc(FIN.metas?.mensal || "")}"></label><label>Meta de faturação por ano (€)<input type="number" name="anual" min="0" step="1000" value="${esc(FIN.metas?.anual || "")}"></label></div>
       <button class="pri" data-savegeral>Guardar</button></div>
       <p class="mut" style="font-size:14px;margin:12px 0 0">Custos fixos por mês: <b>${eur(fx.total)}</b> (salários ${eur(fx.sal)}, outros ${eur(fx.outros)}, gasóleo ${eur(fx.gasoleo)}, manutenção ${eur(fx.manut)}, créditos ${eur(fx.creditos)}, cartões ${eur(fx.cartoes)}).</p>

@@ -116,3 +116,6 @@ Página `/financas` (só responsável, mesma chave do `/`). Ficheiros: `financas
 - Botão "Instalar como aplicação" no rodapé (no iPhone mostra os passos: Partilhar → Adicionar ao ecrã principal).
 - A chave fica no endereço (#k=…) para o iPhone a guardar no atalho. Se a aplicação instalada pedir o link, basta colá-lo uma vez no campo "Cole aqui o seu link".
 - Ficheiros: app-*.webmanifest, icons/, pwa.js.
+
+## Correção: dinheiro em caixa
+- O "em caixa" só contava os movimentos a partir da data de início (17/12) e deixava de fora os de 4/12 e 14/12, por isso mostrava cerca de −1 050 € em vez de +5 550 €. Agora conta todos os movimentos registados; o "dinheiro em caixa inicial" passa a ser o que havia antes do primeiro movimento.
