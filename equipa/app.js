@@ -158,7 +158,7 @@ function repHtml(w, r){
   return `<div class="rep"><div class="top"><b>${esc(w.nome)}</b><span><span class="pill">${pt}</span> ${r.estado ? `<span class="pill">${esc(r.estado)}</span>` : ""} ${bon}</span></div>
     <dl>${r.onde ? `<dt>Onde</dt><dd>${esc(r.onde)}${etapaNome(r) ? ` · ${esc(etapaNome(r))}` : ""}</dd>` : ""}${r.feito ? `<dt>Trabalhou</dt><dd>${esc(r.feito)}</dd>` : ""}${r.falta ? `<dt>Falta</dt><dd>${esc(r.falta)}</dd>` : ""}${r.precisa ? `<dt>Precisa de</dt><dd class="need${r.resolvido ? " done" : ""}">${esc(r.precisa)}</dd>` : ""}</dl>
     ${(r.fotos||[]).length ? `<div class="pics">${r.fotos.map((f, i) => `<figure><img src="${esc(fotoUrl(f.id))}" alt="Foto ${i+1} de ${esc(w.nome)}" loading="lazy" tabindex="0" data-big="${esc(f.id)}"></figure>`).join("")}</div>` : ""}
-    ${owner && r.precisa ? `<div class="acts"><button data-res="${esc(r.id)}">${r.resolvido ? "Reabrir pedido" : "Pedido resolvido"}</button></div>` : ""}</div>`;
+    ${owner && (r.precisa || r.obra) ? `<div class="acts">${r.precisa ? `<button data-res="${esc(r.id)}">${r.resolvido ? "Reabrir pedido" : "Pedido resolvido"}</button>` : ""}${r.obra && pv > 0 ? `<a class="btnl" href="/diario?obra=${encodeURIComponent(r.obra)}&reg=${encodeURIComponent(r.id)}">Mostrar ao cliente no diário</a>` : ""}</div>` : ""}</div>`;
 }
 function renderDetail(){
   const el = $("detail"); if (!el || !owner) return;

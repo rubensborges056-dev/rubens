@@ -152,3 +152,11 @@ Página `/financas` (só responsável, mesma chave do `/`). Ficheiros: `financas
 - Material e mão de obra da etapa = automático + o que se escreve à mão. A margem usa o total.
 - Trabalhos a mais por obra: pedido, valor sem IVA, dia, aprovação do cliente e como aprovou, gastos. Os aprovados somam ao valor a receber e ao IVA; "Registar pagamento" cria a entrada (com IVA).
 - Contabilista: documentos da empresa com validade (alvará, seguros, certidões de não dívida), com "Juntar os habituais". Avisos no Resumo quando estão a caducar.
+
+## Diário de obra (primeira versão)
+- Nova página Diário (/diario), ao lado de Equipa, Finanças e Faturas.
+- Por obra: ligar o diário, link só daquela obra para o cliente (copiar ou enviar por WhatsApp), ver como o cliente, próximos passos.
+- Registos diários da equipa nessa obra aparecem "por ver": escolher as fotos boas, ajustar o texto, mostrar ou não quem trabalhou, e "Mostrar ao cliente". Ou "Não mostrar".
+- Publicações próprias com texto, etapa e fotos.
+- Página do cliente (/obra#o=…&c=…): percentagem e barra de andamento pelas etapas feitas, próxima etapa, próximos passos, etapas por capítulo, linha do tempo com fotos. Sem valores. Fotos só as publicadas.
+- Na página da equipa, cada registo com obra tem "Mostrar ao cliente no diário".

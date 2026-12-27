@@ -224,3 +224,28 @@ footer.pi .inst{background:transparent;color:#fff;border:2px solid #fff;min-heig
 .ex{padding:10px 0;border-bottom:1px solid var(--line)}.exh{display:flex;gap:10px;align-items:flex-start;justify-content:space-between}
 .exv{display:flex;flex-direction:column;align-items:flex-end;text-align:right}.exv small{font-size:13px;color:var(--mut)}.exv small.pos{color:var(--ok)}.exv small.neg{color:var(--red)}
 label.chk{display:flex;flex-direction:row;align-items:center;gap:8px;align-self:end;min-height:44px}label.chk input{width:22px;min-height:22px;flex:none}
+/* diário: owner page */
+.linkrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}.linkrow input{flex:1 1 260px;min-height:44px}
+a.btnl,label.btnl{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;border:1.5px solid var(--line);border-radius:10px;color:var(--ink);text-decoration:none;font-weight:600;font-size:15px;cursor:pointer;background:var(--card)}
+.dpics{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;margin:8px 0}.dpics figure{margin:0;position:relative}.dpics img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;display:block;cursor:zoom-in}
+.dpics figure .ghost{position:absolute;top:2px;right:2px;background:var(--card);min-height:30px;padding:0 8px}.dpics .up{display:grid;place-items:center;aspect-ratio:1;border:1px dashed var(--line);border-radius:8px;font-size:13px;color:var(--mut)}
+.dpics.pick label{margin:0;position:relative;display:block}.dpics.pick input{position:absolute;top:6px;left:6px;width:22px;min-height:22px;z-index:1}.dpics.pick input:not(:checked)+img{opacity:.35}
+.regbox{border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px}.regbox.hl{border-color:var(--blue);box-shadow:0 0 0 3px var(--soft)}
+.dth{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin-bottom:6px}.dth .ghost{margin-left:auto}
+.dtl{list-style:none;margin:0;padding:0}.dtl li{padding:10px 0;border-bottom:1px solid var(--line)}.dtl p{margin:4px 0}
+/* diário: client page */
+body.cli header .c-sub{color:#B7C6EA;margin:6px 0 0;font-size:16px}
+.c-prog{margin:18px 0 22px;max-width:640px}.cp-top{display:flex;align-items:baseline;gap:10px;color:#fff}.cp-top b{font-size:40px;line-height:1}.cp-top span{color:#B7C6EA}
+.cp-bar{height:12px;border-radius:99px;background:rgba(255,255,255,.15);overflow:hidden;margin-top:10px}.cp-bar i{display:block;height:100%;background:linear-gradient(90deg,#5CC486,#7FA2FF);border-radius:99px}
+.c-prog p{color:#DCE6FA;margin:10px 0 0}
+.cmain{padding-top:24px;padding-bottom:40px}.cnext{margin-bottom:22px;border-left:4px solid var(--blue)}.cnext p{margin:0;font-size:17px}
+.cgrid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:22px;align-items:start}@media(max-width:900px){.cgrid{grid-template-columns:1fr}}
+.ctl{list-style:none;margin:0;padding:0}.ctl>li{display:grid;grid-template-columns:1fr;padding:14px 0 14px 18px;border-left:2px solid var(--line);position:relative}
+.ctl>li::before{content:"";position:absolute;left:-7px;top:19px;width:12px;height:12px;border-radius:50%;background:var(--blue)}
+.ct-d{font-weight:700}.ct-m{color:var(--mut);font-size:14px;margin:2px 0}.ct-b p{margin:4px 0}
+.cpics{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin-top:8px}.cpic{padding:0;border:0;background:none;min-height:0;cursor:zoom-in}.cpic img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:10px;display:block}
+.cet{list-style:none;margin:0;padding:0}.cet li{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--line)}.cet li.cg{font-weight:700;font-size:14px;color:var(--mut);padding-top:14px;border-bottom:0}
+.cet .ck{flex:none;width:24px;height:24px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font-size:14px;color:#fff}.cet li.ok .ck{background:var(--ok);border-color:var(--ok)}
+.cet li span:last-child{display:flex;flex-direction:column}.cet small{color:var(--mut)}.cet li.ok b{color:var(--mut)}
+.cfoto img{max-width:100%;max-height:80vh;display:block;margin:0 auto}
+footer.pi a{color:inherit}
