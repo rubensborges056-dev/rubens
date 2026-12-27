@@ -160,3 +160,8 @@ Página `/financas` (só responsável, mesma chave do `/`). Ficheiros: `financas
 - Publicações próprias com texto, etapa e fotos.
 - Página do cliente (/obra#o=…&c=…): percentagem e barra de andamento pelas etapas feitas, próxima etapa, próximos passos, etapas por capítulo, linha do tempo com fotos. Sem valores. Fotos só as publicadas.
 - Na página da equipa, cada registo com obra tem "Mostrar ao cliente no diário".
+
+## Parcelas fora dos "Dados da obra"
+- As parcelas deixam de estar em "Dados da obra" e no formulário de obra nova: vêm do orçamento (link). Para corrigir, "Alterar parcelas" na própria secção das parcelas.
+- Faturação do ano: valor fechado de cada obra no dia do fecho + trabalhos a mais aprovados no dia do pedido. Os pagamentos dos clientes contam no recebido e na caixa.
+- Pagamentos de trabalhos a mais não contam para as parcelas.

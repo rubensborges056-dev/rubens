@@ -62,7 +62,7 @@ function obraIva(o){
 }
 /* up to 4 payments per job, each a % of the total (with VAT); what was received pays them in order */
 function parcelas(o, f){
-  const tot = f ? f.total : obraIva(o).total; let acc = 0; const rec = f ? f.recebido : 0, L = [];
+  const tot = f ? f.total : obraIva(o).total; let acc = 0; const rec = f ? f.recebido - sum(f.M.filter(m => m.tipo === "entrada" && String(m.ref || "").startsWith("extra:")), m => m.valor) : 0, L = []; // extra work is paid apart
   for (let i = 1; i <= 4; i++) { const p = num(o[`p${i}pct`]); if (!p) continue; const v = Math.round(tot * p) / 100, pago = Math.max(0, Math.min(v, rec - acc)); acc += v; L.push({ i, p, v, desc:o[`p${i}desc`] || "", data:o[`p${i}data`] || "", pago, falta: Math.round((v - pago) * 100) / 100 }); }
   return L;
 }
@@ -206,7 +206,9 @@ function cash(a, b){
   const salT = sum(sal, s => s.total); if (salT) byCat["Salários"] = (byCat["Salários"] || 0) + salT;
   return { entradas: sum(ins, m => m.valor), saidas: sum(outs, m => m.valor) + salT, byCat, ins, outs, sal };
 }
-const faturacao = (a, b) => sum(FIN.obras.filter(o => FATURA.includes(o.estado) && o.fecho && o.fecho >= a && o.fecho <= b), o => o.valor);
+/* billing: the agreed value of each job on the day it was closed, plus approved extra work on the day it was asked for */
+const faturacao = (a, b) => sum(FIN.obras.filter(o => FATURA.includes(o.estado) && o.fecho && o.fecho >= a && o.fecho <= b), o => o.valor)
+  + sum(FIN.obras.filter(o => FATURA.includes(o.estado)).flatMap(o => EXTRAS(o).filter(x => x.aprovado && x.data && x.data >= a && x.data <= b)), x => x.valor);
 /* cash counts every movement entered, also those dated before the start date (the starting cash is what there was before the first one) */
 const D0 = () => FIN.movs.reduce((a, m) => m.data && m.data < a ? m.data : a, FIN.inicio);
 const caixa = upTo => num(FIN.saldoInicial) + (c => c.entradas - c.saidas)(cash(D0(), upTo));
@@ -476,7 +478,6 @@ function renderObras(){
       <div data-item data-k="obras" data-id=""><div class="row"><label>Nome da obra<input name="nome" placeholder="Ex.: Remodelação T2 Algés"></label><label>Cliente<input name="cliente"></label></div>
       <div class="row"><label>Valor fechado, sem IVA (€)<input type="number" name="valor" min="0" step="10"></label><label>Estado<select name="estado">${Object.entries(ESTADOS).map(([k, v]) => `<option value="${k}"${k === "fechada" ? " selected" : ""}>${v}</option>`).join("")}</select></label><label>Data em que fechou<input type="date" name="fecho" value="${today()}"></label></div>
       <div class="row">${ivaSelects({})}</div>
-      <h4 class="sub3" style="font-size:15px;margin:10px 0 4px">Parcelas de pagamento (até 4, em % do total)</h4><div class="row">${[1, 2, 3, 4].map(i => `<label>Parcela ${i} (%)<input type="number" name="p${i}pct" min="0" max="100" step="1" inputmode="numeric"></label>`).join("")}</div>
       <button class="pri" data-save>Criar obra</button></div>
     </section>
     <section class="card" id="obra-det">${o ? obraHtml(o) : `<p class="empty">Crie a primeira obra para ver aqui tudo sobre ela.</p>`}</section></div>`;
@@ -534,14 +535,15 @@ function extrasHtml(o, f){
     <details class="etnew"><summary>Juntar trabalho a mais</summary><div data-exbox="new">${fields({}, "new")}<button class="pri" data-exadd>Juntar</button></div></details>
     ${ap.length ? `<p class="mut" style="font-size:14px;margin:6px 0 0">Os aprovados somam ao valor a receber da obra e ao IVA. Não mudam as parcelas: cobram-se à parte com "Registar pagamento".</p>` : ""}</div>`;
 }
+const parcEdit = (o, open) => `<details class="etedit" style="margin-left:0"${open ? " open" : ""}><summary>Alterar parcelas</summary><div data-etbox="parc">${parcInputs(o, true)}<button class="pri" data-parcsave>Guardar parcelas</button></div></details>`;
 function parcHtml(o, f){
   const L = parcelas(o, f), tp = sum(L, x => x.p);
-  if (!L.length) return `<div class="sec"><h4>Parcelas de pagamento</h4><p class="miss" style="margin:0">Ainda sem parcelas. Escreva as percentagens (até 4 pagamentos) em "Dados da obra", em baixo. Ex.: 30% · 30% · 30% · 10%.</p></div>`;
+  if (!L.length) return `<div class="sec"><h4>Parcelas de pagamento</h4><p class="miss" style="margin:0">Ainda sem parcelas. Vêm do orçamento quando enviar o link; também pode escrevê-las aqui.</p>${parcEdit(o, true)}</div>`;
   const st = x => x.falta <= 0.005 ? `<span class="paid">paga</span>` : x.pago > 0 ? `<span class="need">falta ${eur(x.falta)}</span>` : (x.data && x.data < today() ? `<span class="need">atrasada</span>` : `<span class="mut">por receber</span>`);
   return `<div class="sec"><h4>Parcelas de pagamento</h4><div class="scroll"><table class="mini zebra"><thead><tr><th>Parcela</th><th class="n">%</th><th class="n">Valor${f.iv.taxa ? " (com IVA)" : ""}</th><th>Data prevista</th><th>Estado</th><th></th></tr></thead><tbody>${L.map(x => `<tr><td>${x.i}.ª${x.desc ? ` · ${esc(x.desc)}` : ""}</td><td class="n">${x.p}%</td><td class="n"><b>${eur(x.v)}</b></td><td>${x.data ? esc(short(x.data)) : "—"}</td><td>${st(x)}</td><td>${x.falta > 0.005 ? `<button class="link" data-parc="${x.i}">Registar pagamento</button>` : ""}</td></tr>`).join("")}</tbody>
     <tfoot><tr><td>Total</td><td class="n ${Math.round(tp) !== 100 ? "neg" : ""}">${Math.round(tp * 100) / 100}%</td><td class="n">${eur(sum(L, x => x.v))}</td><td colspan="3">recebido ${eur(f.recebido)}</td></tr></tfoot></table></div>
     ${Math.round(tp) !== 100 ? `<p class="need" style="margin:6px 0 0">As parcelas somam ${Math.round(tp * 100) / 100}%: devem somar 100%.</p>` : ""}
-    <p class="mut" style="font-size:14px;margin:6px 0 0">O dinheiro recebido desta obra vai pagando as parcelas por ordem. "Registar pagamento" cria a entrada em Movimentos com o valor que falta dessa parcela.</p></div>`;
+    <p class="mut" style="font-size:14px;margin:6px 0 0">O dinheiro recebido desta obra vai pagando as parcelas por ordem. "Registar pagamento" cria a entrada em Movimentos com o valor que falta dessa parcela.</p>${parcEdit(o)}</div>`;
 }
 function obraHtml(o){
   const f = obraFin(o), v = num(o.valor);
@@ -569,7 +571,6 @@ function obraHtml(o){
       <div class="row">${field("nome", "Nome")}${field("cliente", "Cliente")}${field("contacto", "Contacto do cliente", "tel")}</div>
       <div class="row">${field("morada", "Morada", "text", ' style="grid-column:span 2"')}${field("valor", "Valor fechado, sem IVA (€)", "number")}</div>
       <div class="row">${ivaSelects(o)}</div>
-      <h4 style="margin:10px 0 4px">Parcelas de pagamento (até 4, em % do total${obraIva(o).taxa ? " com IVA" : ""})</h4>${parcInputs(o, true)}
       <div class="row"><label>Estado<select name="estado">${Object.entries(ESTADOS).map(([k, x]) => `<option value="${k}"${k === o.estado ? " selected" : ""}>${x}</option>`).join("")}</select></label>${field("fecho", "Data em que fechou", "date")}${field("inicio", "Início", "date")}${field("fim", "Fim previsto", "date")}</div>
       <label>Notas e processos<textarea name="notas" placeholder="Ex.: falta escolher azulejo com o cliente; licença pedida a 3/1">${esc(o.notas || "")}</textarea></label>
       <div class="acts"><button class="pri" data-save>Guardar dados</button><button class="ghost" data-del>Apagar obra</button></div>
@@ -805,6 +806,10 @@ document.addEventListener("click", async e => {
     const o = FIN.obras.find(x => x.id === obraSel), x = EXTRAS(o).find(y => y.id === d.expay); if (!x) return; const iv = obraIvaX(o), v = Math.round(num(x.valor) * (1 + (iv.taxa ? iv.r : 0)) * 100) / 100;
     arm(b, `Registar ${eur(v)}?`, () => upsert("movs", { id: uid("m"), tipo:"entrada", cat:"Pagamento de cliente", valor:v, data:today(), obra:o.id, ref:`extra:${o.id}:${x.id}`, desc:`Trabalho a mais · ${x.desc}`, criado:new Date().toISOString() }, "Pagamento registado")); }
   else if (d.exunpay) { const o = FIN.obras.find(x => x.id === obraSel), m = FIN.movs.find(y => y.ref === `extra:${o.id}:${d.exunpay}`); if (m) arm(b, "Desfazer?", () => remove("movs", m.id, "Pagamento desfeito")); }
+  else if (d.parcsave !== undefined) {
+    const o = FIN.obras.find(x => x.id === obraSel), v = etRead(b.closest("[data-etbox]")), t = [1, 2, 3, 4].reduce((a, i) => a + num(v[`p${i}pct`]), 0);
+    if (t && Math.round(t) !== 100) toast(`Atenção: as parcelas somam ${t}%`);
+    b.disabled = true; await upsert("obras", { ...o, ...v }, "Parcelas guardadas"); b.disabled = false; }
   else if (d.etsave !== undefined) {
     const o = FIN.obras.find(x => x.id === obraSel), i = +d.etsave, v = etRead(b.closest("[data-etbox]"));
     if ("nome" in v && !v.nome) { toast("Escreva o nome da etapa"); return; }
