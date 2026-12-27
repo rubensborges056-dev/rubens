@@ -299,7 +299,7 @@ function useInvoice(q, raw, blob, url){
   if (FAT?.descUrl) URL.revokeObjectURL(FAT.descUrl);
   FAT = { url, estado: q ? "ok" : raw ? "outroqr" : "semqr", ...(q || {}) };
   const fo = q && fornecedor(q.nif);
-  Object.assign(FAT, { loja: fo?.nome || "", cat: fo?.cat || "Material", valor: q ? q.total : "", dia: q ? q.data : today(), obra:"", carro:"", desc:"" });
+  Object.assign(FAT, { loja: fo?.nome || "", cat: fo?.cat || "Material", valor: q ? q.total : "", dia: q ? q.data : today(), obra:"", etapa:"", carro:"", desc:"" });
   const cur = FAT;
   cur.up = fetch(`/api/foto?k=${encodeURIComponent(K)}&key=faturas&date=${cur.dia}`, { method:"POST", headers:{ "Content-Type":"image/jpeg" }, body:blob })
     .then(r => r.json().then(j => { if (!r.ok) throw new Error(j.erro || "Foto não guardada"); cur.foto = j.id; return j.id; }))
@@ -323,6 +323,8 @@ function renderStats(){
   const s = [[eur(sum(M, m => m.valor)), `em faturas de ${mesNome(k).split(" ")[0]}`], [eur(sum(M, m => m.fatura?.iva)), "de IVA este mês"], [String(L.length), L.length === 1 ? "fatura guardada" : "faturas guardadas"], [String(new Set(L.map(lojaOf)).size), "lojas e fornecedores"]];
   $("stats").innerHTML = s.map(x => `<div><span class="num">${esc(x[0])}</span><small>${esc(x[1])}</small></div>`).join("");
 }
+const etL = obra => (FIN.obras.find(o => o.id === obra)?.etapas || []).filter(e => e.id).map(e => [e.id, e.nome + (e.feito ? " (feita)" : "")]);
+const etSel = (id, obra, cur) => { const L = etL(obra); return `<label id="${id}-l"${L.length ? "" : " hidden"}>Etapa da obra<select id="${id}">${opts(L, cur, "Sem etapa")}</select></label>`; };
 const opts = (L, cur, first) => (first ? `<option value="">${esc(first)}</option>` : "") + L.map(([v, t]) => `<option value="${esc(v)}"${String(v) === String(cur) ? " selected" : ""}>${esc(t)}</option>`).join("");
 function renderNova(){
   const f = FAT, el = $("nova");
@@ -341,6 +343,7 @@ function renderNova(){
     <div id="n-form"><div class="row"><label style="grid-column:span 2">Loja ou fornecedor<input id="n-loja" value="${esc(f.loja)}" placeholder="${ok && !f.loja ? "Primeira fatura deste NIF: escreva o nome" : "Ex.: Leroy Merlin"}"></label><label>Valor (€)<input type="number" id="n-valor" min="0" step="0.01" value="${esc(f.valor)}"></label></div>
     <label>Descrição (o que comprou ou o que foi feito)<textarea id="n-desc" rows="4" placeholder="Ex.: cimento, 10 sacos de cola, tinta branca">${esc(f.desc)}</textarea></label>
     <div class="row"><label>Categoria<select id="n-cat">${opts(CATS.map(c => [c, c]), f.cat)}</select></label><label>Obra<select id="n-obra">${opts(FIN.obras.filter(o => o.estado !== "perdida").map(o => [o.id, o.nome]), f.obra, "Sem obra")}</select></label><label>Dia<input type="date" id="n-dia" value="${esc(f.dia)}"></label></div>
+    ${etSel("n-etapa", f.obra, f.etapa)}
     ${FIN.carros.length ? `<label>Carro<select id="n-carro">${opts(FIN.carros.map(c => [c.id, c.nome]), f.carro, "Nenhum")}</select></label>` : ""}
     <div class="acts"><button class="pri" id="n-save">Guardar fatura</button><button class="ghost" id="n-cancel">Cancelar</button></div></div>`;
 }
@@ -365,7 +368,7 @@ function renderLista(){
     <p style="margin:0 0 14px">Total: <b>${eur(tot)}</b> · IVA: <b>${eur(iva)}</b>${R.length !== all().length ? ` <span class="mut">(com os filtros escolhidos)</span>` : ""}</p>
     ${R.length ? `<div class="fgrid">${R.map(m => `<button class="fcard" data-ver="${esc(m.id)}">${m.foto ? `<img src="${esc(fotoUrl(m.foto))}" alt="" loading="lazy">` : `<span class="nofoto">Sem foto</span>`}
       <span class="fc"><b>${esc(lojaOf(m))}</b><span class="fv ${m.tipo === "entrada" ? "pos" : ""}">${m.tipo === "entrada" ? "+" : ""}${eur(num(m.valor))}</span>
-      <small>${esc(fmtD(m.data))}${m.fatura?.num ? " · " + esc(m.fatura.num) : ""}</small>${m.desc ? `<small class="fd">${esc(m.desc)}</small>` : ""}<small>${esc([m.cat, obraNome(m.obra)].filter(Boolean).join(" · "))}</small></span></button>`).join("")}</div>`
+      <small>${esc(fmtD(m.data))}${m.fatura?.num ? " · " + esc(m.fatura.num) : ""}</small>${m.desc ? `<small class="fd">${esc(m.desc)}</small>` : ""}<small>${esc([m.cat, obraNome(m.obra), etL(m.obra).find(x => x[0] === m.etapa)?.[1]].filter(Boolean).join(" · "))}</small></span></button>`).join("")}</div>`
       : `<p class="empty">${all().length ? "Nenhuma fatura com estes filtros." : "Ainda não há faturas. Use \"Apontar a câmara ao QR\" para guardar a primeira."}</p>`}`;
   const by = {}; R.filter(m => m.tipo === "saida").forEach(m => { const k = lojaOf(m); (by[k] = by[k] || { n:0, v:0 }); by[k].n++; by[k].v += num(m.valor); });
   const T = Object.entries(by).sort((a, b) => b[1].v - a[1].v);
@@ -380,6 +383,7 @@ function verHtml(m){
     <div class="row"><label style="grid-column:span 2">Loja ou fornecedor<input id="v-loja" value="${esc(m.loja || "")}"></label><label>Valor (€)<input type="number" id="v-valor" step="0.01" value="${esc(m.valor)}"></label></div>
     <label>Descrição<textarea id="v-desc" rows="4">${esc(m.desc || "")}</textarea></label>
     <div class="row"><label>Categoria<select id="v-cat">${opts([...new Set([...CATS, m.cat].filter(Boolean))].map(c => [c, c]), m.cat)}</select></label><label>Obra<select id="v-obra">${opts(FIN.obras.map(o => [o.id, o.nome]), m.obra, "Sem obra")}</select></label><label>Dia<input type="date" id="v-dia" value="${esc(m.data)}"></label></div>
+    ${etSel("v-etapa", m.obra, m.etapa)}
     <div class="acts"><button class="pri" data-vsave="${esc(m.id)}">Guardar alterações</button><button class="ghost" data-vdel="${esc(m.id)}">Apagar fatura</button><button id="v-close" style="margin-left:auto">Fechar</button></div></div>`;
 }
 function tsv(){
@@ -400,7 +404,7 @@ document.addEventListener("click", async e => {
   else if (b.id === "ocr-use") { FAT.ocr.itens = []; FAT.descManual = false; FAT.desc = [FAT.descBase, $("ocr-txt").value.replace(/\s*\n\s*/g, "; ").trim()].filter(Boolean).join(" · ").slice(0, 3000); $("n-desc").value = FAT.desc; toast("Texto posto na Descrição"); }
   else if (b.id === "n-cancel") { if (FAT?.url) URL.revokeObjectURL(FAT.url); FAT = null; renderNova(); }
   else if (b.id === "n-save") {
-    const f = FAT, v = { loja:$("n-loja").value.trim(), valor:Number($("n-valor").value), desc:$("n-desc").value.trim(), cat:$("n-cat").value, obra:$("n-obra").value, dia:$("n-dia").value, carro:$("n-carro")?.value || "" };
+    const f = FAT, v = { loja:$("n-loja").value.trim(), valor:Number($("n-valor").value), desc:$("n-desc").value.trim(), cat:$("n-cat").value, obra:$("n-obra").value, etapa:$("n-obra").value ? $("n-etapa")?.value || "" : "", dia:$("n-dia").value, carro:$("n-carro")?.value || "" };
     if (!(v.valor > 0)) { $("n-valor").focus(); toast("Escreva o valor"); return; }
     if (!v.dia) { $("n-dia").focus(); toast("Escolha o dia"); return; }
     b.disabled = true; b.textContent = "A guardar…";
@@ -408,7 +412,7 @@ document.addEventListener("click", async e => {
       if (f.up) await f.up;
       if (f.upDesc) await f.upDesc;
       const ok = f.estado === "ok", nc = ok && f.doc === "NC";
-      const m = { id: uid("m"), tipo: nc ? "entrada" : "saida", cat: nc ? "Outras entradas" : v.cat, valor:v.valor, data:v.dia, obra:v.obra, carro:v.carro, desc:v.desc, loja:v.loja, criado:new Date().toISOString() };
+      const m = { id: uid("m"), tipo: nc ? "entrada" : "saida", cat: nc ? "Outras entradas" : v.cat, valor:v.valor, data:v.dia, obra:v.obra, etapa:v.etapa, carro:v.carro, desc:v.desc, loja:v.loja, criado:new Date().toISOString() };
       if (f.foto) m.foto = f.foto;
       if (f.fotoDesc) m.fotoDesc = f.fotoDesc;
       const its = (f.ocr?.itens || []).filter(x => x.on && x.nome.trim()).map(x => ({ nome:x.nome.trim(), qtd:x.qtd, valor:x.valor }));
@@ -423,7 +427,7 @@ document.addEventListener("click", async e => {
   else if (b.id === "v-close") $("dlg-ver").close();
   else if (d.vsave) {
     const m = FIN.movs.find(x => x.id === d.vsave); if (!m) return;
-    const v = { ...m, loja:$("v-loja").value.trim(), valor:Number($("v-valor").value) || m.valor, desc:$("v-desc").value.trim(), cat:$("v-cat").value, obra:$("v-obra").value, data:$("v-dia").value || m.data };
+    const v = { ...m, loja:$("v-loja").value.trim(), valor:Number($("v-valor").value) || m.valor, desc:$("v-desc").value.trim(), cat:$("v-cat").value, obra:$("v-obra").value, etapa:$("v-obra").value ? $("v-etapa")?.value || "" : "", data:$("v-dia").value || m.data };
     b.disabled = true;
     try { await finOp({ op:"upsert", key:"movs", item:v }); if (v.fatura?.nif && v.loja) { const fo = fornecedor(v.fatura.nif); if (!fo || fo.nome !== v.loja) await finOp({ op:"upsert", key:"fornecedores", item:{ id:v.fatura.nif, nome:v.loja, cat:v.cat } }); } $("dlg-ver").close(); render(); toast("Guardado"); }
     catch (err) { toast(err.message); b.disabled = false; }
@@ -439,6 +443,7 @@ document.addEventListener("change", e => {
   if (t.id === "fat-file" && t.files?.[0]) { const fl = t.files[0]; t.value = ""; readInvoice(fl); }
   else if (t.id === "ocr-file" && t.files?.[0]) { const fl = t.files[0]; t.value = ""; readDesc(fl); }
   else if (t.dataset?.oi && FAT?.ocr) { FAT.ocr.itens[t.dataset.oi].on = t.checked; descFromOCR(FAT); const s = $("ocr-sum"); if (s) s.textContent = eur(sum(FAT.ocr.itens.filter(x => x.on && x.valor != null), x => x.valor)); }
+  else if (t.id === "n-obra" || t.id === "v-obra") { const p = t.id[0], L = etL(t.value), s = $(p + "-etapa"); s.innerHTML = opts(L, "", "Sem etapa"); $(p + "-etapa-l").hidden = !L.length; if (FAT && p === "n") { FAT.obra = t.value; FAT.etapa = ""; } }
   else if (t.id?.startsWith("p-") && t.id !== "p-q") { F[t.id.slice(2)] = t.value; renderLista(); }
   else if (FAT && t.id?.startsWith("n-")) FAT[t.id.slice(2)] = t.type === "number" ? t.value : t.value; // keep what was typed if the page redraws
 });

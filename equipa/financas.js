@@ -40,6 +40,21 @@ const FATURA = ["fechada","curso","concluida"]; // jobs that count as revenue
 /* VAT on a job: none, 23% or 6% (housing works), charged on the whole budget or on 50% / 30% of it */
 const IVA_TAXAS = [["0","Sem IVA"],["23","Com IVA a 23%"],["6","Com IVA a 6% (habitação / primeira casa)"]];
 const IVA_PARTES = [["100","Sobre o total do orçamento"],["50","Sobre 50% do orçamento"],["30","Sobre 30% do orçamento"]];
+/* extra work the client asked for during the job: approved ones are added to what the client pays */
+const EXTRAS = o => o.extras || [];
+const extrasAp = o => sum(EXTRAS(o).filter(x => x.aprovado), x => x.valor);
+const obraIvaX = o => obraIva({ ...o, valor: num(o.valor) + extrasAp(o) });
+const eid = () => "e" + Math.random().toString(36).slice(2, 9);
+/* stage costs: invoices/movements and worker days linked to the stage, plus what was typed by hand */
+const LAB_CATS = ["Salários", "Subempreitadas"];
+function etCost(o, e){
+  const M = e.id ? FIN.movs.filter(m => m.tipo === "saida" && m.obra === o.id && m.etapa === e.id) : [];
+  const fatMat = sum(M.filter(m => !LAB_CATS.includes(m.cat)), m => m.valor), fatMao = sum(M.filter(m => LAB_CATS.includes(m.cat)), m => m.valor);
+  const R = e.id ? EQ.registos.filter(r => r.obra === o.id && r.etapa === e.id) : [];
+  const dias = sum(R, r => calc.pres(r)), diasV = sum(R, r => calc.pres(r) * num(EQ.taxas[r.key]));
+  const mat = fatMat + num(e.material), mao = fatMao + diasV + num(e.mao);
+  return { M, R, fatMat, fatMao, dias, diasV, mat, mao, margem: num(e.fechado) - mat - mao };
+}
 function obraIva(o){
   const taxa = [23, 6].includes(num(o.ivaTaxa)) ? num(o.ivaTaxa) : 0, parte = [50, 30].includes(num(o.ivaParte)) ? num(o.ivaParte) : 100, base = num(o.valor);
   const sobre = taxa ? base * parte / 100 : 0, iva = Math.round(sobre * taxa) / 100, r = taxa * parte / 10000;
@@ -119,6 +134,17 @@ const IMP0 = [
   { nome:"Seguro de acidentes de trabalho", tipo:"Seguros", repetir:"meses", meses:"1", dia:1, notas:"Obrigatório para os trabalhadores." }
 ];
 const IMP = () => FIN.impostos || [];
+/* company documents with an expiry date: licence, insurance, tax and social security certificates */
+const DOCS = () => FIN.docs || [];
+const DOC0 = [
+  { nome:"Alvará / certificado de empreiteiro (IMPIC)", aviso:60, notas:"Necessário para obras acima do limite de valor; renovar a tempo." },
+  { nome:"Seguro de acidentes de trabalho", aviso:30, notas:"Obrigatório para os trabalhadores." },
+  { nome:"Seguro de responsabilidade civil", aviso:30, notas:"" },
+  { nome:"Certidão de não dívida às Finanças", aviso:15, notas:"Pedida pelos clientes e para obras públicas. Válida 3 meses." },
+  { nome:"Certidão de não dívida à Segurança Social", aviso:15, notas:"Válida 4 meses." }
+];
+const docDias = d => d.validade ? toN(d.validade) - toN(today()) : null;
+const docEst = d => { const n = docDias(d); return n === null ? ["mut", "sem data"] : n < 0 ? ["neg", `caducou há ${-n} ${-n === 1 ? "dia" : "dias"}`] : n <= num(d.aviso || 30) ? ["need", `caduca em ${n} ${n === 1 ? "dia" : "dias"}`] : ["paid", "válido"]; };
 const isTax = s => s.kind === "imp" || s.kind === "iva" || s.cat === "Carro – IUC";
 function impOcc(t, a, b){
   const out = [];
@@ -217,6 +243,7 @@ function avisos(){
   creditosMes(k).faltam.forEach(x => A.push({ nivel:"sem", txt:`Falta inserir ${x.c.tipo === "cartao" ? "a fatura" : "a parcela"} de ${mesNome(k)} · ${x.c.nome}`, go:"creditos" }));
   const g = gasoleoGasto(k), gm = num(CARRO().gasoleoMes);
   if (gm && g > gm) A.push({ nivel:"sem", txt:`Gasóleo de ${mesNome(k)} já vai em ${eur(g)}: passou ${eur(g - gm)} do previsto (${eur(gm)})` });
+  DOCS().forEach(d => { const n = docDias(d); if (n === null || n > num(d.aviso || 30)) return; A.push({ nivel: n < 0 ? "atr" : n <= 7 ? "sem" : "mes", txt: n < 0 ? `${d.nome}: caducou a ${short(d.validade)}` : `${d.nome}: caduca a ${short(d.validade)} (daqui a ${n} ${n === 1 ? "dia" : "dias"})`, go:"contabilista" }); });
   const f = fundoManut(); if (f.saldo < 0) A.push({ nivel:"sem", txt:`A manutenção dos carros já gastou mais ${eur(-f.saldo)} do que o guardado` });
   const ord = { atr:0, sem:1, mes:2 };
   return A.sort((a, b) => ord[a.nivel] - ord[b.nivel] || (a.s?.date || "").localeCompare(b.s?.date || ""));
@@ -239,7 +266,8 @@ function obraFin(o){
   const combs = EQ.comb.filter(c => c.obra === o.id && c.estado === "concluido"), combT = sum(combs, c => c.valor);
   const custos = gastosT + maoObra + combT, valor = num(o.valor), iv = obraIva(o);
   const et = o.etapas || [], feitas = et.filter(e => e.feito).length;
-  return { M, recebido, iv, total: iv.total, porReceber: iv.total - recebido, gastos, gastosT, maoObra, dias, combs, combT, custos, margem: valor - custos, prog: et.length ? Math.round(feitas / et.length * 100) : 0, feitas, et };
+  const ivx = obraIvaX(o);
+  return { M, recebido, iv, ivx, extras: extrasAp(o), total: iv.total, porReceber: ivx.total - recebido, gastos, gastosT, maoObra, dias, combs, combT, custos, margem: valor + extrasAp(o) - custos, prog: et.length ? Math.round(feitas / et.length * 100) : 0, feitas, et };
 }
 function range(p){
   const t = today(), y = t.slice(0, 4), m = ym(t);
@@ -262,11 +290,18 @@ async function load(){
     const [f, d] = await Promise.all([api("GET", "fin"), api("GET", "dados")]);
     FIN = f.fin; setEq(d); ready = true; status("");
     if (!EQ.config.inicio) EQ.config.inicio = FIN.inicio; // pay days need a start
-    render();
+    render(); idsEtapas();
   } catch (e) {
     if (e.status === 401 || e.status === 403) return lock(e.message);
     status(ready ? "Sem ligação: os dados podem não estar atualizados." : "Não foi possível ler os dados. Verifique a ligação à internet.");
   } finally { loading = false; }
+}
+/* each stage needs a fixed id so invoices and worker days can point to it */
+let idsBusy = false;
+async function idsEtapas(){
+  if (idsBusy) return; idsBusy = true;
+  try { for (const o of FIN.obras.filter(o => (o.etapas || []).some(e => !e.id))) await api("POST", "fin", { op:"upsert", key:"obras", item:{ ...o, etapas:o.etapas.map(e => e.id ? e : { ...e, id:eid() }) } }).then(j => { FIN = j.fin; }); }
+  catch (_) {} finally { idsBusy = false; }
 }
 function status(t){ $("status").textContent = t || `A contar desde ${fmtD(FIN.inicio, {day:"numeric", month:"long", year:"numeric"})}.`; }
 function lock(msg){
@@ -408,9 +443,11 @@ function schedLi(s){
   return `<li><span>${esc(s.desc)}${det}</span>${s.semValor ? `<b class="need">valor por inserir</b>` : `<b>${eur(s.valor)}</b>`}${s.paid ? `<span class="paid">pago</span><button class="link" data-unpay="${esc(s.key)}">Desfazer</button>` : `<button class="link" data-pay="${esc(s.key)}">Marcar como pago</button>`}</li>`;
 }
 function movLi(m){
-  const extra = [m.cat, m.loja, m.obra && obraNome(m.obra), m.carro && carroNome(m.carro), m.desc].filter(Boolean).map(esc).join(" · ");
+  const extra = [m.cat, m.loja, m.obra && obraNome(m.obra), etNome(m.obra, m.etapa), m.carro && carroNome(m.carro), m.desc].filter(Boolean).map(esc).join(" · ");
   return `<li><span>${m.tipo === "entrada" ? "Entrada" : "Gasto"}<small>${extra}</small></span><b class="${m.tipo === "entrada" ? "pos" : "neg"}">${m.tipo === "entrada" ? "+" : "−"}${eur(num(m.valor))}</b><button class="ghost" data-delmov="${esc(m.id)}" aria-label="Apagar movimento">×</button></li>`;
 }
+const etOpts = (obra, cur) => { const L = (FIN.obras.find(x => x.id === obra)?.etapas || []).filter(e => e.id); return L.length ? `<option value="">Sem etapa</option>` + L.map(e => `<option value="${esc(e.id)}"${e.id === cur ? " selected" : ""}>${esc(e.nome)}${e.feito ? " (feita)" : ""}</option>`).join("") : ""; };
+const etNome = (obra, id) => id ? FIN.obras.find(x => x.id === obra)?.etapas?.find(e => e.id === id)?.nome || "" : "";
 function catOpts(tipo, cur){ return (tipo === "entrada" ? CAT_IN : CAT_OUT).map(c => `<option${c === cur ? " selected" : ""}>${esc(c)}</option>`).join(""); }
 function movForm(o = {}){
   const tipo = o.tipo || "saida";
@@ -421,6 +458,7 @@ function movForm(o = {}){
     <label>Dia<input type="date" name="data" value="${esc(o.data || today())}"></label>
     <label>IVA incluído (€)<input type="number" name="iva" min="0" step="0.01" inputmode="decimal" placeholder="opcional"></label></div>
     <div class="row"><label>Obra<select name="obra"><option value="">Sem obra</option>${FIN.obras.filter(x => x.estado !== "perdida").map(x => `<option value="${esc(x.id)}"${x.id === o.obra ? " selected" : ""}>${esc(x.nome)}</option>`).join("")}</select></label>
+    <label class="l-etapa"${etOpts(o.obra) ? "" : " hidden"}>Etapa<select name="etapa">${etOpts(o.obra)}</select></label>
     ${FIN.carros.length ? `<label>Carro<select name="carro"><option value="">Nenhum</option>${FIN.carros.map(c => `<option value="${esc(c.id)}">${esc(c.nome)}</option>`).join("")}</select></label>` : ""}
     <label style="grid-column:span 2">${o.fat ? "O que comprou" : "Descrição"}<input type="text" name="desc" placeholder="${o.fat ? "Ex.: cimento, 10 sacos de cola, tinta branca" : "Ex.: Gasóleo, Leroy Merlin, sinal do cliente"}"></label></div>
     <button class="pri" data-addmov>Guardar movimento</button></div>`;
@@ -445,9 +483,9 @@ function renderObras(){
 }
 /* stages: each can carry what was agreed (from the budget) and what was spent on it */
 const UNS = ["m²", "ml", "m³", "un", "vg", "kg"];
-const etM = e => num(e.fechado) - num(e.material) - num(e.mao);
 function etapasHtml(o, f){
-  const et = f.et, V = et.filter(e => num(e.fechado) > 0), tF = sum(V, e => e.fechado), tMat = sum(et, e => e.material), tMao = sum(et, e => e.mao), tMg = tF - tMat - tMao, v = num(o.valor);
+  const et = f.et, C = et.map(e => etCost(o, e)), V = et.filter(e => num(e.fechado) > 0), tF = sum(V, e => e.fechado), tMat = sum(C, c => c.mat), tMao = sum(C, c => c.mao), tMg = tF - tMat - tMao, v = num(o.valor);
+  const D = et.map((e, i) => [e, C[i]]).filter(([e]) => e.feito);
   const unSel = (n, cur) => `<select name="${n}">${["", ...UNS].map(u => `<option value="${u}"${u === (cur || "") ? " selected" : ""}>${u || "—"}</option>`).join("")}</select>`;
   const qty = e => num(e.qtd) ? `${String(e.qtd).replace(".", ",")} ${esc(e.un || "")}` : "";
   const edit = (e, i) => `<details class="etedit"><summary>Editar etapa</summary><div data-etbox="${i}">
@@ -458,24 +496,43 @@ function etapasHtml(o, f){
   let lastG = null;
   const li = (e, i) => {
     const g = e.grupo && e.grupo !== lastG ? `<li class="etg">${esc(e.grupo)}</li>` : ""; lastG = e.grupo || lastG;
-    const has = num(e.fechado) > 0 || num(e.material) || num(e.mao), m = etM(e);
+    const c = C[i], has = num(e.fechado) > 0 || c.mat || c.mao, m = c.margem;
+    const auto = [c.fatMat ? `faturas ${eur(c.fatMat)}` : "", c.diasV ? `${String(c.dias).replace(".", ",")} ${c.dias === 1 ? "dia" : "dias"} da equipa ${eur(c.diasV)}` : "", c.fatMao ? `subempreitadas ${eur(c.fatMao)}` : ""].filter(Boolean);
     return g + `<li class="et2 ${e.feito ? "done" : ""}"><div class="eth"><input type="checkbox" data-etapa="${i}"${e.feito ? " checked" : ""} aria-label="${esc(e.nome)}"><div class="etn"><b>${esc(e.nome)}</b>${qty(e) ? `<small><span class="qt">${qty(e)}</span></small>` : ""}${e.desc ? `<small class="etd" title="Carregue para ler tudo">${esc(e.desc)}</small>` : ""}${e.data ? `<small class="mut">feita a ${esc(short(e.data))}</small>` : ""}</div>${has ? "" : `<button class="ghost" data-etrm="${i}" aria-label="Retirar etapa">×</button>`}</div>
-      ${has || num(e.fechado) === 0 && (e.desc || num(e.qtd)) ? `<div class="etv" data-etbox="${i}"><div><small>Fechado</small><b>${eur(num(e.fechado))}</b></div><label><small>Gastei em material</small><input type="number" name="material" min="0" step="1" inputmode="decimal" value="${esc(e.material ?? "")}" placeholder="0"></label><label><small>Mão de obra</small><input type="number" name="mao" min="0" step="1" inputmode="decimal" value="${esc(e.mao ?? "")}" placeholder="0"></label><div><small>Margem (líquido)</small><b class="${m < 0 ? "neg" : "pos"}">${eur(m)}</b><small>${e.material === undefined && e.mao === undefined || (e.material ?? "") === "" && (e.mao ?? "") === "" ? "escreva os gastos" : pct(m, num(e.fechado))}</small></div><button data-etsave="${i}">Guardar</button></div>` : ""}
+      ${has || num(e.fechado) === 0 && (e.desc || num(e.qtd)) ? `<div class="etv" data-etbox="${i}"><div><small>Fechado</small><b>${eur(num(e.fechado))}</b></div><label><small>${c.fatMat ? `Material: faturas ${eur(c.fatMat)} + à mão` : "Gastei em material"}</small><input type="number" name="material" min="0" step="1" inputmode="decimal" value="${esc(e.material ?? "")}" placeholder="0"></label><label><small>${c.diasV || c.fatMao ? `Mão de obra: ${eur(c.diasV + c.fatMao)} + à mão` : "Mão de obra"}</small><input type="number" name="mao" min="0" step="1" inputmode="decimal" value="${esc(e.mao ?? "")}" placeholder="0"></label><div><small>Margem (líquido)</small><b class="${m < 0 ? "neg" : "pos"}">${eur(m)}</b><small>${!c.mat && !c.mao ? "escreva os gastos" : `gasto ${eur(c.mat + c.mao)} · ${pct(m, num(e.fechado))}`}</small></div><button data-etsave="${i}">Guardar</button></div>${auto.length ? `<p class="etauto">Já contado sozinho: ${auto.map(esc).join(" · ")}</p>` : ""}` : ""}
       ${edit(e, i)}</li>`;
   };
   return `<div class="sec"><h4>Etapas · ${f.feitas} de ${et.length} (${f.prog}%)</h4><div class="bar meta" style="margin-bottom:8px"><i style="width:${f.prog}%"></i></div>
     ${V.length ? `<div class="scroll"><table class="mini zebra etsum"><thead><tr><th></th><th class="n">Fechado (bruto)</th><th class="n">Material</th><th class="n">Mão de obra</th><th class="n">Margem (líquido)</th></tr></thead><tbody>
       <tr><td>Todas as etapas</td><td class="n"><b>${eur(tF)}</b></td><td class="n">${eur(tMat)}</td><td class="n">${eur(tMao)}</td><td class="n"><b class="${tMg < 0 ? "neg" : "pos"}">${eur(tMg)}</b> <small>${pct(tMg, tF)}</small></td></tr>
-      <tr><td>Etapas feitas</td>${(L => `<td class="n">${eur(sum(L, e => e.fechado))}</td><td class="n">${eur(sum(L, e => e.material))}</td><td class="n">${eur(sum(L, e => e.mao))}</td><td class="n">${eur(sum(L, etM))}</td>`)(et.filter(e => e.feito))}</tr>
+      <tr><td>Etapas feitas</td><td class="n">${eur(sum(D, x => x[0].fechado))}</td><td class="n">${eur(sum(D, x => x[1].mat))}</td><td class="n">${eur(sum(D, x => x[1].mao))}</td><td class="n">${eur(sum(D, x => x[1].margem))}</td></tr>
       </tbody></table></div>
       ${v && Math.abs(tF - v) > 1 ? `<p class="need" style="margin:6px 0 0">As etapas somam ${eur(tF)} e o valor fechado da obra é ${eur(v)}: diferença de ${eur(Math.abs(v - tF))}.</p>` : ""}
-      <p class="mut" style="font-size:14px;margin:6px 0 8px">Fechado é o valor do orçamento, sem IVA (faturação bruta). Escreva em cada etapa o que gastou em material e mão de obra: a margem é o que fica para a empresa (faturação líquida).</p>` : ""}
+      <p class="mut" style="font-size:14px;margin:6px 0 8px">Fechado é o valor do orçamento, sem IVA (faturação bruta). As faturas e gastos ligados a uma etapa entram sozinhos no material; os dias que a equipa marca numa etapa entram sozinhos na mão de obra (dias × diária). O que faltar escreve à mão. A margem é o que fica para a empresa (faturação líquida).</p>` : ""}
     <ul class="etapas2">${et.map(li).join("")}</ul>
     <details class="etnew"><summary>Juntar etapa</summary><div data-etbox="new">
       <div class="row"><label>Nome<input id="et-new" name="nome" placeholder="Ex.: Trabalhos de pladur"></label><label>Capítulo<input name="grupo" placeholder="opcional"></label></div>
       <label>Descrição<textarea name="desc" rows="2" placeholder="Ex.: Pladur na sala, hall, casa de banho e cozinha"></textarea></label>
       <div class="row"><label>Quantidade<input type="number" name="qtd" min="0" step="0.1" inputmode="decimal"></label><label>Unidade${unSel("un", "m²")}</label><label>Valor fechado, sem IVA (€)<input type="number" name="fechado" min="0" step="1" inputmode="decimal"></label></div>
       <button class="pri" data-etadd>Juntar etapa</button></div></details></div>`;
+}
+/* extra work during the job: value, the client's OK, what it cost, and whether it was paid */
+const exPaid = (o, x) => FIN.movs.find(m => m.ref === `extra:${o.id}:${x.id}`);
+function extrasHtml(o, f){
+  const L = EXTRAS(o), ap = L.filter(x => x.aprovado), r = f.iv.taxa ? f.ivx.r : 0, cI = v => Math.round(num(v) * (1 + r) * 100) / 100;
+  const fields = (x, i) => `<div class="row"><label style="grid-column:span 2">O que foi pedido<input name="desc" value="${esc(x.desc || "")}" placeholder="Ex.: Mais 2 tomadas na cozinha"></label><label>Valor, sem IVA (€)<input type="number" name="valor" min="0" step="1" inputmode="decimal" value="${esc(x.valor ?? "")}"></label></div>
+    <div class="row"><label>Dia do pedido<input type="date" name="data" value="${esc(x.data || today())}"></label><label class="chk"><input type="checkbox" name="aprovado"${x.aprovado ? " checked" : ""}> O cliente aprovou</label><label>Como aprovou<input name="como" value="${esc(x.como || "")}" placeholder="Ex.: WhatsApp a 5/01, assinado"></label></div>
+    <div class="row"><label>Gastei em material (€)<input type="number" name="material" min="0" step="1" inputmode="decimal" value="${esc(x.material ?? "")}"></label><label>Mão de obra (€)<input type="number" name="mao" min="0" step="1" inputmode="decimal" value="${esc(x.mao ?? "")}"></label></div>`;
+  const li = (x, i) => { const pg = exPaid(o, x), m = num(x.valor) - num(x.material) - num(x.mao);
+    return `<li class="ex"><div class="exh"><div class="etn"><b>${esc(x.desc || "Trabalho a mais")}</b><small>pedido a ${esc(short(x.data || ""))} · ${x.aprovado ? `<span class="paid">aprovado${x.como ? ": " + esc(x.como) : ""}</span>` : `<span class="need">por aprovar pelo cliente</span>`}${pg ? ` · <span class="paid">pago a ${esc(short(pg.data))}</span>` : ""}</small></div>
+      <div class="exv"><b>${eur(num(x.valor))}</b><small>${r ? `${eur(cI(x.valor))} com IVA` : "sem IVA"}</small>${num(x.material) || num(x.mao) ? `<small class="${m < 0 ? "neg" : "pos"}">margem ${eur(m)}</small>` : ""}</div></div>
+      <div class="acts" style="margin-top:6px">${x.aprovado && !pg ? `<button data-expay="${esc(x.id)}">Registar pagamento</button>` : ""}${pg ? `<button class="link" data-exunpay="${esc(x.id)}">Desfazer pagamento</button>` : ""}</div>
+      <details class="etedit"><summary>Alterar</summary><div data-exbox="${i}">${fields(x, i)}<div class="acts" style="margin-top:6px"><button class="pri" data-exsave="${i}">Guardar</button><button class="ghost" data-exrm="${i}">Apagar</button></div></div></details></li>`; };
+  return `<div class="sec"><h4>Trabalhos a mais${L.length ? ` · ${L.length}` : ""}</h4>
+    ${L.length ? `<p style="margin:0 0 8px">Aprovados: <b>${eur(sum(ap, x => x.valor))}</b>${r ? ` (${eur(cI(sum(ap, x => x.valor)))} com IVA)` : ""} · já pagos: <b>${eur(sum(ap.filter(x => exPaid(o, x)), x => cI(x.valor)))}</b>${L.length - ap.length ? ` · <span class="need">${L.length - ap.length} por aprovar</span>` : ""}</p>
+      <ul class="etapas2">${L.map(li).join("")}</ul>` : `<p class="mut" style="margin:0 0 8px;font-size:14px">Extras que o cliente pede durante a obra. Registe o pedido, o valor e como o cliente aprovou (ex.: mensagem de WhatsApp), para nada ficar por cobrar.</p>`}
+    <details class="etnew"><summary>Juntar trabalho a mais</summary><div data-exbox="new">${fields({}, "new")}<button class="pri" data-exadd>Juntar</button></div></details>
+    ${ap.length ? `<p class="mut" style="font-size:14px;margin:6px 0 0">Os aprovados somam ao valor a receber da obra e ao IVA. Não mudam as parcelas: cobram-se à parte com "Registar pagamento".</p>` : ""}</div>`;
 }
 function parcHtml(o, f){
   const L = parcelas(o, f), tp = sum(L, x => x.p);
@@ -499,6 +556,7 @@ function obraHtml(o){
       ${f.iv.taxa ? `<p class="mut" style="font-size:14px;margin:6px 0 0">Cada pagamento recebido desta obra leva a sua parte de IVA (${(f.iv.r / (1 + f.iv.r) * 100).toFixed(2).replace(".", ",")}% do valor recebido), que vai para o IVA a entregar no Contabilista. A faturação e a margem contam o valor sem IVA.${f.iv.taxa === 6 ? " A taxa de 6% é para obras de remodelação em habitação; confirme as condições com o contabilista." : ""}</p>` : ""}</div>
     ${parcHtml(o, f)}
     ${etapasHtml(o, f)}
+    ${extrasHtml(o, f)}
     <div class="sec"><h4>Custos desta obra</h4><table class="mini"><tbody>
       ${Object.entries(byCat).map(([k, x]) => `<tr><td>${esc(k)}</td><td class="n">${eur(x)}</td></tr>`).join("")}
       <tr><td>Mão de obra registada (${Object.entries(f.dias).map(([k, d]) => `${esc(EQ.equipa.find(w => w.id === k)?.nome || k)} ${String(d).replace(".", ",")} d`).join(", ") || "sem dias"})</td><td class="n">${eur(f.maoObra)}</td></tr>
@@ -586,7 +644,7 @@ function renderContab(){
   const ic = ivaCalc(curP), sv = ivaCalc(ivaSel);
   // VAT of the jobs: what each job will owe the State, what came in already with payments and what is still to come
   const real = m => !/^(iva|imp):/.test(m.ref || "");
-  const OB = FIN.obras.filter(o => o.estado !== "perdida" && obraIva(o).taxa).map(o => { const iv = obraIva(o), rec = sum(FIN.movs.filter(m => m.obra === o.id && m.tipo === "entrada" && real(m)), movIva); return { o, iv, rec, falta: Math.max(0, iv.iva - rec) }; });
+  const OB = FIN.obras.filter(o => o.estado !== "perdida" && obraIva(o).taxa).map(o => { const iv = obraIvaX(o), rec = sum(FIN.movs.filter(m => m.obra === o.id && m.tipo === "entrada" && real(m)), movIva); return { o, iv, rec, falta: Math.max(0, iv.iva - rec) }; });
   const obIva = sum(OB, x => x.iv.iva), obRec = sum(OB, x => x.rec), obFalta = sum(OB, x => x.falta);
   const dedAll = sum(FIN.movs.filter(m => m.tipo === "saida" && real(m) && (!m.fatura?.cliente || m.fatura.cliente === NIF)), movIva);
   const semIva = FIN.obras.filter(o => o.estado !== "perdida" && !obraIva(o).taxa).length;
@@ -602,6 +660,7 @@ function renderContab(){
   const valCell = s => s.kind === "imp" ? `<input class="cellin" type="number" min="0" step="0.01" inputmode="decimal" data-impv="${esc(s.key)}" value="${s.proprio || num(s.valor) ? esc(s.valor) : ""}" placeholder="valor" aria-label="Valor de ${esc(s.desc)} a ${esc(short(s.date))}">` : eur(s.valor);
   const rows = L.filter(s => !s.paid || s.date >= fromN(toN(t) - 45));
   const IF = [["nome","Nome"],["tipo","Tipo","select",IMP_TIPOS.map(x => [x, x])],["valor","Valor habitual (€)","number"],["repetir","Quando","select",Object.entries(REPETIR)],["dia","Dia do mês","number"],["meses","Meses (ex.: 7, 9, 12)"],["data","Data (se for uma só vez)","date"],["notas","Notas"]];
+  const DF = [["nome","Documento"],["numero","N.º / apólice"],["validade","Válido até","date"],["aviso","Avisar quantos dias antes","number"],["notas","Notas"]];
   const cars = FIN.carros.filter(c => c.iucData);
   $("t-contabilista").innerHTML = `
   <section class="card rhero"><div class="calh" style="margin-bottom:10px"><h2 style="margin:0">Contabilista: impostos e pagamentos ao Estado</h2><span class="mut">Parâmetro Imaginário · NIF ${NIF}</span></div>
@@ -627,6 +686,10 @@ function renderContab(){
       <div class="scroll"><table class="mini zebra"><thead><tr><th>Nome</th><th>Quando</th><th class="n">Valor</th><th class="n">Por mês</th></tr></thead><tbody>${IMP().map(x => `<tr><td>${esc(x.nome)}<small class="mut"> · ${esc(x.tipo || "")}</small></td><td>${esc(x.repetir === "unico" ? (x.data ? short(x.data) : "—") : x.repetir === "meses" ? `dia ${x.dia || 1} · meses ${x.meses || "—"}` : `dia ${x.dia || 1} de cada mês`)}</td><td class="n">${num(x.valor) ? eur(x.valor) : '<span class="mut">varia</span>'}</td><td class="n">${eur(impMes(x))}</td></tr>`).join("") || `<tr><td colspan="4" class="mut">Ainda sem impostos registados.</td></tr>`}</tbody><tfoot><tr><td colspan="3">Média por mês (sem IVA)</td><td class="n">${eur(sum(IMP(), impMes))}</td></tr></tfoot></table></div>
       <div class="impg">${IMP().map(x => `<details class="impd"><summary>Alterar: ${esc(x.nome)}</summary>${itemBox("impostos", x, IF)}</details>`).join("")}<details class="impd"${IMP().length ? "" : " open"}><summary><b>+ Juntar imposto ou pagamento</b></summary>${itemBox("impostos", { repetir:"mensal", tipo:"Outro", dia:20 }, IF)}</details></div>
       <p class="mut" style="font-size:14px;margin:10px 0 0">"Juntar os habituais" junta Segurança Social, IRS retido, contabilista, IRC (pagamentos por conta e Modelo 22), IES e seguro de acidentes de trabalho, com os prazos habituais. Os valores ficam em branco: escreva os seus. Para pagamentos com valor certo (ex.: avença), escreva o valor habitual.</p></section>
+    <section class="card wide"><div class="calh"><h2>Documentos da empresa e validades</h2><button data-docdef>Juntar os habituais</button></div>
+      <div class="scroll"><table class="mini zebra"><thead><tr><th>Documento</th><th>N.º</th><th>Válido até</th><th>Estado</th></tr></thead><tbody>${DOCS().slice().sort((a, b) => (a.validade || "9").localeCompare(b.validade || "9")).map(d => { const [c, t] = docEst(d); return `<tr><td>${esc(d.nome)}${d.notas ? `<small class="mut"> · ${esc(d.notas)}</small>` : ""}</td><td>${esc(d.numero || "—")}</td><td>${d.validade ? esc(fmtD(d.validade, {day:"numeric", month:"short", year:"numeric"})) : "—"}</td><td><span class="${c}">${esc(t)}</span></td></tr>`; }).join("") || `<tr><td colspan="4" class="mut">Ainda sem documentos.</td></tr>`}</tbody></table></div>
+      <div class="impg">${DOCS().map(x => `<details class="impd"><summary>Alterar: ${esc(x.nome)}</summary>${itemBox("docs", x, DF)}</details>`).join("")}<details class="impd"${DOCS().length ? "" : " open"}><summary><b>+ Juntar documento</b></summary>${itemBox("docs", { aviso:30 }, DF)}</details></div>
+      <p class="mut" style="font-size:14px;margin:10px 0 0">Quando um documento estiver a menos dos dias de aviso de caducar, aparece nos avisos do Resumo. Escreva a data de validade de cada um.</p></section>
   </div>`;
 }
 
@@ -666,7 +729,7 @@ function renderFixos(){
 }
 
 /* ---------- events ---------- */
-function etRead(box){ const v = {}; box.querySelectorAll("[name]").forEach(i => { if (i.closest("[data-etbox]") !== box) return; v[i.name] = i.type === "number" ? (i.value === "" ? "" : Number(i.value)) : i.value.trim(); }); return v; }
+function etRead(box){ const v = {}; box.querySelectorAll("[name]").forEach(i => { if (i.closest("[data-etbox],[data-exbox]") !== box) return; v[i.name] = i.type === "number" ? (i.value === "" ? "" : Number(i.value)) : i.type === "checkbox" ? i.checked : i.value.trim(); }); return v; }
 function collect(box){
   const o = {};
   box.querySelectorAll("[name]").forEach(i => { if (i.closest("[data-item],[data-movform],[data-geral],[data-carro]") !== box) return; o[i.name] = i.type === "number" ? (i.value === "" ? "" : Number(i.value)) : i.type === "checkbox" ? i.checked : i.value.trim(); });
@@ -703,7 +766,7 @@ document.addEventListener("click", async e => {
     if (!v.nome) { box.querySelector("[name=nome]").focus(); toast("Escreva o nome"); return; }
     const item = { ...(cur || { id: uid(k[0]), criado: new Date().toISOString() }), ...v };
     if (k === "creditos" && !cur) { item.meses = {}; item.atualizado = today(); }
-    if (k === "obras" && !cur) { item.etapas = ETAPAS0.map(n => ({ nome:n, feito:false })); obraSel = item.id; }
+    if (k === "obras" && !cur) { item.etapas = ETAPAS0.map(n => ({ id:eid(), nome:n, feito:false })); obraSel = item.id; }
     b.disabled = true; await upsert(k, item, cur ? "Guardado" : "Juntado"); b.disabled = false;
   }
   else if (d.del !== undefined) { const box = b.closest("[data-item]"); arm(b, "Apagar de vez?", () => remove(box.dataset.k, box.dataset.id, "Apagado")); }
@@ -715,6 +778,9 @@ document.addEventListener("click", async e => {
     const meses = { ...(cur.meses || {}) }; if (v.valor === "" && v.custo === "") delete meses[crMes]; else meses[crMes] = { valor:v.valor, custo:v.custo };
     const item = { ...cur, nome:v.nome, tipo:v.tipo, dia:v.dia, divida:v.divida, meses, atualizado: v.divida !== cur.divida ? today() : cur.atualizado };
     b.disabled = true; await upsert("creditos", item, "Guardado"); b.disabled = false; }
+  else if (d.docdef !== undefined) {
+    const have = new Set(DOCS().map(x => x.nome)), L = DOC0.filter(x => !have.has(x.nome)); if (!L.length) { toast("Os habituais já estão todos"); return; }
+    b.disabled = true; for (const x of L) if (!await finOp({ op:"upsert", key:"docs", item:{ id: uid("d"), numero:"", validade:"", ...x, criado:new Date().toISOString() } })) break; b.disabled = false; toast(`${L.length} juntados: escreva as datas de validade`); }
   else if (d.impdef !== undefined) {
     const have = new Set(IMP().map(x => x.nome)), L = IMP0.filter(x => !have.has(x.nome)); if (!L.length) { toast("Os habituais já estão todos"); return; }
     b.disabled = true; for (const x of L) if (!await finOp({ op:"upsert", key:"impostos", item:{ id: uid("i"), valor:"", ...x, criado:new Date().toISOString() } })) break; b.disabled = false; toast(`${L.length} juntados: escreva os valores`); }
@@ -728,7 +794,17 @@ document.addEventListener("click", async e => {
     const o = FIN.obras.find(x => x.id === obraSel), x = o && parcelas(o, obraFin(o)).find(y => y.i === +d.parc); if (!x) return;
     arm(b, `Registar ${eur(x.falta)}?`, () => upsert("movs", { id: uid("m"), tipo:"entrada", cat: x.i === 1 ? "Sinal / adjudicação" : "Pagamento de cliente", valor:x.falta, data:today(), obra:o.id, desc:`${x.i}.ª parcela (${x.p}%)${x.desc ? " · " + x.desc : ""}`, criado:new Date().toISOString() }, "Pagamento registado"));
   }
-  else if (d.etadd !== undefined) { const v = etRead(b.closest("[data-etbox]")); if (!v.nome) { $("et-new").focus(); toast("Escreva o nome da etapa"); return; } const o = FIN.obras.find(x => x.id === obraSel); b.disabled = true; await upsert("obras", { ...o, etapas:[...(o.etapas || []), { ...v, feito:false }] }, "Etapa juntada"); b.disabled = false; }
+  else if (d.etadd !== undefined) { const v = etRead(b.closest("[data-etbox]")); if (!v.nome) { $("et-new").focus(); toast("Escreva o nome da etapa"); return; } const o = FIN.obras.find(x => x.id === obraSel); b.disabled = true; await upsert("obras", { ...o, etapas:[...(o.etapas || []), { id:eid(), ...v, feito:false }] }, "Etapa juntada"); b.disabled = false; }
+  else if (d.exadd !== undefined || d.exsave !== undefined) {
+    const o = FIN.obras.find(x => x.id === obraSel), v = etRead(b.closest("[data-exbox]"));
+    if (!v.desc) { toast("Escreva o que foi pedido"); return; } if (!(num(v.valor) > 0)) { toast("Escreva o valor"); return; }
+    const L = EXTRAS(o).slice(); if (d.exadd !== undefined) L.push({ id:eid(), ...v, criado:new Date().toISOString() }); else L[+d.exsave] = { ...L[+d.exsave], ...v };
+    b.disabled = true; await upsert("obras", { ...o, extras:L }, d.exadd !== undefined ? "Trabalho a mais juntado" : "Guardado"); b.disabled = false; }
+  else if (d.exrm !== undefined) { const o = FIN.obras.find(x => x.id === obraSel); arm(b, "Apagar de vez?", () => upsert("obras", { ...o, extras:EXTRAS(o).filter((_, i) => i !== +d.exrm) }, "Apagado")); }
+  else if (d.expay) {
+    const o = FIN.obras.find(x => x.id === obraSel), x = EXTRAS(o).find(y => y.id === d.expay); if (!x) return; const iv = obraIvaX(o), v = Math.round(num(x.valor) * (1 + (iv.taxa ? iv.r : 0)) * 100) / 100;
+    arm(b, `Registar ${eur(v)}?`, () => upsert("movs", { id: uid("m"), tipo:"entrada", cat:"Pagamento de cliente", valor:v, data:today(), obra:o.id, ref:`extra:${o.id}:${x.id}`, desc:`Trabalho a mais · ${x.desc}`, criado:new Date().toISOString() }, "Pagamento registado")); }
+  else if (d.exunpay) { const o = FIN.obras.find(x => x.id === obraSel), m = FIN.movs.find(y => y.ref === `extra:${o.id}:${d.exunpay}`); if (m) arm(b, "Desfazer?", () => remove("movs", m.id, "Pagamento desfeito")); }
   else if (d.etsave !== undefined) {
     const o = FIN.obras.find(x => x.id === obraSel), i = +d.etsave, v = etRead(b.closest("[data-etbox]"));
     if ("nome" in v && !v.nome) { toast("Escreva o nome da etapa"); return; }
@@ -742,6 +818,7 @@ document.addEventListener("change", async e => {
   else if (t.id === "iva-reg") await finOp({ op:"set", set:{ contab:{ regime:t.value } } }, "Regime do IVA guardado");
   else if (t.id === "iva-sel") { ivaSel = t.value; renderContab(); }
   else if (t.dataset.impv) { const [, id, dt] = t.dataset.impv.split(":"), it = IMP().find(x => x.id === id); if (!it) return; const valores = { ...(it.valores || {}) }; if (t.value === "") delete valores[dt]; else valores[dt] = Number(t.value); await upsert("impostos", { ...it, valores }, "Valor guardado"); }
+  else if (t.name === "obra" && t.closest("[data-movform]")) { const f = t.closest("[data-movform]"), h = etOpts(t.value); f.querySelector("[name=etapa]").innerHTML = h; f.querySelector(".l-etapa").hidden = !h; }
   else if (t.name === "tipo" && t.closest("[data-movform]")) { const c = t.closest("[data-movform]").querySelector("[name=cat]"); c.innerHTML = catOpts(t.value); }
   else if (t.dataset.etapa) { const o = FIN.obras.find(x => x.id === obraSel), i = +t.dataset.etapa; await upsert("obras", { ...o, etapas:(o.etapas || []).map((x, j) => j === i ? { ...x, feito:t.checked, data:t.checked ? today() : "" } : x) }); }
   else if (t.id === "cr-mes" && t.value) { crMes = t.value; renderCreditos(); }

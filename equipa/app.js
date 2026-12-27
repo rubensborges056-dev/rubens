@@ -156,7 +156,7 @@ function repHtml(w, r){
   const pv = pres(r), pt = pv === 1 ? "Dia inteiro" : pv === .5 ? "Meio dia" : "Não veio";
   const bon = onTime(r) ? `<span class="pill c">No prazo</span>` : `<span class="pill p">Fora de prazo</span>`;
   return `<div class="rep"><div class="top"><b>${esc(w.nome)}</b><span><span class="pill">${pt}</span> ${r.estado ? `<span class="pill">${esc(r.estado)}</span>` : ""} ${bon}</span></div>
-    <dl>${r.onde ? `<dt>Onde</dt><dd>${esc(r.onde)}</dd>` : ""}${r.feito ? `<dt>Trabalhou</dt><dd>${esc(r.feito)}</dd>` : ""}${r.falta ? `<dt>Falta</dt><dd>${esc(r.falta)}</dd>` : ""}${r.precisa ? `<dt>Precisa de</dt><dd class="need${r.resolvido ? " done" : ""}">${esc(r.precisa)}</dd>` : ""}</dl>
+    <dl>${r.onde ? `<dt>Onde</dt><dd>${esc(r.onde)}${etapaNome(r) ? ` · ${esc(etapaNome(r))}` : ""}</dd>` : ""}${r.feito ? `<dt>Trabalhou</dt><dd>${esc(r.feito)}</dd>` : ""}${r.falta ? `<dt>Falta</dt><dd>${esc(r.falta)}</dd>` : ""}${r.precisa ? `<dt>Precisa de</dt><dd class="need${r.resolvido ? " done" : ""}">${esc(r.precisa)}</dd>` : ""}</dl>
     ${(r.fotos||[]).length ? `<div class="pics">${r.fotos.map((f, i) => `<figure><img src="${esc(fotoUrl(f.id))}" alt="Foto ${i+1} de ${esc(w.nome)}" loading="lazy" tabindex="0" data-big="${esc(f.id)}"></figure>`).join("")}</div>` : ""}
     ${owner && r.precisa ? `<div class="acts"><button data-res="${esc(r.id)}">${r.resolvido ? "Reabrir pedido" : "Pedido resolvido"}</button></div>` : ""}</div>`;
 }
@@ -236,7 +236,7 @@ function renderBase(){
     return `<tr><td>${esc(w.nome)}</td><td class="n">${dias(d)}</td><td class="n">${b.ok.length}/${b.soFar} (${Math.round(b.pct)}%)</td><td class="n">${bonusTxt(b)}</td><td class="n">${eur(dv)}</td><td class="n">${eur(cv)}</td><td class="n"><b>${eur(dv + cv + b.value)}</b></td></tr>`; }).join("")}</tbody></table>`;
   const R = baseRows();
   $("b-n").textContent = R.length + (R.length === 1 ? " registo" : " registos");
-  $("b-rows").innerHTML = R.length ? `<table class="db"><thead><tr><th>Dia</th><th>Trabalhador</th><th>Presença</th><th>Onde</th><th>O que trabalhou</th><th>Como ficou</th><th>O que falta</th><th>Precisa de</th><th class="n">Fotos</th><th>Prazo</th></tr></thead><tbody>${R.map(r => `<tr><td><button class="link" data-d="${esc(r.date)}">${esc(short(r.date))}</button></td><td>${esc(nome(r.key))}</td><td>${presTxt(r)}</td><td>${esc(r.onde)}</td><td>${esc(r.feito)}</td><td>${esc(r.estado)}</td><td>${esc(r.falta)}</td><td class="${r.precisa && !r.resolvido ? "need" : ""}">${esc(r.precisa)}</td><td class="n">${(r.fotos||[]).length}</td><td>${onTime(r) ? "No prazo" : `<span class="need">Fora</span>`}</td></tr>`).join("")}</tbody></table>` : `<p class="empty">Sem registos para estes filtros.</p>`;
+  $("b-rows").innerHTML = R.length ? `<table class="db"><thead><tr><th>Dia</th><th>Trabalhador</th><th>Presença</th><th>Onde</th><th>O que trabalhou</th><th>Como ficou</th><th>O que falta</th><th>Precisa de</th><th class="n">Fotos</th><th>Prazo</th></tr></thead><tbody>${R.map(r => `<tr><td><button class="link" data-d="${esc(r.date)}">${esc(short(r.date))}</button></td><td>${esc(nome(r.key))}</td><td>${presTxt(r)}</td><td>${esc(r.onde)}${etapaNome(r) ? `<small> · ${esc(etapaNome(r))}</small>` : ""}</td><td>${esc(r.feito)}</td><td>${esc(r.estado)}</td><td>${esc(r.falta)}</td><td class="${r.precisa && !r.resolvido ? "need" : ""}">${esc(r.precisa)}</td><td class="n">${(r.fotos||[]).length}</td><td>${onTime(r) ? "No prazo" : `<span class="need">Fora</span>`}</td></tr>`).join("")}</tbody></table>` : `<p class="empty">Sem registos para estes filtros.</p>`;
 }
 function baseTSV(){
   const c = v => String(v ?? "").replace(/[\t\n\r]+/g, " ");
@@ -271,6 +271,7 @@ function renderWho(){
 
 /* ---------- registo form ---------- */
 /* jobs come from the finance page; a worker picks the one they worked on, or "another place" */
+const etapaNome = r => r.etapa ? C.obras.find(o => o.id === r.obra)?.etapas?.find(e => e.id === r.etapa)?.nome || "" : "";
 const openObras = () => C.obras.filter(o => !o.estado || o.estado === "curso");
 function paintObra(){
   const L = openObras(), sel = $("r-obra"), show = L.length > 0 || !!F.obra;
@@ -281,11 +282,21 @@ function paintObra(){
   sel.innerHTML = `<option value="">Escolha a obra…</option>` + opts.map(o => `<option value="${esc(o.id)}">${esc(o.nome)}</option>`).join("") + `<option value="_outro">Outro sítio</option>`;
   sel.value = F.obra || (other ? "_outro" : "");
   $("l-onde").hidden = !other && sel.value !== "_outro";
+  paintEtapa();
+}
+/* the stage of that job (the owner sets the stages on the finance page); the day then counts as labour for that stage */
+function paintEtapa(){
+  const L = (C.obras.find(o => o.id === F.obra)?.etapas || []), sel = $("r-etapa");
+  $("l-etapa").hidden = !L.length; if (!L.length) { F.etapa = ""; return; }
+  const opts = L.filter(e => !e.feito || e.id === F.etapa);
+  sel.innerHTML = `<option value="">Escolha a etapa…</option>` + opts.map(e => `<option value="${esc(e.id)}">${esc(e.nome)}</option>`).join("");
+  sel.value = opts.some(e => e.id === F.etapa) ? F.etapa : ""; F.etapa = sel.value;
 }
 function pickObra(v){
   if (v === "_outro") { F.obra = ""; F.onde = ""; $("r-onde").value = ""; $("l-onde").hidden = false; $("r-onde").focus(); return; }
   const o = C.obras.find(x => x.id === v);
   F.obra = o ? o.id : ""; F.onde = o ? o.nome : ""; $("r-onde").value = F.onde; $("l-onde").hidden = true;
+  F.etapa = ""; paintEtapa();
 }
 const fkey = () => owner ? $("r-who").value : me;
 function loadForm(){
@@ -295,7 +306,8 @@ function loadForm(){
   if (!r && obra && !openObras().some(o => o.id === obra)) { obra = ""; onde = ""; } // that job has ended
   const pa = C.plano[d]?.por?.[k];
   if (!r && pa?.obra) { obra = pa.obra; onde = pa.obraNome || onde; } // the job the owner planned for this day
-  F = { key:k, date:d, presenca: r ? String(r.presenca) : "1", obra, onde, feito:r?.feito || "", estado:r?.estado || "", falta:r?.falta || "", precisa:r?.precisa || "", fotos:(r?.fotos || []).map(f => ({id:f.id})), exists: !!r };
+  const etapa = r ? r.etapa || "" : (last?.obra === obra ? last?.etapa || "" : "");
+  F = { key:k, date:d, presenca: r ? String(r.presenca) : "1", obra, onde, etapa, feito:r?.feito || "", estado:r?.estado || "", falta:r?.falta || "", precisa:r?.precisa || "", fotos:(r?.fotos || []).map(f => ({id:f.id})), exists: !!r };
   paintForm();
 }
 function paintForm(){
@@ -319,7 +331,7 @@ function drawPics(){ $("r-pics").innerHTML = F.fotos.map((f, i) => f.id ? `<figu
 $("form").addEventListener("input", e => {
   const t = e.target; if (!F) return; F.dirty = true;
   if (t.name === "pres") F.presenca = t.value; else if (t.name === "est") F.estado = t.value;
-  else if (t.id === "r-onde") F.onde = t.value; else if (t.id === "r-obra") pickObra(t.value); else if (t.id === "r-feito") F.feito = t.value; else if (t.id === "r-falta") F.falta = t.value; else if (t.id === "r-prec") F.precisa = t.value;
+  else if (t.id === "r-onde") F.onde = t.value; else if (t.id === "r-obra") pickObra(t.value); else if (t.id === "r-etapa") F.etapa = t.value; else if (t.id === "r-feito") F.feito = t.value; else if (t.id === "r-falta") F.falta = t.value; else if (t.id === "r-prec") F.precisa = t.value;
   bonusHint();
 });
 $("form").addEventListener("change", e => {
@@ -348,7 +360,7 @@ $("form").addEventListener("submit", async e => {
   if (Number(F.presenca) > 0) { const miss = missing({ onde:F.onde, feito:F.feito, estado:F.estado, falta:F.falta, fotos:F.fotos }); if (miss.length) { $("msg").textContent = "Falta preencher: " + miss.join(", ") + "."; return; } }
   $("save").disabled = true;
   try {
-    const j = await api("POST", "dados", { op:"registo", key:k, date:F.date, presenca:Number(F.presenca) || 0, obra:F.obra || "", onde:F.onde, estado:F.estado, feito:F.feito, falta:F.falta, precisa:F.precisa, fotos:F.fotos.filter(f => f.id) });
+    const j = await api("POST", "dados", { op:"registo", key:k, date:F.date, presenca:Number(F.presenca) || 0, obra:F.obra || "", etapa:F.obra ? F.etapa || "" : "", onde:F.onde, estado:F.estado, feito:F.feito, falta:F.falta, precisa:F.precisa, fotos:F.fotos.filter(f => f.id) });
     const r = { ...j.registo, id: j.registo.date + "_" + j.registo.key };
     C.registos = C.registos.filter(x => x.id !== r.id).concat(r);
     toast(onTime(r) ? "Registo guardado no prazo" : "Registo guardado");
@@ -409,7 +421,7 @@ function openBig(id){ $("big").src = fotoUrl(id); try { $("dlg-foto").showModal(
 /* ---------- start ---------- */
 addEventListener("hashchange", () => { if (/k=/.test(location.hash)) location.reload(); });
 $("r-date").value = sel;
-F = { key:null, date:sel, presenca:"1", obra:"", onde:"", feito:"", estado:"", falta:"", precisa:"", fotos:[], exists:false };
+F = { key:null, date:sel, presenca:"1", obra:"", etapa:"", onde:"", feito:"", estado:"", falta:"", precisa:"", fotos:[], exists:false };
 paintForm(); renderCal();
 if (!K || (!owner && !W)) lock(); else {
   load();

@@ -145,3 +145,10 @@ Página `/financas` (só responsável, mesma chave do `/`). Ficheiros: `financas
 - No topo das etapas: totais de fechado, material, mão de obra e margem, de todas as etapas e só das feitas; aviso se as etapas não somarem o valor fechado da obra.
 - "Juntar etapa" com todos os campos; "Editar etapa" em cada uma. Descrições longas mostram 2 linhas (carregar para ler tudo).
 - Os orçamentos enviados por link são passados para a obra (etapas por artigo, com capítulo, descrição, m² e valor; cliente, IVA e parcelas).
+
+## Custos por etapa, trabalhos a mais e documentos
+- Cada etapa tem um identificador fixo. Faturas e gastos (Finanças e página Faturas) podem ser ligados a uma etapa da obra: entram sozinhos no material da etapa (Salários e Subempreitadas contam como mão de obra).
+- Os trabalhadores escolhem a etapa no registo do dia: os dias contam sozinhos como mão de obra da etapa (dias × diária). A equipa só vê os nomes das etapas, nunca valores.
+- Material e mão de obra da etapa = automático + o que se escreve à mão. A margem usa o total.
+- Trabalhos a mais por obra: pedido, valor sem IVA, dia, aprovação do cliente e como aprovou, gastos. Os aprovados somam ao valor a receber e ao IVA; "Registar pagamento" cria a entrada (com IVA).
+- Contabilista: documentos da empresa com validade (alvará, seguros, certidões de não dívida), com "Juntar os habituais". Avisos no Resumo quando estão a caducar.
