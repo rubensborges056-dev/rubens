@@ -45,6 +45,13 @@ function obraIva(o){
   const sobre = taxa ? base * parte / 100 : 0, iva = Math.round(sobre * taxa) / 100, r = taxa * parte / 10000;
   return { taxa, parte, base, sobre, iva, total: base + iva, r, lab: taxa ? `IVA ${taxa}%${parte < 100 ? ` sobre ${parte}%` : ""}` : "Sem IVA" };
 }
+/* up to 4 payments per job, each a % of the total (with VAT); what was received pays them in order */
+function parcelas(o, f){
+  const tot = f ? f.total : obraIva(o).total; let acc = 0; const rec = f ? f.recebido : 0, L = [];
+  for (let i = 1; i <= 4; i++) { const p = num(o[`p${i}pct`]); if (!p) continue; const v = Math.round(tot * p) / 100, pago = Math.max(0, Math.min(v, rec - acc)); acc += v; L.push({ i, p, v, desc:o[`p${i}desc`] || "", data:o[`p${i}data`] || "", pago, falta: Math.round((v - pago) * 100) / 100 }); }
+  return L;
+}
+const parcInputs = (o, full) => `<div class="parcin">${[1, 2, 3, 4].map(i => `<div class="row"><label>Parcela ${i} (%)<input type="number" name="p${i}pct" min="0" max="100" step="1" inputmode="numeric" value="${esc(o[`p${i}pct`] ?? "")}"></label>${full ? `<label>Quando / descrição<input name="p${i}desc" value="${esc(o[`p${i}desc`] || "")}" placeholder="${["Adjudicação", "Início da obra", "A meio da obra", "Fim da obra"][i - 1]}"></label><label>Data prevista<input type="date" name="p${i}data" value="${esc(o[`p${i}data`] || "")}"></label>` : ""}</div>`).join("")}</div>`;
 const ivaSelects = o => `<label>IVA<select name="ivaTaxa">${IVA_TAXAS.map(([v, l]) => `<option value="${v}"${String(num(o.ivaTaxa)) === v ? " selected" : ""}>${l}</option>`).join("")}</select></label><label>IVA aplicado<select name="ivaParte">${IVA_PARTES.map(([v, l]) => `<option value="${v}"${String(num(o.ivaParte) || 100) === v ? " selected" : ""}>${l}</option>`).join("")}</select></label>`;
 const ETAPAS0 = ["Visita e medições","Orçamento enviado","Adjudicação e sinal","Compra de material","Demolições e preparação","Canalização e eletricidade","Paredes, reboco e estuque","Pavimentos e revestimentos","Pintura","Limpeza e entrega","Pagamento final"];
 const FREQ = { mensal:"Todos os meses", quinzenal:"Duas vezes por mês", anual:"Uma vez por ano" };
@@ -366,7 +373,7 @@ function renderResumo(){
       <p style="margin:10px 0 0">Para pagar os custos fixos precisa de receber pelo menos <b>${eur(fx.total)}</b> por mês${mm ? `: são <b>${pct(fx.total, mm)}</b> da meta mensal` : ""}. Material e outros gastos variáveis vêm por cima. Seguro, IUC e inspeção ficam nos avisos e no calendário.</p>
     </section>
     <section class="card"><h2>Fluxo de caixa</h2><div class="scroll"><table class="mini"><thead><tr><th>Mês</th><th class="n">Entradas</th><th class="n">Saídas</th><th class="n">Resultado</th><th class="n">Em caixa</th></tr></thead><tbody>${rows.join("")}</tbody></table></div><p class="mut" style="font-size:14px;margin:8px 0 0">Começa com ${eur(num(FIN.saldoInicial))} em caixa antes do primeiro movimento (${esc(short(D0()))}). As linhas "previsto" contam só salários, custos fixos e carros ainda por pagar.</p></section>
-    <section class="card"><h2>Por receber das obras</h2>${abertas.length ? `<ul class="items">${abertas.map(([o, f]) => `<li><span>${esc(o.nome)}<small>${esc(ESTADOS[o.estado])} · recebido ${eur(f.recebido)} de ${eur(f.total)}${f.iv.taxa ? " com IVA" : ""}</small></span><b>${eur(f.porReceber)}</b><button class="link" data-obra="${esc(o.id)}">Abrir</button></li>`).join("")}</ul><p style="margin:8px 0 0;font-weight:700">Total: ${eur(sum(abertas, x => x[1].porReceber))}</p>` : `<p class="empty" style="margin:0">Nada por receber.</p>`}</section>
+    <section class="card"><h2>Por receber das obras</h2>${abertas.length ? `<ul class="items">${abertas.map(([o, f]) => `<li><span>${esc(o.nome)}<small>${esc(ESTADOS[o.estado])} · recebido ${eur(f.recebido)} de ${eur(f.total)}${f.iv.taxa ? " com IVA" : ""}${(n => n ? ` · próxima: ${n.i}.ª parcela ${eur(n.falta)}${n.data ? " a " + short(n.data) : ""}` : "")(parcelas(o, f).find(x => x.falta > 0.005))}</small></span><b>${eur(f.porReceber)}</b><button class="link" data-obra="${esc(o.id)}">Abrir</button></li>`).join("")}</ul><p style="margin:8px 0 0;font-weight:700">Total: ${eur(sum(abertas, x => x[1].porReceber))}</p>` : `<p class="empty" style="margin:0">Nada por receber.</p>`}</section>
   </div>`;
   $("per").value = per;
 }
@@ -431,9 +438,19 @@ function renderObras(){
       <div data-item data-k="obras" data-id=""><div class="row"><label>Nome da obra<input name="nome" placeholder="Ex.: Remodelação T2 Algés"></label><label>Cliente<input name="cliente"></label></div>
       <div class="row"><label>Valor fechado, sem IVA (€)<input type="number" name="valor" min="0" step="10"></label><label>Estado<select name="estado">${Object.entries(ESTADOS).map(([k, v]) => `<option value="${k}"${k === "fechada" ? " selected" : ""}>${v}</option>`).join("")}</select></label><label>Data em que fechou<input type="date" name="fecho" value="${today()}"></label></div>
       <div class="row">${ivaSelects({})}</div>
+      <h4 class="sub3" style="font-size:15px;margin:10px 0 4px">Parcelas de pagamento (até 4, em % do total)</h4><div class="row">${[1, 2, 3, 4].map(i => `<label>Parcela ${i} (%)<input type="number" name="p${i}pct" min="0" max="100" step="1" inputmode="numeric"></label>`).join("")}</div>
       <button class="pri" data-save>Criar obra</button></div>
     </section>
     <section class="card" id="obra-det">${o ? obraHtml(o) : `<p class="empty">Crie a primeira obra para ver aqui tudo sobre ela.</p>`}</section></div>`;
+}
+function parcHtml(o, f){
+  const L = parcelas(o, f), tp = sum(L, x => x.p);
+  if (!L.length) return `<div class="sec"><h4>Parcelas de pagamento</h4><p class="miss" style="margin:0">Ainda sem parcelas. Escreva as percentagens (até 4 pagamentos) em "Dados da obra", em baixo. Ex.: 30% · 30% · 30% · 10%.</p></div>`;
+  const st = x => x.falta <= 0.005 ? `<span class="paid">paga</span>` : x.pago > 0 ? `<span class="need">falta ${eur(x.falta)}</span>` : (x.data && x.data < today() ? `<span class="need">atrasada</span>` : `<span class="mut">por receber</span>`);
+  return `<div class="sec"><h4>Parcelas de pagamento</h4><div class="scroll"><table class="mini zebra"><thead><tr><th>Parcela</th><th class="n">%</th><th class="n">Valor${f.iv.taxa ? " (com IVA)" : ""}</th><th>Data prevista</th><th>Estado</th><th></th></tr></thead><tbody>${L.map(x => `<tr><td>${x.i}.ª${x.desc ? ` · ${esc(x.desc)}` : ""}</td><td class="n">${x.p}%</td><td class="n"><b>${eur(x.v)}</b></td><td>${x.data ? esc(short(x.data)) : "—"}</td><td>${st(x)}</td><td>${x.falta > 0.005 ? `<button class="link" data-parc="${x.i}">Registar pagamento</button>` : ""}</td></tr>`).join("")}</tbody>
+    <tfoot><tr><td>Total</td><td class="n ${Math.round(tp) !== 100 ? "neg" : ""}">${Math.round(tp * 100) / 100}%</td><td class="n">${eur(sum(L, x => x.v))}</td><td colspan="3">recebido ${eur(f.recebido)}</td></tr></tfoot></table></div>
+    ${Math.round(tp) !== 100 ? `<p class="need" style="margin:6px 0 0">As parcelas somam ${Math.round(tp * 100) / 100}%: devem somar 100%.</p>` : ""}
+    <p class="mut" style="font-size:14px;margin:6px 0 0">O dinheiro recebido desta obra vai pagando as parcelas por ordem. "Registar pagamento" cria a entrada em Movimentos com o valor que falta dessa parcela.</p></div>`;
 }
 function obraHtml(o){
   const f = obraFin(o), v = num(o.valor);
@@ -446,6 +463,7 @@ function obraHtml(o){
       ${f.iv.taxa ? `<tr><td>IVA a ${f.iv.taxa}% sobre ${f.iv.parte === 100 ? "o total" : `${f.iv.parte}% do orçamento (${eur(f.iv.sobre)})`}</td><td class="n">${eur(f.iv.iva)}</td></tr>` : `<tr><td>Obra sem IVA</td><td class="n">0 €</td></tr>`}
       </tbody><tfoot><tr><td>Total a receber do cliente</td><td class="n">${eur(f.iv.total)}</td></tr></tfoot></table>
       ${f.iv.taxa ? `<p class="mut" style="font-size:14px;margin:6px 0 0">Cada pagamento recebido desta obra leva a sua parte de IVA (${(f.iv.r / (1 + f.iv.r) * 100).toFixed(2).replace(".", ",")}% do valor recebido), que vai para o IVA a entregar no Contabilista. A faturação e a margem contam o valor sem IVA.${f.iv.taxa === 6 ? " A taxa de 6% é para obras de remodelação em habitação; confirme as condições com o contabilista." : ""}</p>` : ""}</div>
+    ${parcHtml(o, f)}
     <div class="sec"><h4>Etapas · ${f.feitas} de ${f.et.length} (${f.prog}%)</h4><div class="bar meta" style="margin-bottom:8px"><i style="width:${f.prog}%"></i></div>
       <ul class="etapas">${f.et.map((e, i) => `<li class="${e.feito ? "done" : ""}"><input type="checkbox" data-etapa="${i}"${e.feito ? " checked" : ""} aria-label="${esc(e.nome)}"><span>${esc(e.nome)}${e.data ? ` <small class="mut">· ${esc(short(e.data))}</small>` : ""}</span><button class="ghost" data-etrm="${i}" aria-label="Retirar etapa">×</button></li>`).join("")}</ul>
       <div class="row"><label style="grid-column:span 2;margin:0">Nova etapa<input id="et-new" placeholder="Ex.: Montagem da cozinha"></label><button data-etadd style="align-self:end">Juntar etapa</button></div></div>
@@ -461,6 +479,7 @@ function obraHtml(o){
       <div class="row">${field("nome", "Nome")}${field("cliente", "Cliente")}${field("contacto", "Contacto do cliente", "tel")}</div>
       <div class="row">${field("morada", "Morada", "text", ' style="grid-column:span 2"')}${field("valor", "Valor fechado, sem IVA (€)", "number")}</div>
       <div class="row">${ivaSelects(o)}</div>
+      <h4 style="margin:10px 0 4px">Parcelas de pagamento (até 4, em % do total${obraIva(o).taxa ? " com IVA" : ""})</h4>${parcInputs(o, true)}
       <div class="row"><label>Estado<select name="estado">${Object.entries(ESTADOS).map(([k, x]) => `<option value="${k}"${k === o.estado ? " selected" : ""}>${x}</option>`).join("")}</select></label>${field("fecho", "Data em que fechou", "date")}${field("inicio", "Início", "date")}${field("fim", "Fim previsto", "date")}</div>
       <label>Notas e processos<textarea name="notas" placeholder="Ex.: falta escolher azulejo com o cliente; licença pedida a 3/1">${esc(o.notas || "")}</textarea></label>
       <div class="acts"><button class="pri" data-save>Guardar dados</button><button class="ghost" data-del>Apagar obra</button></div>
@@ -671,6 +690,10 @@ document.addEventListener("click", async e => {
     b.disabled = true; await upsert("iva", { ...cur, ...v, atualizado:new Date().toISOString() }, "IVA guardado"); b.disabled = false; }
   else if (d.delcr !== undefined) { const id = b.closest("[data-cr]").dataset.cr; arm(b, "Apagar de vez?", () => remove("creditos", id, "Apagado")); }
   else if (d.savegeral !== undefined) { const v = collect(b.closest("[data-geral]")); await finOp({ op:"set", set:{ inicio:v.inicio || FIN.inicio, saldoInicial:num(v.saldoInicial), metas:{ mensal:num(v.mensal), anual:num(v.anual) } } }, "Guardado"); }
+  else if (d.parc) {
+    const o = FIN.obras.find(x => x.id === obraSel), x = o && parcelas(o, obraFin(o)).find(y => y.i === +d.parc); if (!x) return;
+    arm(b, `Registar ${eur(x.falta)}?`, () => upsert("movs", { id: uid("m"), tipo:"entrada", cat: x.i === 1 ? "Sinal / adjudicação" : "Pagamento de cliente", valor:x.falta, data:today(), obra:o.id, desc:`${x.i}.ª parcela (${x.p}%)${x.desc ? " · " + x.desc : ""}`, criado:new Date().toISOString() }, "Pagamento registado"));
+  }
   else if (d.etadd !== undefined) { const n = $("et-new").value.trim(); if (!n) { $("et-new").focus(); return; } const o = FIN.obras.find(x => x.id === obraSel); await upsert("obras", { ...o, etapas:[...(o.etapas || []), { nome:n, feito:false }] }, "Etapa juntada"); }
   else if (d.etrm) { const o = FIN.obras.find(x => x.id === obraSel); arm(b, "Retirar?", () => upsert("obras", { ...o, etapas:(o.etapas || []).filter((_, i) => i !== +d.etrm) }, "Etapa retirada")); }
   else if (b.id === "mov-copy") { try { await navigator.clipboard.writeText(movTSV()); toast("Tabela copiada: cole no Excel"); } catch (_) { toast("Não foi possível copiar"); } }

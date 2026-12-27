@@ -206,3 +206,4 @@ footer.pi .inst{background:transparent;color:#fff;border:2px solid #fff;min-heig
 #dlg-inst{max-width:520px;border:0;border-radius:8px;padding:22px}#dlg-inst::backdrop{background:rgba(11,31,58,.6)}#dlg-inst p{margin:0 0 12px}
 .lock .paste{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:end;margin-top:14px}.lock .paste label{margin:0}
 @media(max-width:520px){.lock .paste{grid-template-columns:1fr}}
+.parcin .row{margin-bottom:4px}.parcin .row label{margin:0}

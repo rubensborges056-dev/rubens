@@ -132,3 +132,9 @@ Página `/financas` (só responsável, mesma chave do `/`). Ficheiros: `financas
 
 ## Números com pontos
 - Os valores em euros passam a ter ponto nos milhares e vírgula nos cêntimos (ex.: 5.549,91 €, 400.000 €), em todas as páginas.
+
+## Obras: parcelas de pagamento
+- Cada obra pode ter até 4 parcelas, cada uma em % do total (com IVA se a obra tiver IVA), com descrição e data prevista. Também se escrevem as % ao criar a obra.
+- A obra mostra a tabela das parcelas: valor, data, estado (paga, falta X, atrasada, por receber). O dinheiro recebido paga as parcelas por ordem.
+- "Registar pagamento" (carregar duas vezes para confirmar) cria a entrada em Movimentos com o valor que falta dessa parcela.
+- O Resumo ("Por receber das obras") mostra a próxima parcela de cada obra.
