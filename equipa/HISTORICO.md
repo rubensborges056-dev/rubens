@@ -119,3 +119,8 @@ Página `/financas` (só responsável, mesma chave do `/`). Ficheiros: `financas
 
 ## Correção: dinheiro em caixa
 - O "em caixa" só contava os movimentos a partir da data de início (17/12) e deixava de fora os de 4/12 e 14/12, por isso mostrava cerca de −1 050 € em vez de +5 550 €. Agora conta todos os movimentos registados; o "dinheiro em caixa inicial" passa a ser o que havia antes do primeiro movimento.
+
+## Obras com ou sem IVA
+- Cada obra tem "IVA": sem IVA, 23% ou 6% (habitação / primeira casa), e "IVA aplicado": sobre o total, sobre 50% ou sobre 30% do orçamento.
+- O valor fechado é sem IVA; a obra mostra o IVA e o total a receber do cliente. "Por receber" passa a contar o total com IVA.
+- Os pagamentos recebidos de uma obra com IVA levam automaticamente a sua parte de IVA para o IVA liquidado do Contabilista (se não escrever outro valor em "IVA incluído"). A faturação e a margem continuam sem IVA.

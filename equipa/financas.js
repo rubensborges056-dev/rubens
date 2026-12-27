@@ -36,6 +36,15 @@ const CAT_IN = ["Pagamento de cliente","Sinal / adjudicação","Outras entradas"
 const CAR_CATS = ["Combustível","Carro – manutenção","Carro – seguro","Carro – IUC","Carro – inspeção"];
 const ESTADOS = { orcamento:"Orçamento", fechada:"Fechada, por começar", curso:"Em curso", concluida:"Concluída", perdida:"Não avançou" };
 const FATURA = ["fechada","curso","concluida"]; // jobs that count as revenue
+/* VAT on a job: none, 23% or 6% (housing works), charged on the whole budget or on 50% / 30% of it */
+const IVA_TAXAS = [["0","Sem IVA"],["23","Com IVA a 23%"],["6","Com IVA a 6% (habitação / primeira casa)"]];
+const IVA_PARTES = [["100","Sobre o total do orçamento"],["50","Sobre 50% do orçamento"],["30","Sobre 30% do orçamento"]];
+function obraIva(o){
+  const taxa = [23, 6].includes(num(o.ivaTaxa)) ? num(o.ivaTaxa) : 0, parte = [50, 30].includes(num(o.ivaParte)) ? num(o.ivaParte) : 100, base = num(o.valor);
+  const sobre = taxa ? base * parte / 100 : 0, iva = Math.round(sobre * taxa) / 100, r = taxa * parte / 10000;
+  return { taxa, parte, base, sobre, iva, total: base + iva, r, lab: taxa ? `IVA ${taxa}%${parte < 100 ? ` sobre ${parte}%` : ""}` : "Sem IVA" };
+}
+const ivaSelects = o => `<label>IVA<select name="ivaTaxa">${IVA_TAXAS.map(([v, l]) => `<option value="${v}"${String(num(o.ivaTaxa)) === v ? " selected" : ""}>${l}</option>`).join("")}</select></label><label>IVA aplicado<select name="ivaParte">${IVA_PARTES.map(([v, l]) => `<option value="${v}"${String(num(o.ivaParte) || 100) === v ? " selected" : ""}>${l}</option>`).join("")}</select></label>`;
 const ETAPAS0 = ["Visita e medições","Orçamento enviado","Adjudicação e sinal","Compra de material","Demolições e preparação","Canalização e eletricidade","Paredes, reboco e estuque","Pavimentos e revestimentos","Pintura","Limpeza e entrega","Pagamento final"];
 const FREQ = { mensal:"Todos os meses", quinzenal:"Duas vezes por mês", anual:"Uma vez por ano" };
 
@@ -119,7 +128,12 @@ function perRange(id){
 }
 const perNome = id => id.includes("T") ? `${id.slice(6)}.º trimestre de ${id.slice(0, 4)}` : `${cap(mesNome(id))} de ${id.slice(0, 4)}`;
 function ivaPeriods(k1, k2){ const L = []; for (let k = k1; k <= k2; k = addMonths(k, 1)) { const p = ivaPer(k); if (!L.includes(p)) L.push(p); } return L; }
-const movIva = m => m.iva !== undefined && m.iva !== "" && m.iva !== null ? num(m.iva) : num(m.fatura?.iva);
+const movIva = m => {
+  if (m.iva !== undefined && m.iva !== "" && m.iva !== null) return num(m.iva);
+  if (m.fatura) return num(m.fatura.iva);
+  if (m.tipo === "entrada" && m.obra) { const o = FIN.obras.find(x => x.id === m.obra); if (o) { const r = obraIva(o).r; return Math.round(num(m.valor) * r / (1 + r) * 100) / 100; } }
+  return 0;
+};
 const blank = v => v === undefined || v === null || v === "";
 function ivaCalc(id){
   const [a, b, lastK] = perRange(id), M = FIN.movs.filter(m => m.data >= a && m.data <= b && !/^(iva|imp):/.test(m.ref || ""));
@@ -215,9 +229,9 @@ function obraFin(o){
   const dias = {}; regs.forEach(r => { dias[r.key] = (dias[r.key] || 0) + calc.pres(r); });
   const maoObra = sum(regs, r => calc.pres(r) * num(EQ.taxas[r.key]));
   const combs = EQ.comb.filter(c => c.obra === o.id && c.estado === "concluido"), combT = sum(combs, c => c.valor);
-  const custos = gastosT + maoObra + combT, valor = num(o.valor);
+  const custos = gastosT + maoObra + combT, valor = num(o.valor), iv = obraIva(o);
   const et = o.etapas || [], feitas = et.filter(e => e.feito).length;
-  return { M, recebido, porReceber: valor - recebido, gastos, gastosT, maoObra, dias, combs, combT, custos, margem: valor - custos, prog: et.length ? Math.round(feitas / et.length * 100) : 0, feitas, et };
+  return { M, recebido, iv, total: iv.total, porReceber: iv.total - recebido, gastos, gastosT, maoObra, dias, combs, combT, custos, margem: valor - custos, prog: et.length ? Math.round(feitas / et.length * 100) : 0, feitas, et };
 }
 function range(p){
   const t = today(), y = t.slice(0, 4), m = ym(t);
@@ -351,7 +365,7 @@ function renderResumo(){
       <p style="margin:10px 0 0">Para pagar os custos fixos precisa de receber pelo menos <b>${eur(fx.total)}</b> por mês${mm ? `: são <b>${pct(fx.total, mm)}</b> da meta mensal` : ""}. Material e outros gastos variáveis vêm por cima. Seguro, IUC e inspeção ficam nos avisos e no calendário.</p>
     </section>
     <section class="card"><h2>Fluxo de caixa</h2><div class="scroll"><table class="mini"><thead><tr><th>Mês</th><th class="n">Entradas</th><th class="n">Saídas</th><th class="n">Resultado</th><th class="n">Em caixa</th></tr></thead><tbody>${rows.join("")}</tbody></table></div><p class="mut" style="font-size:14px;margin:8px 0 0">Começa com ${eur(num(FIN.saldoInicial))} em caixa antes do primeiro movimento (${esc(short(D0()))}). As linhas "previsto" contam só salários, custos fixos e carros ainda por pagar.</p></section>
-    <section class="card"><h2>Por receber das obras</h2>${abertas.length ? `<ul class="items">${abertas.map(([o, f]) => `<li><span>${esc(o.nome)}<small>${esc(ESTADOS[o.estado])} · recebido ${eur(f.recebido)} de ${eur(o.valor)}</small></span><b>${eur(f.porReceber)}</b><button class="link" data-obra="${esc(o.id)}">Abrir</button></li>`).join("")}</ul><p style="margin:8px 0 0;font-weight:700">Total: ${eur(sum(abertas, x => x[1].porReceber))}</p>` : `<p class="empty" style="margin:0">Nada por receber.</p>`}</section>
+    <section class="card"><h2>Por receber das obras</h2>${abertas.length ? `<ul class="items">${abertas.map(([o, f]) => `<li><span>${esc(o.nome)}<small>${esc(ESTADOS[o.estado])} · recebido ${eur(f.recebido)} de ${eur(f.total)}${f.iv.taxa ? " com IVA" : ""}</small></span><b>${eur(f.porReceber)}</b><button class="link" data-obra="${esc(o.id)}">Abrir</button></li>`).join("")}</ul><p style="margin:8px 0 0;font-weight:700">Total: ${eur(sum(abertas, x => x[1].porReceber))}</p>` : `<p class="empty" style="margin:0">Nada por receber.</p>`}</section>
   </div>`;
   $("per").value = per;
 }
@@ -411,10 +425,11 @@ function renderObras(){
   const o = FIN.obras.find(x => x.id === obraSel);
   $("t-obras").innerHTML = `<div class="grid2">
     <section class="card"><h2>Obras</h2>
-      ${L.length ? `<div class="olist">${L.map(x => { const f = obraFin(x); return `<button data-obra="${esc(x.id)}" aria-current="${x.id === obraSel}"><b>${esc(x.nome)}</b><small><span class="pill ${esc(x.estado)}">${esc(ESTADOS[x.estado] || "")}</span> ${eur(num(x.valor))}${x.cliente ? " · " + esc(x.cliente) : ""} · ${f.prog}% das etapas</small></button>`; }).join("")}</div>` : `<p class="empty">Ainda não há obras.</p>`}
+      ${L.length ? `<div class="olist">${L.map(x => { const f = obraFin(x); return `<button data-obra="${esc(x.id)}" aria-current="${x.id === obraSel}"><b>${esc(x.nome)}</b><small><span class="pill ${esc(x.estado)}">${esc(ESTADOS[x.estado] || "")}</span> ${eur(num(x.valor))} · ${esc(f.iv.lab)}${f.iv.taxa ? ` (total ${eur(f.iv.total)})` : ""}${x.cliente ? " · " + esc(x.cliente) : ""} · ${f.prog}% das etapas</small></button>`; }).join("")}</div>` : `<p class="empty">Ainda não há obras.</p>`}
       <h3 class="sub3" style="margin-top:22px">Nova obra</h3>
       <div data-item data-k="obras" data-id=""><div class="row"><label>Nome da obra<input name="nome" placeholder="Ex.: Remodelação T2 Algés"></label><label>Cliente<input name="cliente"></label></div>
-      <div class="row"><label>Valor fechado (€)<input type="number" name="valor" min="0" step="10"></label><label>Estado<select name="estado">${Object.entries(ESTADOS).map(([k, v]) => `<option value="${k}"${k === "fechada" ? " selected" : ""}>${v}</option>`).join("")}</select></label><label>Data em que fechou<input type="date" name="fecho" value="${today()}"></label></div>
+      <div class="row"><label>Valor fechado, sem IVA (€)<input type="number" name="valor" min="0" step="10"></label><label>Estado<select name="estado">${Object.entries(ESTADOS).map(([k, v]) => `<option value="${k}"${k === "fechada" ? " selected" : ""}>${v}</option>`).join("")}</select></label><label>Data em que fechou<input type="date" name="fecho" value="${today()}"></label></div>
+      <div class="row">${ivaSelects({})}</div>
       <button class="pri" data-save>Criar obra</button></div>
     </section>
     <section class="card" id="obra-det">${o ? obraHtml(o) : `<p class="empty">Crie a primeira obra para ver aqui tudo sobre ela.</p>`}</section></div>`;
@@ -424,7 +439,12 @@ function obraHtml(o){
   const field = (n, l, t = "text", x = "") => `<label${x}>${l}<input type="${t}" name="${n}" value="${esc(o[n] ?? "")}"${t === "number" ? ' min="0" step="10"' : ""}></label>`;
   const byCat = {}; f.gastos.forEach(m => byCat[m.cat] = (byCat[m.cat] || 0) + num(m.valor));
   return `<div class="dh"><h3>${esc(o.nome)}</h3><span class="pill ${esc(o.estado)}">${esc(ESTADOS[o.estado] || "")}</span></div>
-    <div class="kpi" style="margin-top:12px"><div><b>${eur(v)}</b><small>valor fechado</small></div><div><b>${eur(f.recebido)}</b><small>recebido</small></div><div><b>${eur(f.porReceber)}</b><small>por receber</small></div><div><b class="${f.margem < 0 ? "neg" : "pos"}">${eur(f.margem)}</b><small>margem (${pct(f.margem, v)})</small></div></div>
+    <div class="kpi" style="margin-top:12px"><div><b>${eur(v)}</b><small>valor fechado${f.iv.taxa ? " (sem IVA)" : ""}</small></div>${f.iv.taxa ? `<div><b>${eur(f.iv.total)}</b><small>total com IVA</small></div>` : ""}<div><b>${eur(f.recebido)}</b><small>recebido</small></div><div><b>${eur(f.porReceber)}</b><small>por receber</small></div><div><b class="${f.margem < 0 ? "neg" : "pos"}">${eur(f.margem)}</b><small>margem (${pct(f.margem, v)})</small></div></div>
+    <div class="sec"><h4>IVA do orçamento</h4><table class="mini"><tbody>
+      <tr><td>Valor sem IVA</td><td class="n">${eur(f.iv.base)}</td></tr>
+      ${f.iv.taxa ? `<tr><td>IVA a ${f.iv.taxa}% sobre ${f.iv.parte === 100 ? "o total" : `${f.iv.parte}% do orçamento (${eur(f.iv.sobre)})`}</td><td class="n">${eur(f.iv.iva)}</td></tr>` : `<tr><td>Obra sem IVA</td><td class="n">0 €</td></tr>`}
+      </tbody><tfoot><tr><td>Total a receber do cliente</td><td class="n">${eur(f.iv.total)}</td></tr></tfoot></table>
+      ${f.iv.taxa ? `<p class="mut" style="font-size:14px;margin:6px 0 0">Cada pagamento recebido desta obra leva a sua parte de IVA (${(f.iv.r / (1 + f.iv.r) * 100).toFixed(2).replace(".", ",")}% do valor recebido), que vai para o IVA a entregar no Contabilista. A faturação e a margem contam o valor sem IVA.${f.iv.taxa === 6 ? " A taxa de 6% é para obras de remodelação em habitação; confirme as condições com o contabilista." : ""}</p>` : ""}</div>
     <div class="sec"><h4>Etapas · ${f.feitas} de ${f.et.length} (${f.prog}%)</h4><div class="bar meta" style="margin-bottom:8px"><i style="width:${f.prog}%"></i></div>
       <ul class="etapas">${f.et.map((e, i) => `<li class="${e.feito ? "done" : ""}"><input type="checkbox" data-etapa="${i}"${e.feito ? " checked" : ""} aria-label="${esc(e.nome)}"><span>${esc(e.nome)}${e.data ? ` <small class="mut">· ${esc(short(e.data))}</small>` : ""}</span><button class="ghost" data-etrm="${i}" aria-label="Retirar etapa">×</button></li>`).join("")}</ul>
       <div class="row"><label style="grid-column:span 2;margin:0">Nova etapa<input id="et-new" placeholder="Ex.: Montagem da cozinha"></label><button data-etadd style="align-self:end">Juntar etapa</button></div></div>
@@ -438,7 +458,8 @@ function obraHtml(o){
     ${f.M.length ? `<div class="sec"><h4>Movimentos da obra</h4><ul class="items">${f.M.slice().sort((a, b) => b.data.localeCompare(a.data)).map(m => movLi({ ...m, desc: short(m.data) + (m.desc ? " · " + m.desc : "") })).join("")}</ul></div>` : ""}
     <div class="sec" data-item data-k="obras" data-id="${esc(o.id)}"><h4>Dados da obra</h4>
       <div class="row">${field("nome", "Nome")}${field("cliente", "Cliente")}${field("contacto", "Contacto do cliente", "tel")}</div>
-      <div class="row">${field("morada", "Morada", "text", ' style="grid-column:span 2"')}${field("valor", "Valor fechado (€)", "number")}</div>
+      <div class="row">${field("morada", "Morada", "text", ' style="grid-column:span 2"')}${field("valor", "Valor fechado, sem IVA (€)", "number")}</div>
+      <div class="row">${ivaSelects(o)}</div>
       <div class="row"><label>Estado<select name="estado">${Object.entries(ESTADOS).map(([k, x]) => `<option value="${k}"${k === o.estado ? " selected" : ""}>${x}</option>`).join("")}</select></label>${field("fecho", "Data em que fechou", "date")}${field("inicio", "Início", "date")}${field("fim", "Fim previsto", "date")}</div>
       <label>Notas e processos<textarea name="notas" placeholder="Ex.: falta escolher azulejo com o cliente; licença pedida a 3/1">${esc(o.notas || "")}</textarea></label>
       <div class="acts"><button class="pri" data-save>Guardar dados</button><button class="ghost" data-del>Apagar obra</button></div>
