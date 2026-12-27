@@ -129,3 +129,6 @@ Página `/financas` (só responsável, mesma chave do `/`). Ficheiros: `financas
 - Novo quadro "IVA das obras": para cada obra com IVA mostra o valor sem IVA, o IVA da obra, a parte já recebida nos pagamentos e a parte por receber, com totais.
 - Mostra a estimativa a entregar ao Estado: IVA das obras menos o IVA das compras com o NIF da empresa.
 - Novo número no topo do Contabilista: IVA de todas as obras e quanto ainda está por receber.
+
+## Números com pontos
+- Os valores em euros passam a ter ponto nos milhares e vírgula nos cêntimos (ex.: 5.549,91 €, 400.000 €), em todas as páginas.

@@ -11,7 +11,8 @@ const localDay = x => { const d = x ? new Date(x) : new Date(); return `${d.getF
 const today = () => localDay();
 const fmtD = (s, o={weekday:"long",day:"numeric",month:"long"}) => { const [y,m,d] = s.split("-").map(Number); return new Date(y,m-1,d).toLocaleDateString("pt-PT", o); };
 const short = s => fmtD(s, {day:"numeric",month:"short"});
-const eur = n => new Intl.NumberFormat("pt-PT",{style:"currency",currency:"EUR",minimumFractionDigits:Number.isInteger(n||0)?0:2,maximumFractionDigits:2}).format(n||0);
+// money with dots for thousands and a comma for cents: 5.549,91 €
+const eur = n => new Intl.NumberFormat("de-DE",{style:"currency",currency:"EUR",useGrouping:"always",minimumFractionDigits:Number.isInteger(n||0)?0:2,maximumFractionDigits:2}).format(n||0);
 const dias = n => (Number.isInteger(n) ? n : n.toFixed(1).replace(".", ",")) + (n === 1 ? " dia" : " dias");
 const ym = s => s.slice(0, 7);
 const mesNome = k => { const [y,m] = k.split("-").map(Number); return new Date(y,m-1,1).toLocaleDateString("pt-PT",{month:"long"}); };

@@ -6,7 +6,8 @@
 const $ = i => document.getElementById(i);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const num = v => Number(v) || 0;
-const eur = n => new Intl.NumberFormat("pt-PT",{style:"currency",currency:"EUR",minimumFractionDigits:Number.isInteger(Math.round((n||0)*100)/100)?0:2,maximumFractionDigits:2}).format(n||0);
+// money with dots for thousands and a comma for cents: 5.549,91 €
+const eur = n => new Intl.NumberFormat("de-DE",{style:"currency",currency:"EUR",useGrouping:"always",minimumFractionDigits:Number.isInteger(Math.round((n||0)*100)/100)?0:2,maximumFractionDigits:2}).format(n||0);
 const pct = (a, b) => b ? Math.round(a / b * 100) + "%" : "—";
 const sum = (L, f = x => x) => L.reduce((a, x) => a + num(f(x)), 0);
 const cap = s => s ? s[0].toUpperCase() + s.slice(1) : s;
