@@ -443,6 +443,40 @@ function renderObras(){
     </section>
     <section class="card" id="obra-det">${o ? obraHtml(o) : `<p class="empty">Crie a primeira obra para ver aqui tudo sobre ela.</p>`}</section></div>`;
 }
+/* stages: each can carry what was agreed (from the budget) and what was spent on it */
+const UNS = ["m²", "ml", "m³", "un", "vg", "kg"];
+const etM = e => num(e.fechado) - num(e.material) - num(e.mao);
+function etapasHtml(o, f){
+  const et = f.et, V = et.filter(e => num(e.fechado) > 0), tF = sum(V, e => e.fechado), tMat = sum(et, e => e.material), tMao = sum(et, e => e.mao), tMg = tF - tMat - tMao, v = num(o.valor);
+  const unSel = (n, cur) => `<select name="${n}">${["", ...UNS].map(u => `<option value="${u}"${u === (cur || "") ? " selected" : ""}>${u || "—"}</option>`).join("")}</select>`;
+  const qty = e => num(e.qtd) ? `${String(e.qtd).replace(".", ",")} ${esc(e.un || "")}` : "";
+  const edit = (e, i) => `<details class="etedit"><summary>Editar etapa</summary><div data-etbox="${i}">
+      <div class="row"><label>Nome<input name="nome" value="${esc(e.nome || "")}"></label><label>Capítulo<input name="grupo" value="${esc(e.grupo || "")}" placeholder="opcional"></label></div>
+      <label>Descrição<textarea name="desc" rows="2">${esc(e.desc || "")}</textarea></label>
+      <div class="row"><label>Quantidade<input type="number" name="qtd" min="0" step="0.1" inputmode="decimal" value="${esc(e.qtd ?? "")}"></label><label>Unidade${unSel("un", e.un)}</label><label>Valor fechado, sem IVA (€)<input type="number" name="fechado" min="0" step="1" inputmode="decimal" value="${esc(e.fechado ?? "")}"></label></div>
+      <div class="acts" style="margin-top:6px"><button class="pri" data-etsave="${i}">Guardar etapa</button><button class="ghost" data-etrm="${i}">Retirar etapa</button></div></div></details>`;
+  let lastG = null;
+  const li = (e, i) => {
+    const g = e.grupo && e.grupo !== lastG ? `<li class="etg">${esc(e.grupo)}</li>` : ""; lastG = e.grupo || lastG;
+    const has = num(e.fechado) > 0 || num(e.material) || num(e.mao), m = etM(e);
+    return g + `<li class="et2 ${e.feito ? "done" : ""}"><div class="eth"><input type="checkbox" data-etapa="${i}"${e.feito ? " checked" : ""} aria-label="${esc(e.nome)}"><div class="etn"><b>${esc(e.nome)}</b>${qty(e) ? `<small><span class="qt">${qty(e)}</span></small>` : ""}${e.desc ? `<small class="etd" title="Carregue para ler tudo">${esc(e.desc)}</small>` : ""}${e.data ? `<small class="mut">feita a ${esc(short(e.data))}</small>` : ""}</div>${has ? "" : `<button class="ghost" data-etrm="${i}" aria-label="Retirar etapa">×</button>`}</div>
+      ${has || num(e.fechado) === 0 && (e.desc || num(e.qtd)) ? `<div class="etv" data-etbox="${i}"><div><small>Fechado</small><b>${eur(num(e.fechado))}</b></div><label><small>Gastei em material</small><input type="number" name="material" min="0" step="1" inputmode="decimal" value="${esc(e.material ?? "")}" placeholder="0"></label><label><small>Mão de obra</small><input type="number" name="mao" min="0" step="1" inputmode="decimal" value="${esc(e.mao ?? "")}" placeholder="0"></label><div><small>Margem (líquido)</small><b class="${m < 0 ? "neg" : "pos"}">${eur(m)}</b><small>${e.material === undefined && e.mao === undefined || (e.material ?? "") === "" && (e.mao ?? "") === "" ? "escreva os gastos" : pct(m, num(e.fechado))}</small></div><button data-etsave="${i}">Guardar</button></div>` : ""}
+      ${edit(e, i)}</li>`;
+  };
+  return `<div class="sec"><h4>Etapas · ${f.feitas} de ${et.length} (${f.prog}%)</h4><div class="bar meta" style="margin-bottom:8px"><i style="width:${f.prog}%"></i></div>
+    ${V.length ? `<div class="scroll"><table class="mini zebra etsum"><thead><tr><th></th><th class="n">Fechado (bruto)</th><th class="n">Material</th><th class="n">Mão de obra</th><th class="n">Margem (líquido)</th></tr></thead><tbody>
+      <tr><td>Todas as etapas</td><td class="n"><b>${eur(tF)}</b></td><td class="n">${eur(tMat)}</td><td class="n">${eur(tMao)}</td><td class="n"><b class="${tMg < 0 ? "neg" : "pos"}">${eur(tMg)}</b> <small>${pct(tMg, tF)}</small></td></tr>
+      <tr><td>Etapas feitas</td>${(L => `<td class="n">${eur(sum(L, e => e.fechado))}</td><td class="n">${eur(sum(L, e => e.material))}</td><td class="n">${eur(sum(L, e => e.mao))}</td><td class="n">${eur(sum(L, etM))}</td>`)(et.filter(e => e.feito))}</tr>
+      </tbody></table></div>
+      ${v && Math.abs(tF - v) > 1 ? `<p class="need" style="margin:6px 0 0">As etapas somam ${eur(tF)} e o valor fechado da obra é ${eur(v)}: diferença de ${eur(Math.abs(v - tF))}.</p>` : ""}
+      <p class="mut" style="font-size:14px;margin:6px 0 8px">Fechado é o valor do orçamento, sem IVA (faturação bruta). Escreva em cada etapa o que gastou em material e mão de obra: a margem é o que fica para a empresa (faturação líquida).</p>` : ""}
+    <ul class="etapas2">${et.map(li).join("")}</ul>
+    <details class="etnew"><summary>Juntar etapa</summary><div data-etbox="new">
+      <div class="row"><label>Nome<input id="et-new" name="nome" placeholder="Ex.: Trabalhos de pladur"></label><label>Capítulo<input name="grupo" placeholder="opcional"></label></div>
+      <label>Descrição<textarea name="desc" rows="2" placeholder="Ex.: Pladur na sala, hall, casa de banho e cozinha"></textarea></label>
+      <div class="row"><label>Quantidade<input type="number" name="qtd" min="0" step="0.1" inputmode="decimal"></label><label>Unidade${unSel("un", "m²")}</label><label>Valor fechado, sem IVA (€)<input type="number" name="fechado" min="0" step="1" inputmode="decimal"></label></div>
+      <button class="pri" data-etadd>Juntar etapa</button></div></details></div>`;
+}
 function parcHtml(o, f){
   const L = parcelas(o, f), tp = sum(L, x => x.p);
   if (!L.length) return `<div class="sec"><h4>Parcelas de pagamento</h4><p class="miss" style="margin:0">Ainda sem parcelas. Escreva as percentagens (até 4 pagamentos) em "Dados da obra", em baixo. Ex.: 30% · 30% · 30% · 10%.</p></div>`;
@@ -464,9 +498,7 @@ function obraHtml(o){
       </tbody><tfoot><tr><td>Total a receber do cliente</td><td class="n">${eur(f.iv.total)}</td></tr></tfoot></table>
       ${f.iv.taxa ? `<p class="mut" style="font-size:14px;margin:6px 0 0">Cada pagamento recebido desta obra leva a sua parte de IVA (${(f.iv.r / (1 + f.iv.r) * 100).toFixed(2).replace(".", ",")}% do valor recebido), que vai para o IVA a entregar no Contabilista. A faturação e a margem contam o valor sem IVA.${f.iv.taxa === 6 ? " A taxa de 6% é para obras de remodelação em habitação; confirme as condições com o contabilista." : ""}</p>` : ""}</div>
     ${parcHtml(o, f)}
-    <div class="sec"><h4>Etapas · ${f.feitas} de ${f.et.length} (${f.prog}%)</h4><div class="bar meta" style="margin-bottom:8px"><i style="width:${f.prog}%"></i></div>
-      <ul class="etapas">${f.et.map((e, i) => `<li class="${e.feito ? "done" : ""}"><input type="checkbox" data-etapa="${i}"${e.feito ? " checked" : ""} aria-label="${esc(e.nome)}"><span>${esc(e.nome)}${e.data ? ` <small class="mut">· ${esc(short(e.data))}</small>` : ""}</span><button class="ghost" data-etrm="${i}" aria-label="Retirar etapa">×</button></li>`).join("")}</ul>
-      <div class="row"><label style="grid-column:span 2;margin:0">Nova etapa<input id="et-new" placeholder="Ex.: Montagem da cozinha"></label><button data-etadd style="align-self:end">Juntar etapa</button></div></div>
+    ${etapasHtml(o, f)}
     <div class="sec"><h4>Custos desta obra</h4><table class="mini"><tbody>
       ${Object.entries(byCat).map(([k, x]) => `<tr><td>${esc(k)}</td><td class="n">${eur(x)}</td></tr>`).join("")}
       <tr><td>Mão de obra registada (${Object.entries(f.dias).map(([k, d]) => `${esc(EQ.equipa.find(w => w.id === k)?.nome || k)} ${String(d).replace(".", ",")} d`).join(", ") || "sem dias"})</td><td class="n">${eur(f.maoObra)}</td></tr>
@@ -634,6 +666,7 @@ function renderFixos(){
 }
 
 /* ---------- events ---------- */
+function etRead(box){ const v = {}; box.querySelectorAll("[name]").forEach(i => { if (i.closest("[data-etbox]") !== box) return; v[i.name] = i.type === "number" ? (i.value === "" ? "" : Number(i.value)) : i.value.trim(); }); return v; }
 function collect(box){
   const o = {};
   box.querySelectorAll("[name]").forEach(i => { if (i.closest("[data-item],[data-movform],[data-geral],[data-carro]") !== box) return; o[i.name] = i.type === "number" ? (i.value === "" ? "" : Number(i.value)) : i.type === "checkbox" ? i.checked : i.value.trim(); });
@@ -641,6 +674,7 @@ function collect(box){
 }
 const arm = (b, label, fn) => { if (b.dataset.armed) fn(); else { b.dataset.armed = 1; const t = b.textContent; b.textContent = label; b.style.color = "var(--red)"; setTimeout(() => { if (b.isConnected) { delete b.dataset.armed; b.textContent = t; b.style.color = ""; } }, 3000); } };
 document.addEventListener("click", async e => {
+  if (e.target.closest(".etd")) { e.target.closest(".etd").classList.toggle("open"); return; }
   const b = e.target.closest("button"); if (!b || !FIN) return; const d = b.dataset;
   if (d.tab) { tab = d.tab; animNext = true; try { localStorage.setItem("fin-tab", tab); } catch (_) {} render(); window.scrollTo({ top: 0 }); }
   else if (d.d) { sel = d.d; renderCal(); if (matchMedia("(max-width:900px)").matches) document.querySelector("#t-calendario .card:nth-child(2)").scrollIntoView(); }
@@ -694,7 +728,11 @@ document.addEventListener("click", async e => {
     const o = FIN.obras.find(x => x.id === obraSel), x = o && parcelas(o, obraFin(o)).find(y => y.i === +d.parc); if (!x) return;
     arm(b, `Registar ${eur(x.falta)}?`, () => upsert("movs", { id: uid("m"), tipo:"entrada", cat: x.i === 1 ? "Sinal / adjudicação" : "Pagamento de cliente", valor:x.falta, data:today(), obra:o.id, desc:`${x.i}.ª parcela (${x.p}%)${x.desc ? " · " + x.desc : ""}`, criado:new Date().toISOString() }, "Pagamento registado"));
   }
-  else if (d.etadd !== undefined) { const n = $("et-new").value.trim(); if (!n) { $("et-new").focus(); return; } const o = FIN.obras.find(x => x.id === obraSel); await upsert("obras", { ...o, etapas:[...(o.etapas || []), { nome:n, feito:false }] }, "Etapa juntada"); }
+  else if (d.etadd !== undefined) { const v = etRead(b.closest("[data-etbox]")); if (!v.nome) { $("et-new").focus(); toast("Escreva o nome da etapa"); return; } const o = FIN.obras.find(x => x.id === obraSel); b.disabled = true; await upsert("obras", { ...o, etapas:[...(o.etapas || []), { ...v, feito:false }] }, "Etapa juntada"); b.disabled = false; }
+  else if (d.etsave !== undefined) {
+    const o = FIN.obras.find(x => x.id === obraSel), i = +d.etsave, v = etRead(b.closest("[data-etbox]"));
+    if ("nome" in v && !v.nome) { toast("Escreva o nome da etapa"); return; }
+    b.disabled = true; await upsert("obras", { ...o, etapas:(o.etapas || []).map((x, j) => j === i ? { ...x, ...v } : x) }, "Etapa guardada"); b.disabled = false; }
   else if (d.etrm) { const o = FIN.obras.find(x => x.id === obraSel); arm(b, "Retirar?", () => upsert("obras", { ...o, etapas:(o.etapas || []).filter((_, i) => i !== +d.etrm) }, "Etapa retirada")); }
   else if (b.id === "mov-copy") { try { await navigator.clipboard.writeText(movTSV()); toast("Tabela copiada: cole no Excel"); } catch (_) { toast("Não foi possível copiar"); } }
 });

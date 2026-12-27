@@ -207,3 +207,16 @@ footer.pi .inst{background:transparent;color:#fff;border:2px solid #fff;min-heig
 .lock .paste{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:end;margin-top:14px}.lock .paste label{margin:0}
 @media(max-width:520px){.lock .paste{grid-template-columns:1fr}}
 .parcin .row{margin-bottom:4px}.parcin .row label{margin:0}
+.etapas2{list-style:none;margin:0 0 10px;padding:0}
+.etapas2 .etg{font-weight:700;color:var(--ink);padding:12px 0 2px;border-bottom:2px solid var(--line);font-size:15px}
+.et2{padding:10px 0;border-bottom:1px solid var(--line)}
+.eth{display:flex;gap:10px;align-items:flex-start}.eth input[type=checkbox]{width:22px;min-height:22px;flex:none;margin-top:2px}
+.etn{flex:1;display:flex;flex-direction:column;gap:2px}.etn small{color:var(--mut);font-size:14px}.etn .qt{color:var(--ink);font-weight:600;white-space:nowrap}
+.et2.done .etn b{color:var(--mut);text-decoration:line-through}
+.etv{display:grid;grid-template-columns:1fr 1fr 1fr 1fr auto;gap:8px;align-items:end;margin:8px 0 0 32px}
+.etv>div,.etv label{display:flex;flex-direction:column;gap:2px;margin:0}.etv small{font-size:13px;color:var(--mut)}.etv input{min-height:40px}
+@media(max-width:640px){.etv{grid-template-columns:1fr 1fr;margin-left:0}.etv button{grid-column:span 2}}
+.etedit{margin:6px 0 0 32px}.etedit summary,.etnew summary{cursor:pointer;color:var(--mut);font-size:14px}.etedit[open]>div,.etnew[open]>div{margin-top:8px}
+.etnew summary{color:var(--blue);font-weight:700;font-size:15px}
+.etsum td small{color:var(--mut)}
+.etn small.etd{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;cursor:pointer}.etn small.etd.open{-webkit-line-clamp:unset}

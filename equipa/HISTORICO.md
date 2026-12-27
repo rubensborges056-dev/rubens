@@ -138,3 +138,10 @@ Página `/financas` (só responsável, mesma chave do `/`). Ficheiros: `financas
 - A obra mostra a tabela das parcelas: valor, data, estado (paga, falta X, atrasada, por receber). O dinheiro recebido paga as parcelas por ordem.
 - "Registar pagamento" (carregar duas vezes para confirmar) cria a entrada em Movimentos com o valor que falta dessa parcela.
 - O Resumo ("Por receber das obras") mostra a próxima parcela de cada obra.
+
+## Obras: etapas com valores
+- Cada etapa pode ter capítulo, descrição, quantidade com unidade (m², ml, un, vg…) e o valor fechado (sem IVA, faturação bruta).
+- Em cada etapa escreve-se o que se gastou em material e em mão de obra; a margem (faturação líquida) é calculada: fechado − material − mão de obra.
+- No topo das etapas: totais de fechado, material, mão de obra e margem, de todas as etapas e só das feitas; aviso se as etapas não somarem o valor fechado da obra.
+- "Juntar etapa" com todos os campos; "Editar etapa" em cada uma. Descrições longas mostram 2 linhas (carregar para ler tudo).
+- Os orçamentos enviados por link são passados para a obra (etapas por artigo, com capítulo, descrição, m² e valor; cliente, IVA e parcelas).
