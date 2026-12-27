@@ -124,3 +124,8 @@ Página `/financas` (só responsável, mesma chave do `/`). Ficheiros: `financas
 - Cada obra tem "IVA": sem IVA, 23% ou 6% (habitação / primeira casa), e "IVA aplicado": sobre o total, sobre 50% ou sobre 30% do orçamento.
 - O valor fechado é sem IVA; a obra mostra o IVA e o total a receber do cliente. "Por receber" passa a contar o total com IVA.
 - Os pagamentos recebidos de uma obra com IVA levam automaticamente a sua parte de IVA para o IVA liquidado do Contabilista (se não escrever outro valor em "IVA incluído"). A faturação e a margem continuam sem IVA.
+
+## Contabilista: IVA das obras
+- Novo quadro "IVA das obras": para cada obra com IVA mostra o valor sem IVA, o IVA da obra, a parte já recebida nos pagamentos e a parte por receber, com totais.
+- Mostra a estimativa a entregar ao Estado: IVA das obras menos o IVA das compras com o NIF da empresa.
+- Novo número no topo do Contabilista: IVA de todas as obras e quanto ainda está por receber.
