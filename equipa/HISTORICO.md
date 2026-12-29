@@ -170,3 +170,4 @@ Página `/financas` (só responsável, mesma chave do `/`). Ficheiros: `financas
 - Cores: azul marinho #14213D, creme #F4EDE0, coral #F25C54 (modo claro e escuro).
 - Logótipo completo no topo (símbolo + PARÂMETRO IMAGINARIO) numa placa creme; favicon e ícones das aplicações novos em creme.
 - Cartões arredondados com sombra suave, botões e separadores em pílula, botão principal coral.
+- Estados das obras com cor própria: Em curso verde, Fechada/por começar azul, Orçamento amarelo, Concluída azul marinho, Não avançou cinzento. Cartão de crédito coral e crédito rosado.

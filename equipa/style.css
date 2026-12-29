@@ -280,3 +280,10 @@ footer.pi{background:var(--navy);color:#CFC7B8}footer.pi b{color:var(--cream)}fo
 .ctl>li::before{background:var(--coral)}.cnext{border-left-color:var(--coral)}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 table.zebra tbody tr:nth-child(even) td{background:light-dark(#F8F1E5,#18264A)}
+/* status colours of the jobs */
+.pill.orcamento{background:light-dark(#F6DFA9,#E3A33B);color:#14213D}
+.pill.fechada{background:light-dark(#004BAF,#8FB3FF);color:light-dark(#fff,#14213D)}
+.pill.curso{background:light-dark(#2E7D4F,#6CC792);color:light-dark(#fff,#14213D)}
+.pill.concluida{background:var(--ink);color:var(--bg)}
+.pill.perdida{background:var(--line);color:var(--mut)}
+.pill.cartao{background:var(--coral);color:#14213D}.pill.credito{background:var(--soft);color:var(--ink)}
