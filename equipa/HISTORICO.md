@@ -165,3 +165,8 @@ Página `/financas` (só responsável, mesma chave do `/`). Ficheiros: `financas
 - As parcelas deixam de estar em "Dados da obra" e no formulário de obra nova: vêm do orçamento (link). Para corrigir, "Alterar parcelas" na própria secção das parcelas.
 - Faturação do ano: valor fechado de cada obra no dia do fecho + trabalhos a mais aprovados no dia do pedido. Os pagamentos dos clientes contam no recebido e na caixa.
 - Pagamentos de trabalhos a mais não contam para as parcelas.
+
+## Novo visual (azul marinho, creme e coral)
+- Cores: azul marinho #14213D, creme #F4EDE0, coral #F25C54 (modo claro e escuro).
+- Logótipo completo no topo (símbolo + PARÂMETRO IMAGINARIO) numa placa creme; favicon e ícones das aplicações novos em creme.
+- Cartões arredondados com sombra suave, botões e separadores em pílula, botão principal coral.

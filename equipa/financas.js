@@ -331,12 +331,12 @@ function animate(root, on){
   });
 }
 const cnt = (v, f, cls = "") => `<b class="${cls}" data-cnt="${num(v)}"${f ? ` data-f="${f}"` : ""}>${f === "pct" ? Math.round(num(v)) + "%" : eur(v)}</b>`;
-const COLS = ["#1F4FD1","#0B1F3A","#E39B17","#0E8A7E","#8B4FD1","#D1453B","#5B8DEF","#7A8699"];
+const COLS = ["var(--pay)","#F25C54","#E3A33B","#2E8B7A","#7C6BC4","#B93A32","#5B7DB1","#9A938A"];
 function donut(rows, total){
   if (!total) return `<p class="empty" style="margin:0">Ainda sem gastos neste período.</p>`;
   const R = rows.slice(0, 7); if (rows.length > 7) R.push(["Outros", sum(rows.slice(7), x => x[1])]);
   let acc = 0;
-  const segs = R.map(([, v], i) => { const p = v / total * 100, c = `<circle r="15.9155" cx="21" cy="21" pathLength="100" fill="none" stroke="${COLS[i % COLS.length]}" stroke-width="7" style="stroke-dasharray:${p.toFixed(2)} 100;stroke-dashoffset:${(-acc).toFixed(2)};--d:${i * 90}ms"></circle>`; acc += p; return c; }).join("");
+  const segs = R.map(([, v], i) => { const p = v / total * 100, c = `<circle r="15.9155" cx="21" cy="21" pathLength="100" fill="none" stroke-width="7" style="stroke:${COLS[i % COLS.length]};stroke-dasharray:${p.toFixed(2)} 100;stroke-dashoffset:${(-acc).toFixed(2)};--d:${i * 90}ms"></circle>`; acc += p; return c; }).join("");
   return `<div class="donutw"><svg class="donut" viewBox="0 0 42 42" role="img" aria-label="Gastos por categoria"><circle r="15.9155" cx="21" cy="21" fill="none" stroke="var(--line)" stroke-width="7"></circle><g transform="rotate(-90 21 21)">${segs}</g><text x="21" y="20.5" text-anchor="middle" class="dt1">${esc(eur(total))}</text><text x="21" y="25.5" text-anchor="middle" class="dt2">gastos</text></svg>
     <table class="mini"><thead><tr><th>Categoria</th><th class="n">Valor</th><th class="n">%</th></tr></thead><tbody>${R.map(([k, v], i) => `<tr><td><i class="sw" style="background:${COLS[i % COLS.length]}"></i>${esc(k)}</td><td class="n">${eur(v)}</td><td class="n">${pct(v, total)}</td></tr>`).join("")}</tbody><tfoot><tr><td>Total</td><td class="n">${eur(total)}</td><td class="n">100%</td></tr></tfoot></table></div>`;
 }
@@ -431,7 +431,7 @@ function renderCal(){
   $("t-calendario").innerHTML = `<div class="grid2">
     <section class="card"><div class="calh"><h2>${esc(cap(first.toLocaleDateString("pt-PT", {month:"long"})))} ${y}</h2><div><button data-cal="-1" aria-label="Mês anterior">‹</button><button data-cal="0">Hoje</button><button data-cal="1" aria-label="Mês seguinte">›</button></div></div>
       <div class="cal">${h}</div>
-      <div class="legend"><span><b style="background:#1F4FD1"></b>Quinzena (salários)</span><span><b class="ev-car" style="border-radius:50%"></b>Carro: seguro, IUC, inspeção</span><span><b class="ev-fix" style="border-radius:50%"></b>Custo fixo</span><span><b class="ev-cr" style="border-radius:50%"></b>Crédito ou cartão</span><span><b class="ev-imp" style="border-radius:50%"></b>Impostos (IVA, Seg. Social…)</span><span><b class="ev-in" style="border-radius:50%"></b>Dinheiro recebido</span><span><b class="ev-out" style="border-radius:50%"></b>Gasto registado</span></div>
+      <div class="legend"><span><b style="background:var(--pay)"></b>Quinzena (salários)</span><span><b class="ev-car" style="border-radius:50%"></b>Carro: seguro, IUC, inspeção</span><span><b class="ev-fix" style="border-radius:50%"></b>Custo fixo</span><span><b class="ev-cr" style="border-radius:50%"></b>Crédito ou cartão</span><span><b class="ev-imp" style="border-radius:50%"></b>Impostos (IVA, Seg. Social…)</span><span><b class="ev-in" style="border-radius:50%"></b>Dinheiro recebido</span><span><b class="ev-out" style="border-radius:50%"></b>Gasto registado</span></div>
       <p class="wsum">${esc(cap(mesNome(view)))}: por pagar ${eur(sum(S.filter(s => !s.paid), s => s.valor))} · recebido ${eur(sum(FIN.movs.filter(x => ym(x.data) === view && x.tipo === "entrada"), x => x.valor))} · gasto ${eur(cash(`${view}-01`, lastDay(view)).saidas)}</p>
     </section>
     <section class="card"><div class="dh"><h3>${esc(cap(fmtD(sel)))}</h3>${sel !== t ? `<button class="ghost" data-cal="0">Ir para hoje</button>` : ""}</div>
