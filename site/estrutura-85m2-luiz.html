@@ -1,0 +1,547 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Proposta Estrutura 85 m² · Sr. Luiz · Loures</title>
+<style>body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: a builder's proposal dossier — navy cover band, sticky section index, then numbered chapters like a bill of quantities */
+:root{
+--bg:#F5F7FB; --surface:#FFFFFF; --ink:#0B1F3A; --text:#2A3548; --muted:#5E6B80; --line:#DCE2EC; --soft:#EEF2F8;
+--accent:#1F4FD1; --accent-ink:#FFFFFF; --navy:#0B1F3A; --on-navy:#FFFFFF; --on-navy-muted:#B7C6EA;
+--demo:#D62828; --demo-bg:#FFE3E3; --new:#1F9A47;
+--r-def:#EEF1F6; --r-sala:#E3EBFD; --r-coz:#FFF1D6; --r-wc:#DDF2F5; --wall:#1C2533;
+--stage:#E6EBF3;
+--font-d:"Manrope",system-ui,-apple-system,"Segoe UI",sans-serif;
+--font-m:"IBM Plex Mono",ui-monospace,"SFMono-Regular",Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+--bg:#0A1220; --surface:#111C2E; --ink:#EAF0FA; --text:#C9D3E3; --muted:#8E9CB3; --line:#24324A; --soft:#16233A;
+--accent:#7398FF; --accent-ink:#0A1220; --navy:#07101E; --on-navy:#FFFFFF; --on-navy-muted:#9FB2DA;
+--demo:#FF6161; --demo-bg:#3A1A1F; --new:#3FCB6B;
+--r-def:#1A2840; --r-sala:#1B2C52; --r-coz:#3A3020; --r-wc:#16363B; --wall:#C9D3E3;
+--stage:#0E1828; color-scheme:dark}}
+:root[data-theme="dark"]{
+--bg:#0A1220; --surface:#111C2E; --ink:#EAF0FA; --text:#C9D3E3; --muted:#8E9CB3; --line:#24324A; --soft:#16233A;
+--accent:#7398FF; --accent-ink:#0A1220; --navy:#07101E; --on-navy:#FFFFFF; --on-navy-muted:#9FB2DA;
+--demo:#FF6161; --demo-bg:#3A1A1F; --new:#3FCB6B;
+--r-def:#1A2840; --r-sala:#1B2C52; --r-coz:#3A3020; --r-wc:#16363B; --wall:#C9D3E3;
+--stage:#0E1828; color-scheme:dark}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:calc(64px + env(safe-area-inset-top,0px))}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{background:var(--bg);color:var(--text);font:400 15px/1.6 var(--font-d)}
+.wrap{max-width:1080px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1,h2,h3{color:var(--ink);text-wrap:balance;margin:0;line-height:1.15}
+p{margin:0}
+.mono,.code,.art{font-family:var(--font-m)}
+.eyebrow{font:500 11px/1 var(--font-m);letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
+.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.c{text-align:center}
+.b{font-weight:700;color:var(--ink)}
+/* cover */
+.cover{background:var(--navy);color:var(--on-navy)}
+.cover{position:relative;overflow:hidden;background:radial-gradient(1200px 500px at 85% -10%,rgba(31,79,209,.35),transparent 60%),var(--navy)}
+.cover::after{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.04) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.04) 1px,transparent 1px);background-size:32px 32px;pointer-events:none}
+.cover .wrap{position:relative;z-index:1;padding-block:40px 40px;display:grid;gap:28px}
+.hero{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:36px;align-items:center}
+@media (max-width:900px){.hero{grid-template-columns:1fr}}
+.hero-sum{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);border-radius:16px;padding:8px 20px 4px;backdrop-filter:blur(4px)}
+.hs-h,.hs-r,.hs-t{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid rgba(255,255,255,.1)}
+.hs-h{font:500 10px var(--font-m);letter-spacing:.12em;text-transform:uppercase;color:var(--on-navy-muted)}
+.hs-r span:first-child{color:#fff;font-size:14px}.hs-r span:first-child b{font:500 11px var(--font-m);color:var(--on-navy-muted);margin-right:8px;font-weight:500}
+.hs-r span:last-child,.hs-t span:last-child{font:500 14px var(--font-m);color:#fff;font-variant-numeric:tabular-nums;white-space:nowrap}
+.hs-t{border:0;font-weight:800;color:#fff}
+.hs-h .siva{font:700 16px var(--font-d);letter-spacing:.04em;color:#fff;background:var(--accent);padding:5px 12px;border-radius:999px;text-transform:none}
+.hs-h{align-items:center}
+.hs-iva{border-top:1px solid rgba(255,255,255,.18)}
+.hs-iva span:first-child{color:var(--on-navy-muted)!important}
+.hs-tot{background:rgba(255,255,255,.08);margin:6px -20px 0;padding:14px 20px;border-radius:0 0 16px 16px}.hs-t span:last-child{font-size:17px;font-weight:700}
+.hero-img{margin:0;background:#EEF0F3;border-radius:16px;overflow:hidden;box-shadow:0 24px 60px rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.12)}
+.hero-img img{display:block;width:100%;height:auto}
+.hero-img figcaption{display:flex;justify-content:space-between;gap:12px;padding:10px 14px;background:rgba(7,16,30,.92);color:var(--on-navy-muted);font:500 11px var(--font-m);letter-spacing:.08em;text-transform:uppercase}
+.hero-img figcaption b{color:#fff;font-weight:500}
+.brand{display:flex;align-items:center;gap:14px;font:700 13px var(--font-d);letter-spacing:.08em;text-transform:uppercase;color:var(--on-navy-muted)}
+.brand img{width:64px;height:auto}
+.cover h1{color:var(--on-navy);font-size:clamp(34px,6vw,58px);font-weight:800;letter-spacing:-.02em}
+.cover .lead{font-size:clamp(16px,2.2vw,19px);color:var(--on-navy-muted);margin-top:10px;max-width:60ch}
+.meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:1px;background:rgba(255,255,255,.12);border-radius:12px;overflow:hidden}
+.meta div{background:var(--navy);padding:14px 16px;display:grid;gap:4px}
+.meta span{font:500 10px/1 var(--font-m);letter-spacing:.12em;text-transform:uppercase;color:var(--on-navy-muted)}
+.meta strong{font-size:17px;color:var(--on-navy)}
+.meta{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media (max-width:640px){.meta{grid-template-columns:1fr}}
+.meta .big strong{font-size:clamp(30px,4vw,40px);letter-spacing:-.01em}
+.cover-strip{height:6px;background:var(--accent)}
+/* nav */
+nav.toc{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--surface);border-bottom:1px solid var(--line)}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:30;background:var(--surface)}
+nav.toc .wrap{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;padding-block:10px}
+nav.toc .wrap::-webkit-scrollbar{display:none}
+nav.toc a{flex:none;text-decoration:none;color:var(--muted);font:600 13px var(--font-d);padding:7px 12px;border-radius:999px;white-space:nowrap}
+nav.toc a:hover,nav.toc a:focus-visible{background:var(--soft);color:var(--ink);outline:none}
+nav.toc a .k{font-family:var(--font-m);color:var(--accent);margin-right:6px;font-size:11px}
+/* sections */
+main section.block{padding-block:56px 8px}
+.shead{display:grid;gap:8px;margin-bottom:24px}
+.shead h2{font-size:clamp(24px,3.4vw,32px);font-weight:800;letter-spacing:-.01em}
+.shead p{color:var(--muted);max-width:68ch}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px}
+/* orçamento */
+.cap{margin-bottom:22px}
+.cap header{display:flex;align-items:baseline;gap:14px;padding:14px 18px;background:var(--soft);border:1px solid var(--line);border-bottom:0;border-radius:14px 14px 0 0;flex-wrap:wrap}
+.cap header .code{font-size:12px;color:var(--accent);font-weight:500}
+.cap header h3{font-size:17px;font-weight:800;flex:1 1 220px}
+.cap header .ct{font:700 15px var(--font-m);color:var(--ink);font-variant-numeric:tabular-nums}
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:0 0 14px 14px;background:var(--surface)}
+table{border-collapse:collapse;width:100%}
+.items{min-width:680px}
+.items th{font:500 10px/1 var(--font-m);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);text-align:left;padding:12px 14px;border-bottom:1px solid var(--line)}
+.items th.n{text-align:right}.items th.c{text-align:center}
+.items td{padding:14px;border-bottom:1px solid var(--line);vertical-align:top;font-size:14px}
+.items td strong{color:var(--ink);font-weight:700}
+.items td p{color:var(--muted);font-size:13px;margin-top:4px;max-width:62ch;line-height:1.55}
+.items td.art{color:var(--accent);font-size:13px;width:56px}
+.items tfoot td{border:0;font-weight:700;color:var(--ink);text-align:right;padding:12px 14px}
+.items tfoot td:last-child{font-family:var(--font-m)}
+.totals{margin-left:auto;max-width:420px;display:grid;margin-top:8px}
+.totals div{display:flex;justify-content:space-between;padding:10px 18px;font-size:15px}
+.totals div span:last-child{font-family:var(--font-m);font-variant-numeric:tabular-nums}
+.totals .grand{background:var(--navy);color:var(--on-navy);border-radius:12px;padding:16px 18px;margin-top:6px}
+.totals .grand span:first-child{font-weight:800;letter-spacing:.04em}
+.totals .grand span:last-child{font-size:22px;font-weight:700;color:var(--on-navy)}
+/* resumo */
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:20px}
+.two .card{padding:20px}
+.card h3{font-size:16px;font-weight:800;margin-bottom:14px}
+.bar{display:grid;grid-template-columns:60px minmax(0,1fr) auto;grid-template-areas:"c n v" "t t p";gap:6px 10px;padding:10px 0;border-bottom:1px solid var(--line);align-items:center}
+.bar .code{grid-area:c;font-size:11px;color:var(--accent)}
+.bar .bn{grid-area:n;font-size:14px;color:var(--ink)}
+.bar .v{grid-area:v;font:600 14px var(--font-m);color:var(--ink);font-variant-numeric:tabular-nums}
+.bar .track{grid-area:t;height:8px;background:var(--soft);border-radius:4px;overflow:hidden}
+.bar .track i{display:block;height:100%;background:var(--accent);border-radius:4px}
+.bar .pct{grid-area:p;font:500 12px var(--font-m);color:var(--muted)}
+.paytab{min-width:540px}
+.paytab .ptot td{font-weight:700;color:var(--ink);border-bottom:0;border-top:2px solid var(--ink)}
+.paytab th{font:500 10px/1 var(--font-m);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);text-align:left;padding:10px 8px;border-bottom:1px solid var(--line)}
+.paytab th.n{text-align:right}
+.paytab td{padding:12px 8px;border-bottom:1px solid var(--line);font-size:14px}
+.paytab td.art{color:var(--accent)}
+.bank{display:grid;gap:10px;margin-top:18px;padding:16px;background:var(--soft);border-radius:10px}
+.bank div{display:grid;gap:2px}
+.bank span{font:500 10px var(--font-m);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.bank strong{color:var(--ink);font-family:var(--font-m);font-weight:500;word-break:break-word}
+.bullets{margin:16px 0 0;padding:0;list-style:none;display:grid;gap:8px;font-size:13px;color:var(--muted)}
+.bullets li{padding-left:16px;position:relative}
+.bullets li::before{content:"";position:absolute;left:0;top:.6em;width:6px;height:6px;border-radius:50%;background:var(--accent)}
+/* gantt */
+.gantt{overflow-x:auto}
+.gin{min-width:820px;padding:8px 18px 18px}
+.g-head,.g-row{display:grid;grid-template-columns:72px 300px 56px minmax(0,1fr);gap:10px;align-items:center}
+.g-head{font:500 10px var(--font-m);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);padding:10px 0;border-bottom:1px solid var(--line)}
+.g-weeks{display:grid;grid-template-columns:repeat(4,1fr)}
+.g-weeks span{border-left:1px solid var(--line);padding-left:6px}
+.g-row{padding:6px 0;border-bottom:1px solid var(--line);font-size:13px}
+.g-art{font:500 12px var(--font-m);color:var(--accent)}
+.g-name{color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.g-d{font:500 11px var(--font-m);color:var(--muted)}
+.g-track{position:relative;height:18px;background:linear-gradient(90deg,var(--line) 1px,transparent 1px) 0 0/25% 100%}
+.g-track i{position:absolute;top:3px;bottom:3px;background:var(--accent);border-radius:4px}
+.g-track b{position:absolute;top:2px;width:14px;height:14px;background:var(--ink);transform:rotate(45deg)}
+.g-row.ms .g-name{font-weight:700;font-style:italic}
+.g-ph{padding:12px 0 6px;font-weight:800;color:var(--ink);font-size:13px;display:flex;gap:10px;border-bottom:1px solid var(--line)}
+.g-ph .code{color:var(--accent);font-size:11px;font-weight:500}
+.gsum{display:flex;flex-wrap:wrap;gap:12px 28px;margin-top:16px;align-items:baseline}
+.gsum strong{font-size:26px;color:var(--ink)}
+/* caderno */
+.terms{list-style:none;margin:0;padding:0;display:grid;gap:0}
+.terms li{display:grid;grid-template-columns:44px minmax(0,1fr);gap:10px;padding:12px 0;border-bottom:1px solid var(--line);font-size:14px}
+.terms .art{color:var(--accent);font-size:13px}
+details{background:var(--surface);border:1px solid var(--line);border-radius:12px;margin-bottom:10px;overflow:hidden}
+summary{cursor:pointer;list-style:none;padding:14px 18px;display:flex;gap:12px;align-items:baseline;font-weight:800;color:var(--ink);flex-wrap:wrap}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";margin-left:auto;font:500 18px var(--font-m);color:var(--accent)}
+details[open] summary::after{content:"–"}
+summary .code{font-size:12px;color:var(--accent);font-weight:500}
+summary .cnt{font:500 11px var(--font-m);color:var(--muted)}
+.spec{list-style:none;margin:0;padding:0 18px 8px}
+.spec li{display:grid;grid-template-columns:44px minmax(0,1fr) 36px;gap:10px;padding:12px 0;border-top:1px solid var(--line)}
+.spec strong{color:var(--ink);font-size:14px}
+.spec p{font-size:13px;color:var(--muted);margin-top:4px}
+.spec .art{color:var(--accent);font-size:13px}
+.spec .un{font:500 12px var(--font-m);color:var(--muted);text-align:right}
+.objeto{padding:20px;font-size:15px}
+/* aceitação */
+.accept{padding:24px;display:grid;gap:18px}
+.checks{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.checks li{padding-left:28px;position:relative;font-size:14px}
+.checks li::before{content:"✓";position:absolute;left:0;top:0;color:var(--accent);font-weight:800}
+.callout{background:var(--soft);border-radius:10px;padding:14px 16px;font-weight:700;color:var(--ink);text-align:center}
+.sign{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:20px}
+.sign div{border:1px dashed var(--line);border-radius:12px;padding:18px;display:grid;gap:6px;min-height:150px;align-content:end}
+.sign .who{font:500 10px var(--font-m);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+.sign .line{border-bottom:1px solid var(--ink);height:56px}
+.sign strong{color:var(--ink)}
+.sign small{color:var(--muted)}
+/* resumo de alterações */
+.changes{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:14px}
+.chg{display:grid;gap:6px;align-content:start;text-decoration:none;color:inherit;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px;transition:border-color .2s,transform .2s}
+.chg:hover,.chg:focus-visible{border-color:var(--accent);transform:translateY(-2px);outline:none}
+@media (prefers-reduced-motion:reduce){.chg{transition:none}.chg:hover{transform:none}}
+.chg .art{font-size:11px;color:var(--accent);letter-spacing:.06em}
+.chg .big{font:800 26px/1.1 var(--font-d);color:var(--ink);letter-spacing:-.01em}
+.chg h3{font-size:15px;font-weight:700;margin-top:2px}
+.chg p{font-size:13px;color:var(--muted);line-height:1.5}
+.chg .val{margin-top:6px;font:600 13px var(--font-m);color:var(--ink);display:flex;justify-content:space-between;border-top:1px solid var(--line);padding-top:10px}
+.chg .val i{font-style:normal;color:var(--accent)}
+/* referências */
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;height:clamp(320px,52vw,560px)}
+.refs3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:12px;height:300px}
+.pair figure,.refs3 figure{position:relative;margin:0;border-radius:14px;overflow:hidden;background:var(--soft)}
+.pair img,.refs3 img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .5s}
+.pair figure:hover img,.refs3 figure:hover img{transform:scale(1.03)}
+.pair figcaption,.refs3 figcaption{position:absolute;left:0;right:0;bottom:0;padding:32px 16px 14px;background:linear-gradient(transparent,rgba(7,16,30,.85));color:#fff;font-size:14px;display:grid;gap:6px;justify-items:start}
+.tag2{font:600 10px var(--font-m);letter-spacing:.1em;text-transform:uppercase;background:#1F4FD1;color:#fff;padding:4px 8px;border-radius:6px}
+.tag2.obra{background:#B4532A}
+.pair .tag2{font-size:9.5px;padding:4px 8px}
+@media (prefers-reduced-motion:reduce){.pair img,.refs3 img{transition:none}.pair figure:hover img,.refs3 figure:hover img{transform:none}}
+@media (max-width:640px){.pair{grid-template-columns:1fr;height:auto}.pair figure{height:340px}.refs3{grid-template-columns:1fr;height:auto}.refs3 figure{height:260px}}
+/* nav state */
+nav.toc a[aria-current="true"]{background:var(--accent);color:var(--accent-ink)}
+nav.toc a[aria-current="true"] .k{color:inherit}
+.progress{position:absolute;left:0;bottom:-1px;height:2px;background:var(--accent);width:0}
+.items tbody tr{transition:background-color .2s}
+.items tbody tr:hover{background:var(--soft)}
+.items tbody tr:target{background:var(--soft);box-shadow:inset 3px 0 0 var(--accent)}
+.totop{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:15;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:700 18px var(--font-d);cursor:pointer;box-shadow:0 6px 18px rgba(11,31,58,.15)}
+footer{margin-top:64px;background:var(--navy);color:var(--on-navy-muted)}
+footer .wrap{padding-block:32px;display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+footer strong{color:var(--on-navy);display:block;margin-bottom:4px}
+footer span{font-size:13px;display:block;word-break:break-word}
+/* HTML: tudo em coluna única (um abaixo do outro) */
+@media screen{
+.hero{grid-template-columns:1fr!important}
+.meta{grid-template-columns:1fr!important}
+.changes{grid-template-columns:1fr!important}
+.pair,.refs3{grid-template-columns:1fr!important;height:auto!important}
+.pair figure{height:clamp(320px,60vw,560px)}
+.refs3 figure{height:clamp(280px,50vw,460px)}
+.two{grid-template-columns:1fr!important}
+.sign{grid-template-columns:1fr!important}
+footer .wrap{grid-template-columns:1fr!important}
+}
+.g-weeks{grid-template-columns:repeat(11,1fr)}
+.g-track{background:linear-gradient(90deg,var(--line) 1px,transparent 1px) 0 0/calc(100%/11) 100%}
+.g-track i.wait{background:repeating-linear-gradient(45deg,var(--line),var(--line) 4px,transparent 4px,transparent 8px);border:1px solid var(--muted)}
+.gin{min-width:960px}
+.g-head,.g-row{grid-template-columns:72px 320px 56px minmax(0,1fr)}
+.parts{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:14px}
+.clause{margin-top:20px;padding:18px 20px;border-left:4px solid var(--accent)}
+.clause h3{margin-bottom:8px}
+.items td{font-size:15.5px} .items td strong{font-size:16px} .items td p{font-size:14.5px;line-height:1.55;max-width:70ch} .items th{font-size:11px} .items td.art{font-size:14px} .cap header h3{font-size:19px} .cap header .ct{font-size:17px} .items tfoot td{font-size:15px}
+.spec strong{font-size:15.5px} .spec p{font-size:14.5px} .terms li{font-size:15px}
+@media print{
+@page{size:A4;margin:12mm 11mm 12mm}
+html{scroll-behavior:auto} body{background:#fff;font-size:15px}
+nav.toc,.totop,body::before{display:none!important}
+.cover,footer,.totals .grand,.cap header,.bar .track i,.callout,.bank{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.cover .wrap{padding-block:56px 48px}
+#empresa,#orcamento,#resumo,#cronograma,#caderno,#aceitacao{break-before:page}
+main section.block{padding-block:8px 0!important;margin-top:0!important;border:0!important;background:#fff!important}
+.block.alt .card,.block.alt details{background:#fff}
+.shead{margin-bottom:16px}
+.parts{grid-template-columns:repeat(2,minmax(0,1fr))} .chg{break-inside:avoid}
+.pair,.refs3{height:auto!important;gap:14px}
+.pair{grid-template-columns:repeat(2,minmax(0,1fr))!important} .refs3{grid-template-columns:repeat(3,minmax(0,1fr))!important;margin-top:18px}
+.pair figure,.refs3 figure{height:auto!important;background:none;border-radius:0;break-inside:avoid}
+.pair img{height:300px!important;border-radius:10px} .refs3 img{height:280px!important;border-radius:10px}
+.pair figure:hover img,.refs3 figure:hover img{transform:none}
+.pair figcaption,.refs3 figcaption{position:static;background:none!important;color:var(--ink);padding:8px 2px 0;font-size:13px}
+.tag2{display:none!important}
+.cap{break-inside:auto;margin-bottom:26px} .cap header{break-after:avoid}
+.wrap{padding-left:0!important;padding-right:0!important} .tw{overflow:visible} .items{min-width:0;table-layout:fixed} .items th:nth-child(1){width:46px} .items th:nth-child(3){width:40px} .items th:nth-child(4){width:58px} .items th:nth-child(5){width:84px} .items th:nth-child(6){width:94px} .items td,.items th{padding:10px 8px} .items td p{max-width:none} .items thead{display:table-header-group} .items tr{break-inside:avoid} .items tfoot{display:table-row-group}
+.totals{break-inside:avoid}
+.two{grid-template-columns:1fr!important;display:block} .two .card{margin-bottom:18px} .two .card{padding:14px 18px;margin-bottom:12px} #resumo .two{display:flex!important;flex-direction:column} .two .card h3{margin-bottom:6px}
+.bar{grid-template-columns:56px minmax(0,1fr) 110px 46px 96px;grid-template-areas:"c n t p v";padding:3px 0;gap:10px;font-size:13px} #resumo .shead{margin-bottom:8px} #resumo .bar .bn{font-size:13.5px}
+#resumo .totals{margin-top:2px} #resumo .totals div{padding:3px 18px} #resumo .totals .grand{padding:8px 18px;margin-top:2px}
+.paytab td{padding:7px 8px} .bank{margin-top:10px;padding:10px 14px;gap:6px;grid-template-columns:1.2fr .6fr 1.6fr} .bullets{margin-top:10px;gap:4px}
+.gin{min-width:0;padding:6px 10px 10px} .gantt{overflow:visible}
+.g-head,.g-row{grid-template-columns:52px 250px 46px minmax(0,1fr)} .g-row{font-size:12px;break-inside:avoid;padding:4px 0} .g-ph{break-after:avoid;font-size:12.5px;padding:8px 0 4px}
+details{break-inside:auto} details summary::after{content:""} .spec li{break-inside:avoid}
+.sign,.callout,.bank,.totals{break-inside:avoid} .card h3{break-after:avoid}
+.terms li{break-inside:avoid}
+footer{margin-top:24px;break-inside:avoid}
+}
+</style>
+</head>
+<body>
+<header class="cover">
+<div class="wrap">
+<div class="brand"><img src="https://raw.githubusercontent.com/rubensborges056-dev/rubens/ff813dc553dc4ab00d9817ca1207127a56b06fef/site/img/logo-white.png" alt="Logótipo Parâmetro Imaginário"><span>Parâmetro Imaginário Unipessoal Lda</span></div>
+<div>
+<div class="eyebrow" style="color:var(--on-navy-muted)">Proposta n.º PI-2026-004 · 27.12.2026</div>
+<h1>Proposta de Orçamento</h1>
+<p class="lead">Construção de estrutura em betão armado com 85 m² e laje aligeirada, garagem aberta em estrutura metálica, casa de arrumos e zona de churrasqueira com casa de banho, preparada para o Sr. Luiz · Loures.</p>
+</div>
+<div class="meta">
+<div><span>Cliente</span><strong>Sr. Luiz</strong></div>
+<div><span>Local da obra</span><strong>Loures</strong></div>
+<div><span>Prazo previsto</span><strong>11 semanas · 55 dias úteis</strong></div>
+</div>
+</div>
+<div class="cover-strip"></div>
+</header>
+<nav class="toc" aria-label="Secções da proposta">
+<div class="progress" id="prog"></div>
+<div class="wrap">
+<a href="#resumo-obra"><span class="k">00</span>Em resumo</a>
+<a href="#empresa"><span class="k">01</span>A nossa empresa</a>
+<a href="#orcamento"><span class="k">02</span>Orçamento</a>
+<a href="#resumo"><span class="k">03</span>Pagamento</a>
+<a href="#cronograma"><span class="k">04</span>Cronograma</a>
+<a href="#caderno"><span class="k">05</span>Caderno de encargos</a>
+<a href="#aceitacao"><span class="k">06</span>Aceitação</a>
+</div>
+</nav>
+<main>
+<section class="block" id="resumo-obra"><div class="wrap">
+<div class="shead"><span class="eyebrow">00 · Em resumo</span><h2>O que vamos construir</h2>
+<p>A empreitada tem quatro partes. Todos os materiais e a mão de obra são fornecidos pela nossa empresa. Toque num cartão para ver os trabalhos em detalhe.</p></div>
+<div class="parts">
+<a class="chg" href="#cap01"><span class="art">Cap. 01 a 05</span><strong class="big">85 m²</strong><h3>Estrutura em betão armado</h3><p>Fundações, 12 pilares, vigas, laje aligeirada em vigotas e abobadilhas, pavimento térreo, impermeabilização e betonilha armada sobre a laje.</p></a>
+<a class="chg" href="#cap06"><span class="art">Cap. 06</span><strong class="big">30 m²</strong><h3>Garagem aberta 6 × 5 m</h3><p>Sapatas, estrutura metálica galvanizada, cobertura em painel sandwich com caleira e pavimento em betão.</p></a>
+<a class="chg" href="#cap07"><span class="art">Cap. 07</span><strong class="big">9 m²</strong><h3>Casa de arrumos 3 × 3 m</h3><p>Paredes em tijolo sob a laje, reboco nas duas faces e porta metálica.</p></a>
+<a class="chg" href="#cap08"><span class="art">Cap. 08</span><strong class="big">30 m²</strong><h3>Churrasqueira e casa de banho</h3><p>Paredes laterais, churrasqueira com conduta, bancada em granito com lava-loiça, casa de banho revestida e equipada.</p></a>
+</div>
+</div></section>
+<section class="block alt" id="empresa"><div class="wrap">
+<div class="shead"><span class="eyebrow">01 · A nossa empresa</span><h2>Parâmetro Imaginário</h2>
+<p>Somos uma empresa de construção civil e remodelação sediada em Algés, Oeiras. Executamos estruturas, alvenarias, coberturas e acabamentos com equipa própria, do primeiro dia de obra até à entrega. Alguns trabalhos já realizados:</p></div>
+<div class="pair">
+<figure><img src="https://raw.githubusercontent.com/rubensborges056-dev/rubens/ff813dc553dc4ab00d9817ca1207127a56b06fef/site/img/ref/em-obra.jpg" alt="Anexo em construção, paredes em tijolo" width="1050" height="1400" loading="lazy"><figcaption><span class="tag2 obra">Em obra</span><span>Paredes em alvenaria de tijolo</span></figcaption></figure>
+<figure><img src="https://raw.githubusercontent.com/rubensborges056-dev/rubens/ff813dc553dc4ab00d9817ca1207127a56b06fef/site/img/ref/exterior-1.jpg" alt="Anexo concluído com cobertura em telha e portas de vidro" width="1400" height="1050" loading="lazy"><figcaption><span class="tag2">Obra concluída</span><span>Exterior com cobertura e portas de correr</span></figcaption></figure>
+</div>
+<div class="refs3">
+<figure><img src="https://raw.githubusercontent.com/rubensborges056-dev/rubens/ff813dc553dc4ab00d9817ca1207127a56b06fef/site/img/ref/cozinha.jpg" alt="Cozinha exterior com churrasqueira em tijolo" width="1050" height="1400" loading="lazy"><figcaption><span class="tag2">Interior</span><span>Cozinha com churrasqueira</span></figcaption></figure>
+<figure><img src="https://raw.githubusercontent.com/rubensborges056-dev/rubens/ff813dc553dc4ab00d9817ca1207127a56b06fef/site/img/ref/interior.jpg" alt="Interior com teto em madeira" width="1050" height="1400" loading="lazy"><figcaption><span class="tag2">Interior</span><span>Teto com vigas em madeira</span></figcaption></figure>
+<figure><img src="https://raw.githubusercontent.com/rubensborges056-dev/rubens/ff813dc553dc4ab00d9817ca1207127a56b06fef/site/img/ref/exterior-2.jpg" alt="Entrada com terraço e guarda metálica" width="1050" height="1400" loading="lazy"><figcaption><span class="tag2">Exterior</span><span>Terraço, guarda e caixilharia</span></figcaption></figure>
+</div>
+<p class="note">Mais trabalhos no Instagram <strong>@parametroimaginario</strong> e em <strong>www.parametroimaginario.pt</strong>.</p>
+</div></section>
+<section class="block" id="orcamento"><div class="wrap">
+<div class="shead"><span class="eyebrow">02 · Orçamento detalhado</span><h2>36 artigos em 8 capítulos</h2>
+<p>Descrição de cada trabalho, com unidade, quantidade, preço unitário e total. Os preços incluem o fornecimento de materiais, a mão de obra e os equipamentos. Valores em euros, sem IVA.</p></div>
+<section class="cap" id="cap01"><header><span class="code">Cap. 01</span><h3>Movimento de Terras e Fundações</h3><span class="ct">4 345,71 €</span></header>
+<div class="tw"><table class="items"><thead><tr><th>Art.º</th><th>Designação dos trabalhos</th><th class="c">Un.</th><th class="n">Quant.</th><th class="n">Pr. unit.</th><th class="n">Total</th></tr></thead><tbody>
+<tr id="a-1-1"><td class="art">1.1</td><td><strong>Escavação para Fundações</strong><p>Execução de escavação para sapatas e vigas de fundação com mini-retroescavadora, incluindo acerto manual do fundo das valas e regularização do terreno na área de implantação da construção (85 m²).</p></td><td class="c">Vg</td><td class="n">1</td><td class="n">664,88 €</td><td class="n b">664,88 €</td></tr>
+<tr id="a-1-2"><td class="art">1.2</td><td><strong>Betão de Limpeza sob as Fundações</strong><p>Fornecimento e aplicação de betão de limpeza C12/15 com 10 cm de espessura no fundo das valas, sob sapatas e vigas de fundação.</p></td><td class="c">M3</td><td class="n">2,96</td><td class="n">87,51 €</td><td class="n b">259,03 €</td></tr>
+<tr id="a-1-3"><td class="art">1.3</td><td><strong>Betão Armado em Sapatas e Vigas de Fundação</strong><p>Fornecimento de betão pronto C25/30 e execução da betonagem de 12 sapatas isoladas e das vigas de fundação de ligação, com vibração mecânica e respetiva mão de obra. As armaduras constam do artigo 2.5.</p></td><td class="c">M3</td><td class="n">13,64</td><td class="n">154,16 €</td><td class="n b">2 102,74 €</td></tr>
+<tr id="a-1-4"><td class="art">1.4</td><td><strong>Cofragem das Fundações</strong><p>Fornecimento de painéis de cofragem e execução da cofragem e descofragem das sapatas e vigas de fundação, incluindo travamentos e aplicação de descofrante.</p></td><td class="c">M2</td><td class="n">63,6</td><td class="n">20,74 €</td><td class="n b">1 319,06 €</td></tr>
+</tbody><tfoot><tr><td></td><td colspan="4">Total do capítulo 01</td><td class="n b">4 345,71 €</td></tr></tfoot></table></div></section>
+<section class="cap" id="cap02"><header><span class="code">Cap. 02</span><h3>Estrutura em Betão Armado: Pilares e Vigas</h3><span class="ct">8 830,04 €</span></header>
+<div class="tw"><table class="items"><thead><tr><th>Art.º</th><th>Designação dos trabalhos</th><th class="c">Un.</th><th class="n">Quant.</th><th class="n">Pr. unit.</th><th class="n">Total</th></tr></thead><tbody>
+<tr id="a-2-1"><td class="art">2.1</td><td><strong>Betão Armado em Pilares</strong><p>Fornecimento de betão pronto C25/30 e execução de 12 pilares de 0,30 × 0,30 m com 2,80 m de altura, incluindo bombagem, betonagem e vibração. Armaduras no artigo 2.5 e cofragem no artigo 2.3.</p></td><td class="c">M3</td><td class="n">3,02</td><td class="n">203,11 €</td><td class="n b">613,39 €</td></tr>
+<tr id="a-2-2"><td class="art">2.2</td><td><strong>Betão Armado em Vigas</strong><p>Fornecimento de betão pronto C25/30 e execução das vigas de 0,25 × 0,40 m que apoiam a laje (cerca de 64 m lineares), incluindo bombagem, betonagem e vibração.</p></td><td class="c">M3</td><td class="n">5,88</td><td class="n">199,64 €</td><td class="n b">1 173,88 €</td></tr>
+<tr id="a-2-3"><td class="art">2.3</td><td><strong>Cofragem dos Pilares</strong><p>Fornecimento de painéis de cofragem e execução da cofragem, travamento, aprumo e descofragem dos 12 pilares.</p></td><td class="c">M2</td><td class="n">40,32</td><td class="n">22,93 €</td><td class="n b">924,54 €</td></tr>
+<tr id="a-2-4"><td class="art">2.4</td><td><strong>Cofragem das Vigas</strong><p>Fornecimento de painéis de cofragem e execução da cofragem de fundo e faces laterais das vigas, incluindo escoramento e descofragem.</p></td><td class="c">M2</td><td class="n">61,77</td><td class="n">21,30 €</td><td class="n b">1 315,70 €</td></tr>
+<tr id="a-2-5"><td class="art">2.5</td><td><strong>Armaduras em Aço A500</strong><p>Fornecimento, corte, dobragem, montagem e amarração de armaduras em varão de aço A500 (Ø8 a Ø16 mm) para sapatas, vigas de fundação, pilares, vigas e reforço da laje, incluindo perdas e sobreposições.</p></td><td class="c">Kg</td><td class="n">2 460,4</td><td class="n">1,83 €</td><td class="n b">4 502,53 €</td></tr>
+<tr id="a-2-6"><td class="art">2.6</td><td><strong>Acessórios de Cofragem e Armadura</strong><p>Fornecimento de arame recozido, espaçadores, pregos, descofrante e pequeno material necessário à execução de cofragens e armaduras.</p></td><td class="c">Vg</td><td class="n">1</td><td class="n">300,00 €</td><td class="n b">300,00 €</td></tr>
+</tbody><tfoot><tr><td></td><td colspan="4">Total do capítulo 02</td><td class="n b">8 830,04 €</td></tr></tfoot></table></div></section>
+<section class="cap" id="cap03"><header><span class="code">Cap. 03</span><h3>Laje Aligeirada em Vigotas e Abobadilhas</h3><span class="ct">5 932,68 €</span></header>
+<div class="tw"><table class="items"><thead><tr><th>Art.º</th><th>Designação dos trabalhos</th><th class="c">Un.</th><th class="n">Quant.</th><th class="n">Pr. unit.</th><th class="n">Total</th></tr></thead><tbody>
+<tr id="a-3-1"><td class="art">3.1</td><td><strong>Laje Aligeirada em Vigotas e Abobadilhas</strong><p>Fornecimento e montagem de laje aligeirada com 48 vigotas pré-esforçadas e 631 abobadilhas de 40 × 23 × 12 cm, numa área de 85 m², incluindo montagem do escoramento e respetiva mão de obra.</p></td><td class="c">M2</td><td class="n">85</td><td class="n">33,21 €</td><td class="n b">2 822,85 €</td></tr>
+<tr id="a-3-2"><td class="art">3.2</td><td><strong>Betão da Laje (Nervuras e Camada de Compressão)</strong><p>Fornecimento de betão pronto C25/30, bombagem e betonagem das nervuras e da camada de compressão com 4 cm, incluindo vibração, regularização e cura.</p></td><td class="c">M3</td><td class="n">7,14</td><td class="n">226,11 €</td><td class="n b">1 614,43 €</td></tr>
+<tr id="a-3-3"><td class="art">3.3</td><td><strong>Malha de Distribuição sobre a Laje</strong><p>Fornecimento, corte, colocação e amarração de malha em varão de aço Ø8 mm num sentido e Ø6 mm no outro, com afastamento de 20 cm, na camada de compressão da laje.</p></td><td class="c">M2</td><td class="n">85</td><td class="n">11,96 €</td><td class="n b">1 016,60 €</td></tr>
+<tr id="a-3-4"><td class="art">3.4</td><td><strong>Escoramento da Laje</strong><p>Fornecimento em regime de aluguer de cerca de 57 escoras metálicas até 3 m, durante a montagem e cura da laje (cerca de 2 meses), incluindo montagem e desmontagem.</p></td><td class="c">Vg</td><td class="n">1</td><td class="n">478,80 €</td><td class="n b">478,80 €</td></tr>
+</tbody><tfoot><tr><td></td><td colspan="4">Total do capítulo 03</td><td class="n b">5 932,68 €</td></tr></tfoot></table></div></section>
+<section class="cap" id="cap04"><header><span class="code">Cap. 04</span><h3>Pavimento Térreo em Betão</h3><span class="ct">3 648,20 €</span></header>
+<div class="tw"><table class="items"><thead><tr><th>Art.º</th><th>Designação dos trabalhos</th><th class="c">Un.</th><th class="n">Quant.</th><th class="n">Pr. unit.</th><th class="n">Total</th></tr></thead><tbody>
+<tr id="a-4-1"><td class="art">4.1</td><td><strong>Caixa de Brita e Barreira de Humidade</strong><p>Fornecimento e espalhamento de caixa de brita com 10 cm de espessura, compactada, e aplicação de filme de polietileno sob o pavimento, em 85 m².</p></td><td class="c">M2</td><td class="n">85</td><td class="n">12,87 €</td><td class="n b">1 093,95 €</td></tr>
+<tr id="a-4-2"><td class="art">4.2</td><td><strong>Pavimento em Betão C25/30 com 15 cm</strong><p>Fornecimento de betão pronto C25/30 e execução de pavimento térreo com 15 cm de espessura, espalhado, vibrado, nivelado e alisado.</p></td><td class="c">M2</td><td class="n">85</td><td class="n">26,49 €</td><td class="n b">2 251,65 €</td></tr>
+<tr id="a-4-3"><td class="art">4.3</td><td><strong>Malha Eletrossoldada no Pavimento</strong><p>Fornecimento e colocação de malha eletrossoldada 150 × 150 × 3 mm no pavimento térreo, sobre espaçadores.</p></td><td class="c">M2</td><td class="n">85</td><td class="n">3,56 €</td><td class="n b">302,60 €</td></tr>
+</tbody><tfoot><tr><td></td><td colspan="4">Total do capítulo 04</td><td class="n b">3 648,20 €</td></tr></tfoot></table></div></section>
+<section class="cap" id="cap05"><header><span class="code">Cap. 05</span><h3>Impermeabilização e Betonilha Armada sobre a Laje</h3><span class="ct">3 817,35 €</span></header>
+<div class="tw"><table class="items"><thead><tr><th>Art.º</th><th>Designação dos trabalhos</th><th class="c">Un.</th><th class="n">Quant.</th><th class="n">Pr. unit.</th><th class="n">Total</th></tr></thead><tbody>
+<tr id="a-5-1"><td class="art">5.1</td><td><strong>Impermeabilização da Laje</strong><p>Fornecimento e aplicação de primário betuminoso e membrana betuminosa de 4 kg/m² sobre a laje, com sobreposições soldadas e remates nos limites, em 85 m².</p></td><td class="c">M2</td><td class="n">85</td><td class="n">17,07 €</td><td class="n b">1 450,95 €</td></tr>
+<tr id="a-5-2"><td class="art">5.2</td><td><strong>Betonilha Armada de 6 cm com Endurecedor</strong><p>Fornecimento e execução de betonilha armada com 6 cm em betão C25/30 com malha eletrossoldada, acabamento afagado com endurecedor de quartzo e corte de juntas, sobre a impermeabilização.</p></td><td class="c">M2</td><td class="n">85</td><td class="n">27,84 €</td><td class="n b">2 366,40 €</td></tr>
+</tbody><tfoot><tr><td></td><td colspan="4">Total do capítulo 05</td><td class="n b">3 817,35 €</td></tr></tfoot></table></div></section>
+<section class="cap" id="cap06"><header><span class="code">Cap. 06</span><h3>Garagem Aberta 6 × 5 m</h3><span class="ct">7 308,88 €</span></header>
+<div class="tw"><table class="items"><thead><tr><th>Art.º</th><th>Designação dos trabalhos</th><th class="c">Un.</th><th class="n">Quant.</th><th class="n">Pr. unit.</th><th class="n">Total</th></tr></thead><tbody>
+<tr id="a-6-1"><td class="art">6.1</td><td><strong>Escavação e Nivelamento</strong><p>Escavação para sapatas e nivelamento da área da garagem (30 m²) com mini-retroescavadora, incluindo acerto manual.</p></td><td class="c">Vg</td><td class="n">1</td><td class="n">440,38 €</td><td class="n b">440,38 €</td></tr>
+<tr id="a-6-2"><td class="art">6.2</td><td><strong>Sapatas dos Pilares</strong><p>Fornecimento de materiais e execução de 5 sapatas em betão C25/30 de 0,60 × 0,60 × 0,50 m, com armadura em varão A500 e chumbadores para a estrutura metálica.</p></td><td class="c">Un</td><td class="n">5</td><td class="n">105,96 €</td><td class="n b">529,80 €</td></tr>
+<tr id="a-6-3"><td class="art">6.3</td><td><strong>Estrutura Metálica em Aço Galvanizado</strong><p>Fornecimento e montagem de estrutura metálica em perfis de aço galvanizado (cerca de 600 kg), com pilares, vigas, madres e ligações aparafusadas.</p></td><td class="c">Kg</td><td class="n">600</td><td class="n">5,04 €</td><td class="n b">3 024,00 €</td></tr>
+<tr id="a-6-4"><td class="art">6.4</td><td><strong>Cobertura em Painel Sandwich com Caleira</strong><p>Fornecimento e montagem de cobertura em painel sandwich de 30 mm, com parafusos de fixação, remates, caleira e tubo de queda.</p></td><td class="c">M2</td><td class="n">30</td><td class="n">46,44 €</td><td class="n b">1 393,20 €</td></tr>
+<tr id="a-6-5"><td class="art">6.5</td><td><strong>Pavimento em Betão com Malha</strong><p>Fornecimento e execução de pavimento em betão C25/30 com 15 cm sobre caixa de brita de 10 cm e filme de polietileno, com malha eletrossoldada, afagado com endurecedor de quartzo e juntas cortadas.</p></td><td class="c">M2</td><td class="n">30</td><td class="n">64,05 €</td><td class="n b">1 921,50 €</td></tr>
+</tbody><tfoot><tr><td></td><td colspan="4">Total do capítulo 06</td><td class="n b">7 308,88 €</td></tr></tfoot></table></div></section>
+<section class="cap" id="cap07"><header><span class="code">Cap. 07</span><h3>Casa de Arrumos 3 × 3 m (sob a laje)</h3><span class="ct">2 233,14 €</span></header>
+<div class="tw"><table class="items"><thead><tr><th>Art.º</th><th>Designação dos trabalhos</th><th class="c">Un.</th><th class="n">Quant.</th><th class="n">Pr. unit.</th><th class="n">Total</th></tr></thead><tbody>
+<tr id="a-7-1"><td class="art">7.1</td><td><strong>Paredes em Alvenaria de Tijolo de 9 cm</strong><p>Fornecimento de materiais e execução de paredes em tijolo cerâmico 30 × 20 × 9 cm, assente com argamassa, até à face inferior da laje (2,80 m).</p></td><td class="c">M2</td><td class="n">31,78</td><td class="n">26,72 €</td><td class="n b">849,16 €</td></tr>
+<tr id="a-7-2"><td class="art">7.2</td><td><strong>Reboco Interior e Exterior</strong><p>Fornecimento de argamassa e execução de reboco nas duas faces das paredes (cerca de 1,5 cm), desempenado e pronto a pintar.</p></td><td class="c">M2</td><td class="n">63,55</td><td class="n">16,24 €</td><td class="n b">1 032,05 €</td></tr>
+<tr id="a-7-3"><td class="art">7.3</td><td><strong>Porta Metálica 80 × 200 cm</strong><p>Fornecimento e colocação de porta de serviço em aço galvanizado de 80 × 200 cm, incluindo verga, fixação, espuma e remates.</p></td><td class="c">Un</td><td class="n">1</td><td class="n">351,93 €</td><td class="n b">351,93 €</td></tr>
+</tbody><tfoot><tr><td></td><td colspan="4">Total do capítulo 07</td><td class="n b">2 233,14 €</td></tr></tfoot></table></div></section>
+<section class="cap" id="cap08"><header><span class="code">Cap. 08</span><h3>Zona de Churrasqueira 6 × 5 m e Casa de Banho (sob a laje)</h3><span class="ct">6 617,88 €</span></header>
+<div class="tw"><table class="items"><thead><tr><th>Art.º</th><th>Designação dos trabalhos</th><th class="c">Un.</th><th class="n">Quant.</th><th class="n">Pr. unit.</th><th class="n">Total</th></tr></thead><tbody>
+<tr id="a-8-1"><td class="art">8.1</td><td><strong>Paredes Laterais em Alvenaria de Tijolo de 9 cm</strong><p>Fornecimento de materiais e execução de duas paredes laterais com 5 m cada, em tijolo cerâmico 30 × 20 × 9 cm, até à laje (2,80 m).</p></td><td class="c">M2</td><td class="n">28</td><td class="n">25,57 €</td><td class="n b">715,96 €</td></tr>
+<tr id="a-8-2"><td class="art">8.2</td><td><strong>Paredes da Casa de Banho em Tijolo de 9 cm</strong><p>Fornecimento de materiais e execução das paredes da casa de banho (2,00 × 1,20 m), em tijolo cerâmico de 9 cm até à laje.</p></td><td class="c">M2</td><td class="n">16,3</td><td class="n">26,17 €</td><td class="n b">426,57 €</td></tr>
+<tr id="a-8-3"><td class="art">8.3</td><td><strong>Reboco nas Duas Faces</strong><p>Fornecimento de argamassa e execução de reboco nas duas faces das paredes laterais e da casa de banho, desempenado.</p></td><td class="c">M2</td><td class="n">88,6</td><td class="n">16,04 €</td><td class="n b">1 421,14 €</td></tr>
+<tr id="a-8-4"><td class="art">8.4</td><td><strong>Churrasqueira com Bancada e Conduta de Fumos</strong><p>Fornecimento e montagem de churrasqueira pré-fabricada de 160 cm com braseiro e bancada, incluindo conduta para levar o fumo para o exterior.</p></td><td class="c">Un</td><td class="n">1</td><td class="n">1 036,42 €</td><td class="n b">1 036,42 €</td></tr>
+<tr id="a-8-5"><td class="art">8.5</td><td><strong>Bancada em Granito com Lava-Loiça</strong><p>Execução de base de bancada em alvenaria rebocada com 2 m e fornecimento e assentamento de tampo em granito com 60 cm, lava-loiça em inox 65 × 50 cm com escorredor e torneira.</p></td><td class="c">Vg</td><td class="n">1</td><td class="n">920,06 €</td><td class="n b">920,06 €</td></tr>
+<tr id="a-8-6"><td class="art">8.6</td><td><strong>Revestimento Cerâmico da Casa de Banho</strong><p>Fornecimento e assentamento de azulejo branco 30 × 90 cm nas paredes (até 2,10 m) e pavimento antiderrapante 33 × 33 cm, com cimento-cola C2TE e betumação das juntas.</p></td><td class="c">Vg</td><td class="n">1</td><td class="n">695,11 €</td><td class="n b">695,11 €</td></tr>
+<tr id="a-8-7"><td class="art">8.7</td><td><strong>Louças Sanitárias</strong><p>Fornecimento e montagem de sanita completa e lavatório de parede 50 × 40 cm com torneira, sifões e ligações.</p></td><td class="c">Vg</td><td class="n">1</td><td class="n">325,64 €</td><td class="n b">325,64 €</td></tr>
+<tr id="a-8-8"><td class="art">8.8</td><td><strong>Porta da Casa de Banho 70 × 200 cm</strong><p>Fornecimento e colocação de porta em aço galvanizado de 70 × 200 cm com grelha de ventilação, incluindo verga, fixação e remates.</p></td><td class="c">Un</td><td class="n">1</td><td class="n">236,98 €</td><td class="n b">236,98 €</td></tr>
+<tr id="a-8-9"><td class="art">8.9</td><td><strong>Redes de Água e Esgotos</strong><p>Execução, por canalizador, das redes de água fria e de esgotos da casa de banho e do lava-loiça, dentro da área da churrasqueira, com acessórios e ensaio de estanqueidade.</p></td><td class="c">Vg</td><td class="n">1</td><td class="n">840,00 €</td><td class="n b">840,00 €</td></tr>
+</tbody><tfoot><tr><td></td><td colspan="4">Total do capítulo 08</td><td class="n b">6 617,88 €</td></tr></tfoot></table></div></section>
+<div class="totals">
+<div><span>Subtotal (sem IVA)</span><span>42 733,88 €</span></div>
+<div><span>IVA (23%)</span><span>9 828,79 €</span></div>
+<div class="grand"><span>TOTAL COM IVA</span><span>52 562,67 €</span></div>
+</div>
+<p class="note" style="text-align:right">Quantidades aproximadas, sujeitas a confirmação em obra.</p>
+</div></section>
+<section class="block alt" id="resumo"><div class="wrap">
+<div class="shead"><span class="eyebrow">03 · Resumo e pagamento</span><h2>Investimento por capítulo e plano de pagamentos</h2></div>
+<div class="two">
+<div class="card"><h3>Valores por capítulo</h3>
+<div class="bar"><span class="code">Cap. 01</span><span class="bn">Movimento de Terras e Fundações</span><span class="track"><i style="width:10.2%"></i></span><span class="pct">10.2%</span><span class="v">4 345,71 €</span></div>
+<div class="bar"><span class="code">Cap. 02</span><span class="bn">Estrutura em Betão Armado: Pilares e Vigas</span><span class="track"><i style="width:20.7%"></i></span><span class="pct">20.7%</span><span class="v">8 830,04 €</span></div>
+<div class="bar"><span class="code">Cap. 03</span><span class="bn">Laje Aligeirada em Vigotas e Abobadilhas</span><span class="track"><i style="width:13.9%"></i></span><span class="pct">13.9%</span><span class="v">5 932,68 €</span></div>
+<div class="bar"><span class="code">Cap. 04</span><span class="bn">Pavimento Térreo em Betão</span><span class="track"><i style="width:8.5%"></i></span><span class="pct">8.5%</span><span class="v">3 648,20 €</span></div>
+<div class="bar"><span class="code">Cap. 05</span><span class="bn">Impermeabilização e Betonilha Armada sobre a Laje</span><span class="track"><i style="width:8.9%"></i></span><span class="pct">8.9%</span><span class="v">3 817,35 €</span></div>
+<div class="bar"><span class="code">Cap. 06</span><span class="bn">Garagem Aberta 6 × 5 m</span><span class="track"><i style="width:17.1%"></i></span><span class="pct">17.1%</span><span class="v">7 308,88 €</span></div>
+<div class="bar"><span class="code">Cap. 07</span><span class="bn">Casa de Arrumos 3 × 3 m (sob a laje)</span><span class="track"><i style="width:5.2%"></i></span><span class="pct">5.2%</span><span class="v">2 233,14 €</span></div>
+<div class="bar"><span class="code">Cap. 08</span><span class="bn">Zona de Churrasqueira 6 × 5 m e Casa de Banho (sob a laje)</span><span class="track"><i style="width:15.5%"></i></span><span class="pct">15.5%</span><span class="v">6 617,88 €</span></div>
+<div class="totals" style="max-width:none"><div><span>Subtotal</span><span>42 733,88 €</span></div><div><span>IVA 23%</span><span>9 828,79 €</span></div><div class="grand"><span>TOTAL</span><span>52 562,67 €</span></div></div>
+</div>
+<div class="card"><h3>Plano de pagamentos</h3>
+<div style="overflow-x:auto"><table class="paytab"><thead><tr><th>Fase</th><th>Momento</th><th class="n">%</th><th class="n">S/ IVA</th><th class="n">IVA 23%</th><th class="n">C/ IVA</th></tr></thead><tbody>
+<tr><td class="art">1.ª</td><td>Adjudicação da obra</td><td class="n">30%</td><td class="n">12 820,16 €</td><td class="n">2 948,64 €</td><td class="n b">15 768,80 €</td></tr>
+<tr><td class="art">2.ª</td><td>Antes da execução da laje</td><td class="n">30%</td><td class="n">12 820,16 €</td><td class="n">2 948,64 €</td><td class="n b">15 768,80 €</td></tr>
+<tr><td class="art">3.ª</td><td>Após a cura e desescoramento da laje</td><td class="n">30%</td><td class="n">12 820,16 €</td><td class="n">2 948,64 €</td><td class="n b">15 768,80 €</td></tr>
+<tr><td class="art">4.ª</td><td>Conclusão e entrega da obra</td><td class="n">10%</td><td class="n">4 273,40 €</td><td class="n">982,87 €</td><td class="n b">5 256,27 €</td></tr>
+<tr class="ptot"><td></td><td>Total</td><td class="n">100%</td><td class="n">42 733,88 €</td><td class="n">9 828,79 €</td><td class="n b">52 562,67 €</td></tr></tbody></table></div>
+<div class="bank">
+<div><span>Titular</span><strong>Parâmetro Imaginário Unipessoal Lda</strong></div>
+<div><span>NIF</span><strong>518526739</strong></div>
+<div><span>IBAN</span><strong>PT50 0018 0003 6478 1792 0205 4</strong></div>
+</div>
+<ul class="bullets">
+<li>Valores em euros. Ao valor dos trabalhos acresce IVA à taxa legal em vigor (23%).</li>
+<li>Os preços incluem o fornecimento de todos os materiais descritos, a mão de obra e os equipamentos.</li>
+<li>Quantidades aproximadas, a confirmar em obra; eventuais acertos são faturados aos preços unitários indicados.</li>
+<li>Qualquer trabalho não descrito é orçamentado à parte, mediante acordo prévio com o cliente.</li>
+<li>Proposta válida por 30 dias a contar de 27.12.2026.</li>
+</ul>
+</div>
+</div>
+</div></section>
+<section class="block" id="cronograma"><div class="wrap">
+<div class="shead"><span class="eyebrow">04 · Cronograma</span><h2>Sequência dos trabalhos</h2>
+<p>Planeamento previsional em dias úteis, com as prestações ligadas ao avanço da obra. Durante a cura da laje, a equipa avança com a garagem. A data de início é definida na adjudicação.</p></div>
+<div class="card gantt"><div class="gin">
+<div class="g-head"><span>Art.</span><span>Tarefa</span><span>Dias</span><div class="g-weeks"><span>S1</span><span>S2</span><span>S3</span><span>S4</span><span>S5</span><span>S6</span><span>S7</span><span>S8</span><span>S9</span><span>S10</span><span>S11</span></div></div>
+<div class="g-row ms"><span class="g-art">◆</span><span class="g-name">1.ª prestação · 30% · Adjudicação da obra</span><span class="g-d">dia 1</span><span class="g-track"><b style="left:calc(0.91% - 7px)"></b></span></div>
+<div class="g-ph">Cap. 01 · Movimento de Terras e Fundações</div>
+<div class="g-row"><span class="g-art">1.1</span><span class="g-name">Escavação para fundações</span><span class="g-d">dia 1</span><span class="g-track"><i style="left:0.00%;width:1.82%"></i></span></div>
+<div class="g-row"><span class="g-art">1.2</span><span class="g-name">Betão de limpeza</span><span class="g-d">dia 2</span><span class="g-track"><i style="left:1.82%;width:1.82%"></i></span></div>
+<div class="g-row"><span class="g-art">1.4</span><span class="g-name">Cofragem das fundações</span><span class="g-d">2–3</span><span class="g-track"><i style="left:1.82%;width:3.64%"></i></span></div>
+<div class="g-row"><span class="g-art">1.3</span><span class="g-name">Betonagem de sapatas e vigas de fundação</span><span class="g-d">dia 4</span><span class="g-track"><i style="left:5.45%;width:1.82%"></i></span></div>
+<div class="g-ph">Cap. 04 · Pavimento Térreo em Betão</div>
+<div class="g-row"><span class="g-art">4.1</span><span class="g-name">Caixa de brita e filme de polietileno</span><span class="g-d">dia 5</span><span class="g-track"><i style="left:7.27%;width:1.82%"></i></span></div>
+<div class="g-row"><span class="g-art">4.3</span><span class="g-name">Malha eletrossoldada</span><span class="g-d">5–6</span><span class="g-track"><i style="left:7.27%;width:3.64%"></i></span></div>
+<div class="g-row"><span class="g-art">4.2</span><span class="g-name">Betonagem do pavimento térreo</span><span class="g-d">dia 6</span><span class="g-track"><i style="left:9.09%;width:1.82%"></i></span></div>
+<div class="g-ph">Cap. 02 · Estrutura em Betão Armado</div>
+<div class="g-row"><span class="g-art">2.5</span><span class="g-name">Armaduras (fundações, pilares, vigas e laje)</span><span class="g-d">2–15</span><span class="g-track"><i style="left:1.82%;width:25.45%"></i></span></div>
+<div class="g-row"><span class="g-art">2.1 · 2.3</span><span class="g-name">Pilares: cofragem e betonagem</span><span class="g-d">7–8</span><span class="g-track"><i style="left:10.91%;width:3.64%"></i></span></div>
+<div class="g-row"><span class="g-art">2.2 · 2.4</span><span class="g-name">Vigas: cofragem e betonagem</span><span class="g-d">9–11</span><span class="g-track"><i style="left:14.55%;width:5.45%"></i></span></div>
+<div class="g-row ms"><span class="g-art">◆</span><span class="g-name">2.ª prestação · 30% · Antes da execução da laje</span><span class="g-d">dia 12</span><span class="g-track"><b style="left:calc(20.91% - 7px)"></b></span></div>
+<div class="g-ph">Cap. 03 · Laje Aligeirada</div>
+<div class="g-row"><span class="g-art">3.1</span><span class="g-name">Escoramento, vigotas e abobadilhas</span><span class="g-d">12–14</span><span class="g-track"><i style="left:20.00%;width:5.45%"></i></span></div>
+<div class="g-row"><span class="g-art">3.3</span><span class="g-name">Malha de distribuição</span><span class="g-d">dia 15</span><span class="g-track"><i style="left:25.45%;width:1.82%"></i></span></div>
+<div class="g-row"><span class="g-art">3.2</span><span class="g-name">Betonagem da laje</span><span class="g-d">dia 16</span><span class="g-track"><i style="left:27.27%;width:1.82%"></i></span></div>
+<div class="g-row"><span class="g-art">3.4</span><span class="g-name">Laje escorada em cura (cerca de 28 dias)</span><span class="g-d">16–36</span><span class="g-track"><i class="wait" style="left:27.27%;width:38.18%"></i></span></div>
+<div class="g-ph">Cap. 06 · Garagem Aberta (durante a cura da laje)</div>
+<div class="g-row"><span class="g-art">6.1 · 6.2</span><span class="g-name">Escavação, nivelamento e sapatas</span><span class="g-d">17–18</span><span class="g-track"><i style="left:29.09%;width:3.64%"></i></span></div>
+<div class="g-row"><span class="g-art">6.3</span><span class="g-name">Estrutura metálica</span><span class="g-d">19–20</span><span class="g-track"><i style="left:32.73%;width:3.64%"></i></span></div>
+<div class="g-row"><span class="g-art">6.4</span><span class="g-name">Cobertura em painel sandwich</span><span class="g-d">dia 21</span><span class="g-track"><i style="left:36.36%;width:1.82%"></i></span></div>
+<div class="g-row"><span class="g-art">6.5</span><span class="g-name">Pavimento em betão</span><span class="g-d">22–23</span><span class="g-track"><i style="left:38.18%;width:3.64%"></i></span></div>
+<div class="g-row ms"><span class="g-art">◆</span><span class="g-name">3.ª prestação · 30% · Após a cura e desescoramento da laje</span><span class="g-d">dia 37</span><span class="g-track"><b style="left:calc(66.36% - 7px)"></b></span></div>
+<div class="g-ph">Cap. 05 · Impermeabilização e Betonilha</div>
+<div class="g-row"><span class="g-art">5.1</span><span class="g-name">Impermeabilização da laje</span><span class="g-d">37–38</span><span class="g-track"><i style="left:65.45%;width:3.64%"></i></span></div>
+<div class="g-row"><span class="g-art">5.2</span><span class="g-name">Betonilha armada com endurecedor</span><span class="g-d">39–40</span><span class="g-track"><i style="left:69.09%;width:3.64%"></i></span></div>
+<div class="g-ph">Cap. 07 · Casa de Arrumos</div>
+<div class="g-row"><span class="g-art">7.1</span><span class="g-name">Paredes em tijolo</span><span class="g-d">41–42</span><span class="g-track"><i style="left:72.73%;width:3.64%"></i></span></div>
+<div class="g-row"><span class="g-art">7.2 · 7.3</span><span class="g-name">Reboco e porta</span><span class="g-d">43–44</span><span class="g-track"><i style="left:76.36%;width:3.64%"></i></span></div>
+<div class="g-ph">Cap. 08 · Churrasqueira e Casa de Banho</div>
+<div class="g-row"><span class="g-art">8.1 · 8.2</span><span class="g-name">Paredes laterais e da casa de banho</span><span class="g-d">45–47</span><span class="g-track"><i style="left:80.00%;width:5.45%"></i></span></div>
+<div class="g-row"><span class="g-art">8.9</span><span class="g-name">Redes de água e esgotos</span><span class="g-d">47–48</span><span class="g-track"><i style="left:83.64%;width:3.64%"></i></span></div>
+<div class="g-row"><span class="g-art">8.3</span><span class="g-name">Reboco</span><span class="g-d">48–50</span><span class="g-track"><i style="left:85.45%;width:5.45%"></i></span></div>
+<div class="g-row"><span class="g-art">8.4 · 8.5</span><span class="g-name">Churrasqueira e bancada em granito</span><span class="g-d">50–51</span><span class="g-track"><i style="left:89.09%;width:3.64%"></i></span></div>
+<div class="g-row"><span class="g-art">8.6</span><span class="g-name">Revestimento cerâmico</span><span class="g-d">51–52</span><span class="g-track"><i style="left:90.91%;width:3.64%"></i></span></div>
+<div class="g-row"><span class="g-art">8.7 · 8.8</span><span class="g-name">Louças e porta</span><span class="g-d">dia 53</span><span class="g-track"><i style="left:94.55%;width:1.82%"></i></span></div>
+<div class="g-ph">Final</div>
+<div class="g-row"><span class="g-art">—</span><span class="g-name">Limpeza geral, vistoria final e correções</span><span class="g-d">54–55</span><span class="g-track"><i style="left:96.36%;width:3.64%"></i></span></div>
+<div class="g-row ms"><span class="g-art">◆</span><span class="g-name">4.ª prestação · 10% · Conclusão e entrega da obra</span><span class="g-d">dia 55</span><span class="g-track"><b style="left:calc(99.09% - 7px)"></b></span></div>
+</div></div>
+<div class="gsum"><div><span class="eyebrow">Prazo total previsto</span><br><strong>11 semanas</strong> <span style="color:var(--muted)">55 dias úteis</span></div>
+<p class="note" style="max-width:60ch;margin:0">Os prazos não contam feriados e podem ser ajustados com as condições climatéricas, o tempo de cura do betão, a entrega de materiais ou trabalhos a mais.</p></div>
+</div></section>
+<section class="block alt" id="caderno"><div class="wrap">
+<div class="shead"><span class="eyebrow">05 · Caderno de encargos</span><h2>Condições técnicas e contratuais</h2></div>
+<div class="card" style="padding:20px"><h3>1 · Identificação da obra</h3><div class="alist">
+<div><span>Dono de Obra</span><span>Sr. Luiz</span></div><div><span>Local da Obra</span><span>Loures</span></div>
+<div><span>Empreiteiro</span><span>Parâmetro Imaginário Unipessoal Lda</span></div><div><span>NIF do Empreiteiro</span><span>518526739</span></div>
+<div><span>Proposta / Data</span><span>PI-2026-004 · 27.12.2026</span></div><div><span>Prazo de Execução</span><span>55 dias úteis (≈ 11 semanas)</span></div>
+<div><span>Data Prevista de Início</span><span>A definir na adjudicação</span></div></div></div>
+<div class="card objeto" style="margin-top:20px"><span class="eyebrow">2 · Objeto</span><p style="margin-top:8px">O presente Caderno de Encargos define as condições técnicas e contratuais a que obedece a empreitada de construção de uma estrutura em betão armado com 85 m², compreendendo fundações em sapatas e vigas de fundação, 12 pilares, vigas, laje aligeirada em vigotas pré-esforçadas e abobadilhas, pavimento térreo em betão, impermeabilização e betonilha armada sobre a laje; de uma garagem aberta de 6 × 5 m em estrutura metálica galvanizada com cobertura em painel sandwich e pavimento em betão; de uma casa de arrumos de 3 × 3 m; e de uma zona de churrasqueira de 6 × 5 m com casa de banho, conforme descrito no Orçamento. Todos os materiais são fornecidos pelo Empreiteiro.</p></div>
+<div class="card" style="padding:20px;margin-top:20px"><h3>3 · Condições gerais</h3><ul class="terms"><li><span class='art'>3.1</span><p>Os trabalhos serão executados de acordo com as boas regras da arte, as normas técnicas e regulamentos em vigor, nomeadamente o Eurocódigo 2 e a NP EN 206 para o betão, e as indicações dos fabricantes dos materiais aplicados.</p></li><li><span class='art'>3.2</span><p>As dimensões dos elementos estruturais (sapatas, pilares, vigas, laje) e as quantidades de armadura indicadas correspondem ao dimensionamento considerado para esta proposta. Qualquer alteração introduzida pelo projeto de estabilidade ou pela fiscalização será medida e faturada aos preços unitários do Orçamento.</p></li><li><span class='art'>3.3</span><p>Todos os materiais a aplicar serão novos, de primeira qualidade, certificados quando aplicável (betão pronto com guia de remessa, aço A500 NR com marcação CE) e adequados ao fim a que se destinam. Qualquer substituição será previamente acordada com o Dono de Obra.</p></li><li><span class='art'>3.4</span><p>O betão será colocado e vibrado mecanicamente, com cura húmida nos primeiros dias. A laje mantém-se escorada até o betão atingir a resistência necessária, cerca de 28 dias.</p></li><li><span class='art'>3.5</span><p>O Empreiteiro cumprirá as regras de segurança e saúde no trabalho (Decreto-Lei n.º 273/2003), garantindo a utilização de equipamentos de proteção individual e coletiva adequados a cada tarefa.</p></li><li><span class='art'>3.6</span><p>O Dono de Obra garante o acesso de viaturas de betão pronto e bomba ao local, bem como pontos de água e eletricidade para a execução dos trabalhos.</p></li><li><span class='art'>3.7</span><p>O Empreiteiro manterá a obra limpa e arrumada durante a execução e procederá à limpeza geral no final dos trabalhos. Os resíduos de obra serão encaminhados para destino autorizado.</p></li><li><span class='art'>3.8</span><p>Quaisquer trabalhos a mais ou alterações ao previsto no Orçamento serão orçamentados à parte e só executados após aprovação prévia do Dono de Obra.</p></li><li><span class='art'>3.9</span><p>Compete ao Dono de Obra obter as licenças ou comunicações prévias junto da Câmara Municipal de Loures, bem como o projeto de arquitetura e de estabilidade, salvo acordo em contrário.</p></li><li><span class='art'>3.10</span><p>Os trabalhos executados beneficiam das garantias previstas na legislação em vigor, não abrangendo danos resultantes de má utilização, falta de manutenção ou intervenções de terceiros.</p></li></ul></div>
+<h3 style="margin:28px 0 12px">4 · Especificações técnicas dos trabalhos</h3>
+<details open><summary><span class="code">Cap. 01</span>Movimento de Terras e Fundações<span class="cnt">4 artigos</span></summary><ul class="spec"><li><span class='art'>1.1</span><div><strong>Escavação para Fundações</strong><p>Escavação mecânica com mini-retroescavadora até à cota de fundação definida, com acerto e limpeza manual do fundo das valas e verificação das dimensões antes da betonagem. As terras sobrantes ficam espalhadas no terreno (ver Exclusões).</p></div><span class='un'>Vg</span></li><li><span class='art'>1.2</span><div><strong>Betão de Limpeza sob as Fundações</strong><p>Betão C12/15 em camada de 10 cm, aplicado sobre o fundo da escavação limpo e compactado, para criar base regular e proteger as armaduras do contacto com o solo.</p></div><span class='un'>M3</span></li><li><span class='art'>1.3</span><div><strong>Betão Armado em Sapatas e Vigas de Fundação</strong><p>Betão pronto C25/30, classe de exposição adequada ao terreno, colocado e vibrado mecanicamente. Sapatas de 1,20 × 1,20 × 0,50 m (pré-dimensionamento) ligadas por vigas de fundação de 0,25 × 0,40 m. Recobrimento das armaduras garantido com espaçadores. Cura com rega nos primeiros dias.</p></div><span class='un'>M3</span></li><li><span class='art'>1.4</span><div><strong>Cofragem das Fundações</strong><p>Cofragem em painéis tricapa reutilizáveis, devidamente travada e aprumada, com aplicação de descofrante. Descofragem sem danificar as arestas do betão.</p></div><span class='un'>M2</span></li></ul></details>
+<details open><summary><span class="code">Cap. 02</span>Estrutura em Betão Armado: Pilares e Vigas<span class="cnt">6 artigos</span></summary><ul class="spec"><li><span class='art'>2.1</span><div><strong>Betão Armado em Pilares</strong><p>12 pilares de 0,30 × 0,30 m com 2,80 m de altura (um piso), em betão C25/30 bombeado e vibrado. Prumo verificado antes e depois da betonagem.</p></div><span class='un'>M3</span></li><li><span class='art'>2.2</span><div><strong>Betão Armado em Vigas</strong><p>Vigas de 0,25 × 0,40 m (pré-dimensionamento), três alinhamentos longitudinais e quatro transversais, em betão C25/30 bombeado e vibrado, betonadas em conjunto com a laje sempre que possível.</p></div><span class='un'>M3</span></li><li><span class='art'>2.3</span><div><strong>Cofragem dos Pilares</strong><p>Cofragem em painéis tricapa com travamento e escoras de aprumo; descofragem após o tempo mínimo de presa.</p></div><span class='un'>M2</span></li><li><span class='art'>2.4</span><div><strong>Cofragem das Vigas</strong><p>Cofragem de fundo e duas faces em painéis tricapa, apoiada em escoramento metálico, nivelada e com contraflecha quando necessária.</p></div><span class='un'>M2</span></li><li><span class='art'>2.5</span><div><strong>Armaduras em Aço A500</strong><p>Varão nervurado A500 NR, diâmetros 8, 10, 12 e 16 mm, com cerca de 2 460 kg no total (incluindo perdas). Taxas de pré-dimensionamento: sapatas 50 kg/m³, vigas de fundação 100 kg/m³, pilares 120 kg/m³, vigas 150 kg/m³ e reforço da laje 2 kg/m². Amarração com arame recozido e recobrimentos garantidos com espaçadores.</p></div><span class='un'>Kg</span></li><li><span class='art'>2.6</span><div><strong>Acessórios de Cofragem e Armadura</strong><p>Arame recozido, espaçadores plásticos ou de argamassa, pregaria e descofrante adequados.</p></div><span class='un'>Vg</span></li></ul></details>
+<details open><summary><span class="code">Cap. 03</span>Laje Aligeirada em Vigotas e Abobadilhas<span class="cnt">4 artigos</span></summary><ul class="spec"><li><span class='art'>3.1</span><div><strong>Laje Aligeirada em Vigotas e Abobadilhas</strong><p>Laje aligeirada 12 + 4 cm: vigotas pré-esforçadas de 4,30 m e abobadilhas de betão leve 40 × 23 × 12 cm, montadas segundo o plano de colocação do fabricante, com escoramento a meio vão.</p></div><span class='un'>M2</span></li><li><span class='art'>3.2</span><div><strong>Betão da Laje (Nervuras e Camada de Compressão)</strong><p>Betão C25/30 bombeado (cerca de 0,08 m³ por m²), vibrado e regularizado, com cura húmida durante os primeiros 7 dias.</p></div><span class='un'>M3</span></li><li><span class='art'>3.3</span><div><strong>Malha de Distribuição sobre a Laje</strong><p>Malha em varão Ø8 a cada 20 cm num sentido e Ø6 a cada 20 cm no outro, sobreposições e emendas incluídas (15%), colocada sobre espaçadores.</p></div><span class='un'>M2</span></li><li><span class='art'>3.4</span><div><strong>Escoramento da Laje</strong><p>Escoras metálicas telescópicas, uma por cada 1,5 m² aproximadamente, mantidas até o betão atingir a resistência necessária (cerca de 28 dias).</p></div><span class='un'>Vg</span></li></ul></details>
+<details open><summary><span class="code">Cap. 04</span>Pavimento Térreo em Betão<span class="cnt">3 artigos</span></summary><ul class="spec"><li><span class='art'>4.1</span><div><strong>Caixa de Brita e Barreira de Humidade</strong><p>Brita espalhada e compactada em camada de 10 cm sobre terreno regularizado, coberta com filme de polietileno com sobreposições de 15 cm.</p></div><span class='un'>M2</span></li><li><span class='art'>4.2</span><div><strong>Pavimento em Betão C25/30 com 15 cm</strong><p>Laje de pavimento com 15 cm em betão C25/30, betonada sobre a malha do artigo 4.3, com juntas de retração cortadas.</p></div><span class='un'>M2</span></li><li><span class='art'>4.3</span><div><strong>Malha Eletrossoldada no Pavimento</strong><p>Malha eletrossoldada 150 × 150 × 3 mm com sobreposição mínima de uma malha.</p></div><span class='un'>M2</span></li></ul></details>
+<details open><summary><span class="code">Cap. 05</span>Impermeabilização e Betonilha Armada sobre a Laje<span class="cnt">2 artigos</span></summary><ul class="spec"><li><span class='art'>5.1</span><div><strong>Impermeabilização da Laje</strong><p>Primário betuminoso seguido de membrana betuminosa FP 4 kg/m² soldada a maçarico, com sobreposições de 10 cm e remates nos limites da laje.</p></div><span class='un'>M2</span></li><li><span class='art'>5.2</span><div><strong>Betonilha Armada de 6 cm com Endurecedor</strong><p>Betonilha de 6 cm em betão C25/30 bombeado, com malha eletrossoldada 150 × 150 × 3 mm, afagada mecanicamente com endurecedor de quartzo (cerca de 5 kg/m²) e juntas cortadas. A carga desta camada deve ser considerada no projeto de estabilidade.</p></div><span class='un'>M2</span></li></ul></details>
+<details open><summary><span class="code">Cap. 06</span>Garagem Aberta 6 × 5 m<span class="cnt">5 artigos</span></summary><ul class="spec"><li><span class='art'>6.1</span><div><strong>Escavação e Nivelamento</strong><p>Escavação mecânica das sapatas e regularização do terreno à cota do pavimento.</p></div><span class='un'>Vg</span></li><li><span class='art'>6.2</span><div><strong>Sapatas dos Pilares</strong><p>Sapatas de 0,60 × 0,60 × 0,50 m em betão C25/30 com armadura A500 Ø12, placas de base e chumbadores posicionados com gabarito.</p></div><span class='un'>Un</span></li><li><span class='art'>6.3</span><div><strong>Estrutura Metálica em Aço Galvanizado</strong><p>Perfis de aço galvanizado por imersão a quente, ligações aparafusadas, fixos às sapatas por placas de base e chumbadores. Peso estimado de 600 kg.</p></div><span class='un'>Kg</span></li><li><span class='art'>6.4</span><div><strong>Cobertura em Painel Sandwich com Caleira</strong><p>Painel sandwich de 30 mm com fixação estanque, remates de cumeeira e laterais, caleira e tubo de queda até ao terreno.</p></div><span class='un'>M2</span></li><li><span class='art'>6.5</span><div><strong>Pavimento em Betão com Malha</strong><p>Caixa de brita de 10 cm compactada, filme de polietileno, malha 150 × 150 × 3 mm e betão C25/30 com 15 cm, afagado mecanicamente com endurecedor de quartzo e juntas cortadas.</p></div><span class='un'>M2</span></li></ul></details>
+<details open><summary><span class="code">Cap. 07</span>Casa de Arrumos 3 × 3 m (sob a laje)<span class="cnt">3 artigos</span></summary><ul class="spec"><li><span class='art'>7.1</span><div><strong>Paredes em Alvenaria de Tijolo de 9 cm</strong><p>Alvenaria em tijolo cerâmico furado 30 × 20 × 9 cm, assente com argamassa de cimento, travada aos pilares, com verga sobre o vão da porta.</p></div><span class='un'>M2</span></li><li><span class='art'>7.2</span><div><strong>Reboco Interior e Exterior</strong><p>Reboco em argamassa pré-doseada MH19, em duas camadas com espessura total de 1,5 cm, desempenado e com arestas vivas.</p></div><span class='un'>M2</span></li><li><span class='art'>7.3</span><div><strong>Porta Metálica 80 × 200 cm</strong><p>Porta galvanizada de 80 × 200 cm com fechadura, fixa à alvenaria e com remates de argamassa.</p></div><span class='un'>Un</span></li></ul></details>
+<details open><summary><span class="code">Cap. 08</span>Zona de Churrasqueira 6 × 5 m e Casa de Banho (sob a laje)<span class="cnt">9 artigos</span></summary><ul class="spec"><li><span class='art'>8.1</span><div><strong>Paredes Laterais em Alvenaria de Tijolo de 9 cm</strong><p>Alvenaria em tijolo cerâmico 30 × 20 × 9 cm assente com argamassa de cimento, travada aos pilares.</p></div><span class='un'>M2</span></li><li><span class='art'>8.2</span><div><strong>Paredes da Casa de Banho em Tijolo de 9 cm</strong><p>Alvenaria em tijolo cerâmico 30 × 20 × 9 cm, com verga sobre o vão da porta.</p></div><span class='un'>M2</span></li><li><span class='art'>8.3</span><div><strong>Reboco nas Duas Faces</strong><p>Reboco em argamassa pré-doseada MH19, espessura total de 1,5 cm, desempenado; nas zonas a revestir fica preparado para receber cerâmico.</p></div><span class='un'>M2</span></li><li><span class='art'>8.4</span><div><strong>Churrasqueira com Bancada e Conduta de Fumos</strong><p>Churrasqueira pré-fabricada de 160 cm com braseiro e bancada, assente em base nivelada, com conduta de extração de fumos até ao exterior.</p></div><span class='un'>Un</span></li><li><span class='art'>8.5</span><div><strong>Bancada em Granito com Lava-Loiça</strong><p>Base em tijolo rebocado, tampo de granito de 2,00 × 0,60 m com abertura para lava-loiça de inox 65 × 50 cm e torneira misturadora.</p></div><span class='un'>Vg</span></li><li><span class='art'>8.6</span><div><strong>Revestimento Cerâmico da Casa de Banho</strong><p>Azulejo 30 × 90 cm em cerca de 12 m² de parede e pavimento antiderrapante 33 × 33 cm em cerca de 2,4 m², assentes com cimento-cola C2TE e juntas betumadas.</p></div><span class='un'>Vg</span></li><li><span class='art'>8.7</span><div><strong>Louças Sanitárias</strong><p>Sanita com autoclismo e lavatório suspenso 50 × 40 cm, fixos e vedados, com torneira, sifões e ligações às redes.</p></div><span class='un'>Vg</span></li><li><span class='art'>8.8</span><div><strong>Porta da Casa de Banho 70 × 200 cm</strong><p>Porta galvanizada 70 × 200 cm com ventilação, fixa à alvenaria e com remates.</p></div><span class='un'>Un</span></li><li><span class='art'>8.9</span><div><strong>Redes de Água e Esgotos</strong><p>Rede de água fria em multicamada ou PEX e esgotos em PVC com pendentes regulamentares, até ao limite da área da churrasqueira, ensaiadas antes de fechar.</p></div><span class='un'>Vg</span></li></ul></details>
+<div class="card" style="padding:20px;margin-top:20px"><h3>5 · Exclusões</h3><ul class="terms"><li><span class='art'>5.1</span><p>Projetos de arquitetura e de especialidades (estabilidade, águas e esgotos, eletricidade), licenças, comunicações prévias e taxas municipais.</p></li><li><span class='art'>5.2</span><p>Montagem de estaleiro, vedação de obra e transporte de terras sobrantes a vazadouro.</p></li><li><span class='art'>5.3</span><p>Paredes exteriores da estrutura de 85 m² e da garagem, portão da garagem, janelas e caixilharias.</p></li><li><span class='art'>5.4</span><p>Cobertura sobre a laje (além da impermeabilização e betonilha descritas), rufos e guardas.</p></li><li><span class='art'>5.5</span><p>Instalação elétrica, iluminação e água quente em todas as partes da obra.</p></li><li><span class='art'>5.6</span><p>Pintura de paredes, tetos e estruturas.</p></li><li><span class='art'>5.7</span><p>Ligação às redes públicas de água e esgotos, e qualquer rede fora da área da churrasqueira e casa de banho.</p></li><li><span class='art'>5.8</span><p>Quaisquer trabalhos não descritos no Orçamento.</p></li></ul>
+<p class="note">Os trabalhos não incluídos, bem como alterações ou trabalhos a mais, são orçamentados à parte e só executados após aprovação prévia do Dono de Obra.</p></div>
+</div></section>
+<section class="block" id="aceitacao"><div class="wrap">
+<div class="shead"><span class="eyebrow">06 · Aceitação e adjudicação</span><h2>Declaração do cliente</h2></div>
+<div class="card accept">
+<p>O valor global da empreitada é de <strong>42 733,88 €</strong> (sem IVA), acrescido de IVA à taxa de 23% (9 828,79 €), totalizando <strong>52 562,67 €</strong>. Os pagamentos são feitos por transferência bancária para o IBAN PT50 0018 0003 6478 1792 0205 4, conforme o plano de pagamentos: 30% na adjudicação, 30% antes da execução da laje, 30% após a cura e desescoramento da laje e 10% na conclusão e entrega da obra.</p>
+<p>Ao assinar o presente documento, o Cliente declara que:</p>
+<ul class="checks"><li>Tomou conhecimento e compreendeu todos os trabalhos descritos no Orçamento e no Caderno de Encargos, incluindo os materiais, as quantidades e a forma como serão executados;</li><li>Tem conhecimento do estado atual do terreno e dos trabalhos que serão realizados;</li><li>Aceita os valores, o plano de pagamentos e as condições aqui definidas;</li><li>Tem conhecimento de que os trabalhos não incluídos (ponto 5 – Exclusões do Caderno de Encargos), bem como quaisquer alterações ou trabalhos a mais, serão orçamentados à parte e só executados após a sua aprovação prévia.</li></ul>
+<div class="callout">A assinatura de ambas as partes constitui a adjudicação da obra nos termos aqui descritos.</div>
+<div class="sign">
+<div><span class="who">O cliente</span><span class="line"></span><strong>Sr. Luiz</strong><small>Data: ____ / ____ / ________</small></div>
+<div><span class="who">O empreiteiro</span><span class="line"></span><strong>Parâmetro Imaginário Unipessoal Lda</strong><small>Data: ____ / ____ / ________</small></div>
+</div>
+</div>
+</div></section>
+</main>
+<footer><div class="wrap">
+<div><strong>Parâmetro Imaginário Unipessoal Lda</strong><span>NIF 518526739</span><span>Rua da Piedade, Algés, Oeiras</span></div>
+<div><strong>Contactos</strong><span>964 286 286 · 927 147 574</span><span>geral@parametroimaginario.com</span></div>
+<div><strong>Online</strong><span>www.parametroimaginario.pt</span><span>@parametroimaginario</span></div>
+<div><strong>Obrigado pela sua preferência.</strong><span>Proposta PI-2026-004 · válida 30 dias</span></div>
+</div></footer>
+<button class="totop" id="totop" aria-label="Voltar ao início" hidden>↑</button>
+<script>
+(function(){
+const links=[...document.querySelectorAll('nav.toc a')], map=new Map(links.map(a=>[a.getAttribute('href').slice(1),a]));
+const io=new IntersectionObserver(es=>{ es.forEach(e=>{ if(e.isIntersecting){ links.forEach(l=>l.removeAttribute('aria-current'));
+const a=map.get(e.target.id); if(a){ a.setAttribute('aria-current','true'); const w=a.parentElement; w.scrollLeft=a.offsetLeft-(w.clientWidth-a.offsetWidth)/2; } } }); },{rootMargin:'-45% 0px -50% 0px'});
+document.querySelectorAll('main section.block').forEach(s=>io.observe(s));
+const prog=document.getElementById('prog'), top=document.getElementById('totop');
+function onScroll(){ const h=document.documentElement, max=h.scrollHeight-h.clientHeight; prog.style.width=(max>0?h.scrollTop/max*100:0)+'%'; top.hidden=h.scrollTop<800; }
+addEventListener('scroll',onScroll,{passive:true}); onScroll();
+top.onclick=()=>scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
+})();
+</script>
+</body>
+</html>
